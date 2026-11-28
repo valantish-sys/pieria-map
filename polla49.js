@@ -11289,11 +11289,12 @@ mainContainer.dataset.justVoted = "true";
             return decoded.replace(/[&<>'"]/g, tag => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[tag]));
         }
 
-        static fetchAndInject() {
+       static fetchAndInject() {
             if (this.isFetching) return;
+            if (typeof firebase === "undefined" || typeof firebase.database !== "function") return;
             this.isFetching = true;
             
-            const injApp = !firebase.apps.find(a => a.name === "AnartiseisApp") 
+            const injApp = !firebase.apps.find(a => a.name === "AnartiseisApp")
                 ? firebase.initializeApp(this.appConfig, "AnartiseisApp") 
                 : firebase.app("AnartiseisApp");
 
