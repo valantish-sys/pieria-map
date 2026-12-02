@@ -1,0 +1,18429 @@
+
+// photo
+;(() => {
+  "use strict";
+  let activeId = null;
+  let activeClose = null;
+  let activeContainer = null;
+  let ignoreNextPop = false;
+
+  window.addEventListener("popstate", (e) => {
+    if (ignoreNextPop) {
+      ignoreNextPop = false;
+      e.stopImmediatePropagation();
+      return;
+    }
+    if (activeId) {
+      const fn = activeClose;
+      activeId = null;
+      activeClose = null;
+      activeContainer = null;
+      e.stopImmediatePropagation();
+      fn?.(true);
+    }
+  }, true);
+
+  window.addEventListener("pageshow", (e) => {
+    if (e.persisted && activeId) {
+      const fn = activeClose;
+      activeId = null;
+      activeClose = null;
+      activeContainer = null;
+      fn?.(true);
+    }
+  });
+
+  document.addEventListener("click", (e) => {
+    if (!activeId || !activeContainer) return;
+    const link = e.target.closest?.("a[href]");
+    if (!link || !activeContainer.contains(link)) return;
+    const rawHref = link.getAttribute("href") || "";
+    if (
+      !rawHref ||
+      rawHref === "#" ||
+      rawHref.startsWith("javascript:") ||
+      (link.target && link.target !== "_self") ||
+      link.hasAttribute("download") ||
+      e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey
+    ) return;
+
+    e.preventDefault();
+    const dest = link.href;
+    const fn = activeClose;
+    const wasGuarded = Boolean(window.history.state && window.history.state._mbg === activeId);
+    activeId = null;
+    activeClose = null;
+    activeContainer = null;
+    fn?.(true);
+    if (wasGuarded) window.location.replace(dest);
+    else window.location.href = dest;
+  }, true);
+
+  window._modalBackGuard = {
+    open: (id, closeFn, containerEl = null) => {
+      if (activeId === id) {
+        activeClose = closeFn;
+        activeContainer = containerEl;
+        return;
+      }
+      const hadOther = Boolean(activeId && window.history.state && window.history.state._mbg === activeId);
+      if (activeId && activeId !== id) activeClose?.(true);
+      activeId = id;
+      activeClose = closeFn;
+      activeContainer = containerEl;
+      try {
+        const prev = (window.history.state && typeof window.history.state === "object") ? window.history.state : {};
+        if (hadOther) window.history.replaceState({ ...prev, _mbg: id }, "");
+        else window.history.pushState({ ...prev, _mbg: id }, "");
+      } catch (err) {}
+    },
+    close: (id) => {
+      if (activeId !== id) return;
+      activeId = null;
+      activeClose = null;
+      activeContainer = null;
+      if (window.history.state && window.history.state._mbg === id) {
+        ignoreNextPop = true;
+        try { window.history.back(); } catch (err) { ignoreNextPop = false; }
+        setTimeout(() => { ignoreNextPop = false; }, 350);
+      }
+    },
+    navigateTo: (id, dest) => {
+      const fn = activeId === id ? activeClose : null;
+      const wasGuarded = Boolean(window.history.state && window.history.state._mbg === id);
+      if (activeId === id) {
+        activeId = null;
+        activeClose = null;
+        activeContainer = null;
+      }
+      fn?.(true);
+      if (wasGuarded) window.location.replace(dest);
+      else window.location.href = dest;
+    }
+  };
+})();
+
+;(() => {
+  "use strict";
+  if (window.location.pathname !== "/") return;
+  const preApplyHiddenGadgets = () => {
+    if (document.body?.classList.contains("mob-gadgets-hidden")) return;
+    try {
+      if (sessionStorage.getItem("mgs_tab_hidden") !== "1") return;
+    } catch (e) { return; }
+    const mainSection = document.getElementById("main");
+    if (!mainSection || !document.body) return;
+    mainSection.querySelectorAll(".school-stats-wrapper, .fb-pro-v1, #school-album, .callout-action").forEach(el => {
+      el.closest(".widget")?.classList.add("mgs-keep-visible");
+    });
+    document.body.classList.add("mob-gadgets-hidden");
+  };
+ if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", preApplyHiddenGadgets, { once: true });
+  } else {
+    preApplyHiddenGadgets();
+  }
+})();
+
+;(() => {
+  "use strict";
+  const tryMountAdminNavbar = () => {
+    const adminWrap = document.querySelector(".item-control.blog-admin");
+    if (!adminWrap || document.getElementById("navbar-iframe")) return true;
+    if (window.getComputedStyle(adminWrap).display === "none") return false;
+
+    let container = document.getElementById("navbar-iframe-container");
+    if (!container) {
+      const sec = document.getElementById("navbar") || adminWrap;
+      sec.innerHTML = '<div class="widget Navbar" id="Navbar1"><div id="navbar-iframe-container"></div></div>';
+      container = document.getElementById("navbar-iframe-container");
+    }
+    if (!document.getElementById("admin-navbar-css")) {
+      const st = document.createElement("style");
+      st.id = "admin-navbar-css";
+      st.textContent = "#navbar-iframe-container{height:30px}#navbar-iframe{width:100%;height:30px;border:0;display:block}";
+      document.head.appendChild(st);
+    }
+    loadExternalScriptOnce("https://apis.google.com/js/platform.js").then((ok) => {
+      if (!ok || !window.gapi?.load) return;
+      window.gapi.load("gapi.iframes:gapi.iframes.style.bubble", () => {
+        if (window.gapi?.iframes?.getContext && !document.getElementById("navbar-iframe")) {
+          window.gapi.iframes.getContext().openChild({
+            url: `https://www.blogger.com/navbar/1767272915114010290?origin=${window.location.origin}`,
+            where: container,
+            id: "navbar-iframe"
+          });
+        }
+      });
+    });
+    return true;
+  };
+
+ const bootAdminNavbar = () => {
+    const run = () => {
+      const idle = window.requestIdleCallback || ((cb) => setTimeout(cb, 300));
+      idle(() => {
+        if (!tryMountAdminNavbar()) setTimeout(tryMountAdminNavbar, 1200);
+      });
+    };
+    if (document.readyState === "complete") run();
+    else window.addEventListener("load", run, { once: true });
+  };
+  bootAdminNavbar();
+})();
+
+// photo
+
+// photo
+// photo
+;(() => {
+  "use strict";
+  const ALBUM_API_KEY = "AIzaSyCnlza3LeY9oDCUVxQ0ag-11vigcjf6RV0";
+  const ALBUM_DB_URL = "https://photos-fbb91-default-rtdb.europe-west1.firebasedatabase.app";
+  const ALBUM_SNAP_KEY = "dimper_album_snap_v2";
+  const ALBUM_REST_AUTH_KEY = "dimper_album_rest_auth_v1";
+
+  let liteActiveThemeId = "";
+  let liteCurrentViewId = "";
+ let liteDbLimit = window.innerWidth <= 768 ? 1 : 3;
+  let currentLightboxIndex = 0;
+  let lbTouchStartX = 0;
+  let lbTouchStartY = 0;
+
+  window.albumEscapeHTML = (str) => {
+    if (!str) return "";
+    return String(str).replace(/[&<>'"]/g, tag => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", "'": "&#39;", '"': "&quot;"
+    }[tag] || tag)).replace(/\n/g, "<br>");
+  };
+
+  window.openAlbumLightbox = function(index) {
+    currentLightboxIndex = index;
+    let lb = document.getElementById("album-dynamic-lightbox");
+
+    if (!lb) {
+      lb = document.createElement("div");
+      lb.id = "album-dynamic-lightbox";
+     lb.style.cssText = "position: fixed !important; top: 0 !important; left: 0 !important; width: 100% !important; height: 100% !important; background: rgba(0,0,0,0.92) !important; z-index: 2147483647 !important; display: none; justify-content: center !important; align-items: center !important; flex-direction: column; opacity: 0; transition: opacity 0.3s ease; touch-action: pinch-zoom !important; overscroll-behavior: none !important;";
+      lb.innerHTML = `
+        <span style="position: absolute; top: 20px; right: 30px; color: white; font-size: 50px; cursor: pointer; text-shadow: 0 2px 10px rgba(0,0,0,0.8); transition: color 0.2s; z-index: 10;" onmouseover="this.style.color='#e74c3c'" onmouseout="this.style.color='white'" onclick="window.closeAlbumLightbox()">&times;</span>
+        <div class="lightbox-arrow1" style="position: absolute; left: 10px; color: white; font-size: 50px; cursor: pointer; padding: 20px; z-index: 10; user-select: none; text-shadow: 0 2px 5px rgba(0,0,0,0.5);" onclick="window.changeLightboxImage(-1, event)">&#10094;</div>
+        <div style="position: relative; display: flex; flex-direction: column; align-items: center;">
+          <img id="album-dynamic-img" src="" draggable="false" style="max-width: 85vw !important; max-height: 75vh !important; object-fit: contain; border-radius: 8px; box-shadow: 0 10px 40px rgba(0,0,0,0.8); transition: transform 0.3s ease, opacity 0.2s ease; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;" onclick="event.stopPropagation()" />
+          <div id="album-dynamic-caption" onclick="event.stopPropagation()" style="color: white; font-family: 'Caveat', cursive; font-size: 32px; margin-top: 15px; text-shadow: 0 2px 5px rgba(0,0,0,0.8); text-align: center; max-width: 85vw; word-wrap: break-word;"></div>
+        </div>
+        <div class="lightbox-arrow1" style="position: absolute; right: 10px; color: white; font-size: 50px; cursor: pointer; padding: 20px; z-index: 10; user-select: none; text-shadow: 0 2px 5px rgba(0,0,0,0.5);" onclick="window.changeLightboxImage(1, event)">&#10095;</div>
+      `;
+      lb.onclick = window.closeAlbumLightbox;
+      lb.addEventListener("touchstart", e => {
+        if (e.touches && e.touches.length > 1) return;
+        lbTouchStartX = e.changedTouches[0].clientX;
+        lbTouchStartY = e.changedTouches[0].clientY;
+      }, { passive: true });
+      lb.addEventListener("touchend", e => {
+        if (window.visualViewport && window.visualViewport.scale > 1.01) return;
+        if ((e.touches && e.touches.length > 0) || (e.changedTouches && e.changedTouches.length > 1)) return;
+        if (lbTouchStartX < 30 || lbTouchStartX > window.innerWidth - 30) return;
+        const diffX = lbTouchStartX - e.changedTouches[0].clientX;
+        const diffY = lbTouchStartY - e.changedTouches[0].clientY;
+        if (Math.abs(diffX) > 50 && Math.abs(diffX) > Math.abs(diffY)) {
+          window.changeLightboxImage(diffX > 0 ? 1 : -1, e);
+        } else if (Math.abs(diffY) > 50 && Math.abs(diffY) > Math.abs(diffX)) {
+          window.closeAlbumLightbox();
+        }
+      }, { passive: true });
+      document.body.appendChild(lb);
+    }
+
+if (window.lightboxCloseTimer) clearTimeout(window.lightboxCloseTimer);
+    window.updateLightboxContent();
+    lb.style.setProperty("display", "flex", "important");
+    window._modalBackGuard?.open("album-lb", () => window.closeAlbumLightbox(true), lb);
+    setTimeout(() => {
+      lb.style.opacity = "1";
+      const img = document.getElementById("album-dynamic-img");
+      const cap = document.getElementById("album-dynamic-caption");
+      if (img) { img.style.opacity = "1"; img.style.transform = "scale(1)"; }
+      if (cap) cap.style.opacity = "1";
+    }, 20);
+    document.body.style.setProperty("overflow", "hidden", "important");
+  };
+  window.changeLightboxImage = function(step, event) {
+    if (event) event.stopPropagation();
+    if (!window.albumPhotosList || window.albumPhotosList.length <= 1) return;
+    currentLightboxIndex = (currentLightboxIndex + step + window.albumPhotosList.length) % window.albumPhotosList.length;
+    const img = document.getElementById("album-dynamic-img");
+    const cap = document.getElementById("album-dynamic-caption");
+    img.style.opacity = "0";
+    cap.style.opacity = "0";
+    img.style.transform = step > 0 ? "scale(0.95) translateX(20px)" : "scale(0.95) translateX(-20px)";
+    img.onload = null;
+    if (window.lightboxTimer) clearTimeout(window.lightboxTimer);
+    window.lightboxTimer = setTimeout(() => {
+      window.updateLightboxContent();
+      const revealImage = () => {
+        img.style.opacity = "1";
+        cap.style.opacity = "1";
+        img.style.transform = "scale(1) translateX(0)";
+      };
+      if (img.complete) revealImage();
+      else { img.onload = revealImage; img.onerror = revealImage; }
+    }, 200);
+  };
+
+  window.updateLightboxContent = function() {
+    document.querySelectorAll(".lightbox-arrow1").forEach(arrow => {
+      arrow.style.display = (window.albumPhotosList && window.albumPhotosList.length > 1) ? "block" : "none";
+    });
+    const photo = window.albumPhotosList?.[currentLightboxIndex];
+    if (!photo) return;
+   const angleParam = photo.angle ? `a_${photo.angle},` : "";
+    const lbWidth = window.innerWidth <= 868 ? 1080 : 1600;
+    const highResUrl = photo.url.replace("/upload/", `/upload/${angleParam}q_auto,f_auto,w_${lbWidth}/`);
+    const currentImg = document.getElementById("album-dynamic-img");
+    if (currentImg && currentImg.getAttribute("src") !== highResUrl) currentImg.src = highResUrl;
+    const capEl = document.getElementById("album-dynamic-caption");
+    if (capEl) capEl.innerHTML = photo.caption ? window.albumEscapeHTML(photo.caption) : "";
+  };
+
+window.closeAlbumLightbox = function(fromPop) {
+    if (fromPop !== true) window._modalBackGuard?.close("album-lb");
+    if (window.lightboxTimer) clearTimeout(window.lightboxTimer);
+    if (window.lightboxCloseTimer) clearTimeout(window.lightboxCloseTimer);
+    const lb = document.getElementById("album-dynamic-lightbox");
+    if (lb) {
+      lb.style.opacity = "0";
+      const img = document.getElementById("album-dynamic-img");
+      if (img) img.style.transform = "scale(0.9)";
+      window.lightboxCloseTimer = setTimeout(() => {
+        if (lb.style.opacity !== "0") return;
+        lb.style.setProperty("display", "none", "important");
+        if (img) {
+          img.onload = null;
+          img.onerror = null;
+          img.removeAttribute("src");
+        }
+        const cap = document.getElementById("album-dynamic-caption");
+        if (cap) cap.textContent = "";
+      }, 300);
+    }
+    document.body.style.removeProperty("overflow");
+  };
+
+  document.addEventListener("keydown", (event) => {
+    const lb = document.getElementById("album-dynamic-lightbox");
+    if (lb && lb.style.display === "flex" && lb.style.opacity === "1") {
+      if (event.key === "Escape") { event.preventDefault(); window.closeAlbumLightbox(); }
+      if (event.key === "ArrowRight") { event.preventDefault(); window.changeLightboxImage(1); }
+      if (event.key === "ArrowLeft") { event.preventDefault(); window.changeLightboxImage(-1); }
+    }
+  });
+
+  const initSchoolAlbumApp = () => {
+    // Τρέχει ΑΥΣΤΗΡΑ μόνο όταν χρειαστεί ανέβασμα φωτογραφίας (ή fallback)
+    if (!document.getElementById("school-album") || window._schoolAlbumInitialized) return;
+
+    const retries = (initSchoolAlbumApp._retries || 0) + 1;
+    initSchoolAlbumApp._retries = retries;
+    if (typeof firebase === "undefined" || typeof firebase.database !== "function" || (typeof firebase.auth !== "function" && retries <= 6)) {
+      if (retries <= 20) setTimeout(initSchoolAlbumApp, 300);
+      return;
+    }
+    window._schoolAlbumInitialized = true;
+
+    // --- 2. ΤΑ ΚΛΕΙΔΙΑ FIREBASE (Επώνυμο App για μηδενική σύγκρουση) ---
+    const firebaseConfigPub = {
+      apiKey: "AIzaSyCnlza3LeY9oDCUVxQ0ag-11vigcjf6RV0",
+      authDomain: "photos-fbb91.firebaseapp.com",
+      databaseURL: "https://photos-fbb91-default-rtdb.europe-west1.firebasedatabase.app",
+      projectId: "photos-fbb91",
+      storageBucket: "photos-fbb91.firebasestorage.app",
+      messagingSenderId: "564601708050",
+      appId: "1:564601708050:web:7b75eed88836803bd902cb"
+    };
+
+    const albumApp = firebase.apps.find(a => a.name === "SchoolAlbumApp")
+      || firebase.initializeApp(firebaseConfigPub, "SchoolAlbumApp");
+    const dbPub = firebase.database(albumApp);
+    const authPub = typeof firebase.auth === "function" ? firebase.auth(albumApp) : null;
+
+    let currentUserUid = null;
+
+    // --- ΑΟΡΑΤΗ ΣΥΝΔΕΣΗ Ή "GUEST" FALLBACK ---
+    const getGuestUid = () => {
+      try {
+        let uid = localStorage.getItem("guest_fallback_uid");
+        if (!uid) {
+          uid = "guest_" + Date.now();
+          localStorage.setItem("guest_fallback_uid", uid);
+        }
+        return uid;
+      } catch (e) {
+        return "guest_" + Date.now();
+      }
+    };
+
+    let authPromise = new Promise((resolve) => {
+      if (!authPub) {
+        currentUserUid = getGuestUid();
+        resolve(currentUserUid);
+        return;
+      }
+
+      let fallbackTimer = setTimeout(() => {
+        if (!currentUserUid) {
+          currentUserUid = getGuestUid();
+          resolve(currentUserUid);
+        }
+      }, 10000);
+
+      authPub.setPersistence(firebase.auth.Auth.Persistence.LOCAL)
+    .catch(() => authPub.setPersistence(firebase.auth.Auth.Persistence.NONE))
+    .then(() => {
+      authPub.onAuthStateChanged(user => {
+        if (user) {
+          clearTimeout(fallbackTimer);
+          // Ελέγχουμε αν είχαμε μπει ως επισκέπτες λόγω καθυστέρησης του Firefox
+          let wasGuest = (currentUserUid && currentUserUid.startsWith("guest_"));
+          currentUserUid = user.uid;
+          resolve(user.uid);
+          
+          // ΜΑΓΙΚΟ: Αν ο Firefox μόλις τώρα ταυτοποιήθηκε στο παρασκήνιο, φορτώνουμε ξανά αυτόματα!
+          if (wasGuest && typeof initAlbumSettings === "function") {
+             initAlbumSettings();
+          }
+        } else {
+          authPub.signInAnonymously().catch(err => {
+            clearTimeout(fallbackTimer);
+            if (!currentUserUid) {
+               currentUserUid = getGuestUid();
+               resolve(currentUserUid);
+            }
+          });
+        }
+      });
+    })
+    .catch(err => {
+       clearTimeout(fallbackTimer);
+       if (!currentUserUid) {
+          currentUserUid = getGuestUid();
+          resolve(currentUserUid);
+       }
+    });
+});
+
+let activeThemeId = liteActiveThemeId || "";
+let currentViewId = liteCurrentViewId || "";
+let currentDbLimit = Math.max(liteDbLimit, (window.innerWidth <= 768 ? 1 : 3) + (window._pendingAlbumMore ? (window.innerWidth <= 768 ? 4 : 9) : 0));
+delete window._pendingAlbumMore;
+let activeQuery = null;
+let newPhotoListener = null;
+// --- 🛡️ ΑΝΑΒΑΘΜΙΣΜΕΝΟΣ ΜΗΧΑΝΙΣΜΟΣ ΑΣΦΑΛΕΙΑΣ ΦΟΡΤΩΣΗΣ (WATCHDOG 2.0) ---
+let loadingWatchdog = null;
+let stuckWatchdog = null; // Νέο χρονόμετρο για ολικό κόλλημα
+
+window.startWatchdog = function() {
+  clearTimeout(loadingWatchdog);
+  clearTimeout(stuckWatchdog);
+  
+  loadingWatchdog = setTimeout(() => {
+    console.warn("Η σύνδεση καθυστερεί ή κόπηκε. Ενεργοποίηση Watchdog 2.0...");
+    
+   // ⚡ ΑΥΤΟΜΑΤΟ ΗΛΕΚΤΡΟΣΟΚ ΣΤΟ ΠΑΡΑΣΚΗΝΙΟ (Μόνο στη βάση του Άλμπουμ!)
+    if (dbPub) {
+        console.log("Αυτόματο κλείσιμο και άνοιγμα σύνδεσης...");
+        dbPub.goOffline();
+        setTimeout(() => dbPub.goOnline(), 500);
+    }
+    
+    const grid = document.getElementById("masonry-grid");
+    const emptyState = document.getElementById("empty-state");
+    const btnLoadMore = document.getElementById("btn-load-more");
+    const uploadBtn = document.getElementById("btn-upload");
+    
+  // 🌟 ΕΞΥΠΝΗ ΠΡΟΣΤΑΣΙΑ: Αν ο χρήστης βλέπει ΗΔΗ φωτογραφίες, ΔΕΝ καταστρέφουμε το UI!
+ // 🌟 ΕΞΥΠΝΗ ΠΡΟΣΤΑΣΙΑ: Αν ο χρήστης βλέπει ΗΔΗ φωτογραφίες, ΔΕΝ καταστρέφουμε το UI!
+    if (grid && grid.children.length > 0 && ((window.allFetchedAlbumPhotos && window.allFetchedAlbumPhotos.length > 0) || grid.dataset.cachedPainted === "1")) {
+        window.ensureSwalLoaded?.().then(() => {
+            if (typeof Swal !== 'undefined') {
+                Swal.fire({
+                    title: 'Αργή Σύνδεση ⏳',
+                    text: 'Ο συγχρονισμός καθυστερεί, αλλά μπορείτε να δείτε τις φορτωμένες αναμνήσεις.',
+                    icon: 'warning',
+                    toast: true,
+                    position: 'top-end',
+                    showConfirmButton: false,
+                    timer: 4000
+                });
+            }
+        });
+        return; // Σταματάμε εδώ για να μη σβήσουμε τις φωτογραφίες!
+    }
+    
+    // Αν η σελίδα είναι άδεια, κρύβουμε τα στοιχεία
+    if (grid) grid.style.display = "none";
+    if (btnLoadMore) btnLoadMore.style.display = "none";
+    if (uploadBtn) uploadBtn.style.display = "none";
+    
+    if (emptyState) {
+      if (!emptyState.dataset.originalHtml) emptyState.dataset.originalHtml = emptyState.innerHTML;
+      emptyState.style.display = "block";
+      
+      // Διαγνωστικός έλεγχος ίντερνετ
+      const isOffline = !navigator.onLine;
+      
+      emptyState.innerHTML = `
+        <div style="text-align: center; padding: 30px 20px; border: 2px dashed ${isOffline ? '#e74c3c' : '#f39c12'}; border-radius: 12px; background: #fffdf5; max-width: 480px; margin: 0 auto; box-shadow: 0 4px 15px rgba(0,0,0,0.05);">
+          <style>
+            @keyframes pulseWatchdog { 0% { transform: scale(1); opacity: 0.8; } 50% { transform: scale(1.15); opacity: 1; } 100% { transform: scale(1); opacity: 0.8; } }
+          </style>
+          <div style="font-size: 45px; margin-bottom: 15px; animation: pulseWatchdog 1.5s infinite ease-in-out;">
+            ${isOffline ? '📡' : '🦊'}
+          </div>
+          <h3 style="color: #333; margin: 0 0 10px 0; font-family: sans-serif; font-size: 19px;">
+            ${isOffline ? 'Εκτός Σύνδεσης!' : 'Η σύνδεση καθυστερεί...'}
+          </h3>
+          <p style="color: #666; font-size: 14px; margin-bottom: 20px; font-family: sans-serif; line-height: 1.5;">
+            ${isOffline 
+              ? 'Φαίνεται πως δεν έχεις πρόσβαση στο internet αυτή τη στιγμή. Έλεγξε το δίκτυό σου.' 
+              : 'Ο browser σου ελέγχει αυστηρά τη σύνδεση ή κάποιο Adblocker την καθυστερεί.<br><b>Η προσπάθεια συνεχίζεται!</b>'}
+          </p>
+          
+          <!-- ΦΑΣΗ 2: Κουμπιά απεγκλωβισμού -->
+          <div id="watchdog-recovery" style="display: ${isOffline ? 'block' : 'none'}; margin-top: 15px; border-top: 1px solid #eee; padding-top: 20px;">
+             <p style="font-size: 13px; color: #888; margin-bottom: 12px;">Αν η σελίδα έχει κολλήσει εντελώς:</p>
+             <button id="btn-watchdog-retry" onclick="window.forceRetryConnection()" style="background: #1e6cff; color: white; border: none; padding: 10px 20px; border-radius: 8px; font-size: 14px; font-weight: bold; cursor: pointer; margin-right: 10px; box-shadow: 0 4px 10px rgba(30,108,255,0.3); transition: 0.2s;">
+               ⚡ Επανασύνδεση
+             </button>
+             <button onclick="window.location.reload(true)" style="background: white; color: #333; border: 1px solid #ccc; padding: 10px 20px; border-radius: 8px; font-size: 14px; font-weight: bold; cursor: pointer; transition: 0.2s;">
+               🔄 Ανανέωση
+             </button>
+          </div>
+        </div>
+      `;
+
+      // Αν δεν είναι offline, εμφανίζουμε τα κουμπιά μετά από +7 δευτερόλεπτα (Σύνολο 15s)
+      if (!isOffline) {
+        stuckWatchdog = setTimeout(() => {
+          const recoveryDiv = document.getElementById("watchdog-recovery");
+          if (recoveryDiv) recoveryDiv.style.display = "block";
+        }, 15000); 
+      }
+    }
+  }, 8000); 
+};
+
+window.stopWatchdog = function() {
+  clearTimeout(loadingWatchdog); 
+  clearTimeout(stuckWatchdog);
+  
+// Επαναφορά του original empty state HTML (Αν η σύνδεση πέτυχε ενώ έδειχνε το watchdog)
+  const emptyState = document.getElementById("empty-state");
+  // ΔΙΟΡΘΩΣΗ: Ελέγχουμε τόσο για την αλεπού (αργή σύνδεση) όσο και για τον δορυφόρο (απώλεια σύνδεσης)
+  if (emptyState && emptyState.dataset.originalHtml && (emptyState.innerHTML.includes("🦊") || emptyState.innerHTML.includes("📡"))) {
+      emptyState.innerHTML = emptyState.dataset.originalHtml;
+  }
+};
+
+// 🌟 ΝΕΑ ΣΥΝΑΡΤΗΣΗ: Χειροκίνητη επαναφορά (Soft Reset / Απεγκλωβισμός)
+window.forceRetryConnection = function() {
+    const btn = document.getElementById('btn-watchdog-retry');
+    if(btn) {
+        btn.innerHTML = 'Προσπάθεια... ⏳';
+        btn.style.opacity = '0.7';
+        btn.style.pointerEvents = 'none'; // Αποτρέπουμε τα spam clicks
+    }
+
+    if (!navigator.onLine) {
+        setTimeout(() => {
+            if(btn) {
+                btn.innerHTML = 'Αποτυχία. Ελέγξτε το Ίντερνετ 📡';
+                btn.style.background = '#e74c3c';
+                btn.style.opacity = '1';
+                btn.style.pointerEvents = 'auto';
+            }
+        }, 1000);
+        return;
+    }
+
+ // Κρίσιμο: "Σκοτώνουμε" τις παλιές "κολλημένες" συνδέσεις για να ξεμπουκώσουν τα WebSockets
+    if (activeQuery) activeQuery.off();
+    if (dbPub) dbPub.ref("album_settings").off();
+    
+    // ⚡ ΜΑΓΙΚΟ ΚΟΛΠΟ ΓΙΑ ΑΡΓΑ PC: Κλείνουμε και ξανανοίγουμε βίαια ΜΟΝΟ τη σύνδεση του Άλμπουμ!
+    if (dbPub) {
+        dbPub.goOffline(); // Κόβουμε τη νεκρή γραμμή 🔌
+        
+        // Δίνουμε στο PC μισό δευτερόλεπτο να πάρει "ανάσα"
+        setTimeout(() => {
+            dbPub.goOnline(); // Ανοίγουμε μια ολοκαίνουρια γραμμή! ⚡
+            
+            // Ξανακαλούμε τη βάση από το 0!
+            if (typeof initAlbumSettings === "function") {
+                initAlbumSettings();
+            }
+        }, 500);
+    } else {
+        // Fallback (αν δεν φορτώσει η βιβλιοθήκη)
+        if (typeof initAlbumSettings === "function") {
+            initAlbumSettings();
+        }
+    }
+    
+    // Αν η βάση δεν απαντήσει ούτε τώρα μετά από 5 δευτερόλεπτα, προτρέπουμε σε Ανανέωση
+    setTimeout(() => {
+        if (document.getElementById('btn-watchdog-retry')) {
+            const retryBtn = document.getElementById('btn-watchdog-retry');
+            retryBtn.innerHTML = '🔄 Ανανέωση Σελίδας';
+            retryBtn.style.background = '#e74c3c';
+            retryBtn.style.opacity = '1';
+            retryBtn.style.pointerEvents = 'auto';
+            
+            // Το κουμπί γίνεται Hard Reload και καθαρίζει την cache της συγκεκριμένης σελίδας
+            retryBtn.onclick = () => window.location.reload(true);
+        }
+    }, 5000);
+};
+
+// --- 1. ΔΙΟΡΘΩΣΗ ΓΙΑ ΤΟ ΚΟΛΛΗΜΑ ΤΗΣ ΑΡΧΙΚΗΣ ΦΟΡΤΩΣΗΣ ---
+const initAlbumSettings = () => {
+  window.startWatchdog();
+  // ΔΙΟΡΘΩΣΗ: Κλείνουμε τυχόν παλιό listener για να αποτρέψουμε memory leak σε περίπτωση επανάκλησης!
+  dbPub.ref("album_settings").off("value");
+  dbPub.ref("album_settings").on("value", snap => {
+    const data = snap.val();
+    
+    // ΔΙΟΡΘΩΣΗ: Πρέπει να σταματάει το χρονόμετρο ΑΜΕΣΩΣ αν το άλμπουμ έρθει άδειο!
+  if(!data || !data.themes) {
+      window.stopWatchdog();
+      return;
+    }
+    
+    // Fallback: Αν το ενεργό άλμπουμ διεγράφη, δείχνουμε το πιο πρόσφατο από το αρχείο
+  activeThemeId = data.current_theme ? data.current_theme.id : null;
+    
+    // ΠΡΟΣΘΗΚΗ: Τοπική μεταβλητή για το UI. Το activeThemeId παραμένει null ώστε να κρυφτεί το κουμπί Upload!
+    let initialViewId = activeThemeId; 
+    if (!initialViewId) {
+      const available = Object.keys(data.themes).sort((a,b) => data.themes[b].timestamp - data.themes[a].timestamp);
+      if(available.length > 0) initialViewId = available[0];
+      else { window.stopWatchdog(); return; }
+    }
+    
+    if(!currentViewId) currentViewId = initialViewId;
+    const selector = document.getElementById("theme-selector");
+    if (!selector) {
+      window.stopWatchdog();
+      return; 
+    }
+    
+   selector.innerHTML = "";
+    if(data.themes[activeThemeId]) {
+      // 🛡️ ΣΟΒΑΡΗ ΔΙΟΡΘΩΣΗ 5: Προστασία από "σπάσιμο" της HTML αν το όνομα του άλμπουμ έχει < ή εισαγωγικά!
+      selector.innerHTML += `<option value="${activeThemeId}">✨ Τρέχον: ${window.albumEscapeHTML(data.themes[activeThemeId].name)}</option>`;
+    }
+    
+    let archiveGroup = `<optgroup label="🗂️ Αρχείο (Παλαιότερα)">`;
+    let hasArchive = false;
+    
+    const sortedThemes = Object.keys(data.themes)
+      .filter(key => key !== activeThemeId)
+      .sort((a, b) => data.themes[b].timestamp - data.themes[a].timestamp);
+
+   sortedThemes.forEach(key => {
+      archiveGroup += `<option value="${key}">${window.albumEscapeHTML(data.themes[key].name)}</option>`;
+      hasArchive = true;
+    });
+    
+    archiveGroup += `</optgroup>`;
+    if(hasArchive) selector.innerHTML += archiveGroup;
+
+ if (!data.themes || !data.themes[currentViewId]) {
+       currentViewId = initialViewId; // Ασφαλής μετάβαση στο πιο πρόσφατο διαθέσιμο θέμα
+   }
+   selector.value = currentViewId;
+   const displayTheme = document.getElementById("display-theme");
+   if (displayTheme && data.themes[currentViewId]) {
+       displayTheme.innerText = data.themes[currentViewId].name;
+   }
+    
+    window.loadPhotos();
+  }, (error) => {
+    // ΝΕΑ ΠΡΟΣΘΗΚΗ: Αν η βάση αρνηθεί την πρόσβαση, σταματάμε αμέσως το 15άρι Watchdog!
+    console.error("Σφάλμα πρόσβασης Firebase:", error);
+    window.stopWatchdog();
+  }); // Εδώ κλείνει το .on της Firebase
+};
+
+// Περιμένουμε το DOM να είναι έτοιμο ΚΑΙ το Auth να ολοκληρωθεί!
+const startAppSafely = async () => {
+  await authPromise; // <-- ΠΡΟΣΘΗΚΗ: Το script "φρενάρει" εδώ μέχρι να τελειώσει το Auth!
+  initAlbumSettings();
+};
+
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", startAppSafely);
+} else {
+  startAppSafely();
+}
+// --- ΑΛΛΑΓΗ ΘΕΜΑΤΟΣ ΑΠΟ ΤΟ MENU ---
+window.changeTheme = function() {
+  const selector = document.getElementById("theme-selector");
+  if (!selector) return;
+
+  currentViewId = selector.value;
+ currentDbLimit = window.innerWidth <= 768 ? 1 : 3; // Επαναφορά ορίου φόρτωσης
+  window.allFetchedAlbumPhotos = []; 
+  
+// 🛡️ ΣΟΒΑΡΗ ΔΙΟΡΘΩΣΗ 4: Ακαριαίο καθάρισμα του DOM. Αλλιώς βλέπει "φαντάσματα" του παλιού άλμπουμ όσο περιμένει!
+  const grid = document.getElementById("masonry-grid");
+  if (grid) grid.innerHTML = "";
+  
+  // ΔΙΟΡΘΩΣΗ: Εμφάνιση loading state όσο αναμένουμε τα νέα δεδομένα από τη Firebase
+  const emptyState = document.getElementById("empty-state");
+  if (emptyState) {
+      if (!emptyState.dataset.originalHtml) emptyState.dataset.originalHtml = emptyState.innerHTML;
+      emptyState.innerHTML = `<div style="text-align: center; padding: 40px; color: #666;"><span style="font-size: 40px; animation: pulseWatchdog 1.5s infinite ease-in-out;">⏳</span><br><br>Οι αναμνήσεις φορτώνουν...</div>`;
+      emptyState.style.display = "block";
+  }
+  
+  const btnLoadMore = document.getElementById("btn-load-more");
+  if (btnLoadMore) btnLoadMore.style.display = "none"; // Αποτροπή κλικ κατά την εναλλαγή θέματος
+
+  // Κρύβουμε το κουμπί ανέβασματος αν βλέπουμε παλιό (αρχειοθετημένο) άλμπουμ
+  const btn = document.getElementById("btn-upload");
+  if (btn) {
+    if (currentViewId === activeThemeId) {
+        btn.style.display = "flex";
+    } else {
+        btn.style.display = "none";
+    }
+  }
+  
+  dbPub.ref("album_settings/themes/" + currentViewId).once("value", snap => {
+    const displayTheme = document.getElementById("display-theme");
+    if (displayTheme && snap.exists()) {
+      displayTheme.innerText = snap.val().name;
+    }
+  });
+  
+  window.loadPhotos();
+};
+window.allFetchedAlbumPhotos = []; // Αποθήκη μνήμης (cache)
+
+window.loadPhotos = function(isLoadMore = false) {
+  if (isLoadMore) {
+    window.renderPhotos(true);
+    return;
+  }
+  window.startWatchdog();
+  if (activeQuery) activeQuery.off();
+  if (newPhotoListener) { newPhotoListener.off(); newPhotoListener = null; } 
+
+// 🚀 Το απόλυτο Query: Φέρνει ΜΟΝΟ όσες ανήκουν στο άλμπουμ ΚΑΙ είναι εγκεκριμένες (90% οικονομία δεδομένων)!
+  activeQuery = dbPub.ref("album_photos").orderByChild("theme_status").equalTo(currentViewId + "_approved");
+
+  activeQuery.on("value", snap => {
+      let allFetched = [];
+      snap.forEach(child => {
+          let photoData = child.val(); photoData.id = child.key;
+          allFetched.push(photoData); // Έφυγε το if, γιατί το Firebase μας έφερε ΗΔΗ τα σωστά!
+      });
+      
+      let newFetched = allFetched.reverse();
+      
+      // ΔΙΟΡΘΩΣΗ: Προστασία από live "κλοπή" φωτογραφίας
+      if (window.allFetchedAlbumPhotos && window.allFetchedAlbumPhotos.length > 0) {
+          let diff = newFetched.length - window.allFetchedAlbumPhotos.length;
+          if (diff > 0) currentDbLimit += diff;
+      }
+
+      window.allFetchedAlbumPhotos = newFetched;
+      window.renderPhotos(false); 
+  }, (error) => {
+      // ⚠️ ΠΡΟΣΘΗΚΗ: Πιάνουμε το σφάλμα και κλείνουμε αμέσως το Watchdog!
+      console.warn("Αναμονή ταυτοποίησης για τις φωτογραφίες...");
+      window.stopWatchdog();
+  });
+}
+
+// 2. ΝΕΑ ΣΥΝΑΡΤΗΣΗ: Αστραπιαία εμφάνιση 
+// 2. ΝΕΑ ΣΥΝΑΡΤΗΣΗ: Αστραπιαία εμφάνιση 
+window.renderPhotos = function(isLoadMore) {
+  window.stopWatchdog();
+  const grid = document.getElementById("masonry-grid");
+  if (!grid) return;
+  const emptyState = document.getElementById("empty-state");
+  const btnLoadMore = document.getElementById("btn-load-more");
+
+const uploadBtn = document.getElementById("btn-upload");
+  if (uploadBtn) {
+    uploadBtn.style.display = (Boolean(activeThemeId) && currentViewId === activeThemeId) ? "flex" : "none";
+  }
+
+ let allFetched = window.allFetchedAlbumPhotos || [];
+ let hasMore = allFetched.length > currentDbLimit;
+ let photos = hasMore ? allFetched.slice(0, currentDbLimit) : allFetched;
+ 
+ // 🛡️ Αποτροπή Αποσυγχρονισμού. Αν ανέβει νέα φώτο Live όσο το Lightbox είναι ανοιχτό,
+ // διορθώνουμε τον δείκτη αλλιώς ο χρήστης θα κάνει swipe σε λάθος φωτογραφίες!
+let lb = document.getElementById('album-dynamic-lightbox');
+ if (lb && lb.style.display === 'flex' && window.albumPhotosList && window.albumPhotosList[currentLightboxIndex]) {
+     let currentViewingId = window.albumPhotosList[currentLightboxIndex].id;
+     window.albumPhotosList = photos; // Σωστό: Μόνο όσες είναι ορατές στο grid
+   let newIndex = window.albumPhotosList.findIndex(p => p.id === currentViewingId);
+     if (newIndex !== -1) {
+        currentLightboxIndex = newIndex;
+        window.updateLightboxContent(); 
+     } else {
+        window.closeAlbumLightbox();
+     }
+ } else {
+     window.albumPhotosList = photos; // Σωστό: Μόνο όσες είναι ορατές στο grid
+ }
+ 
+ const newDbIds = photos.map(p => p.id);
+  
+  Array.from(grid.children).forEach(el => {
+      if (!newDbIds.includes(el.dataset.id)) el.remove();
+  });
+
+ photos.forEach((photo, index) => {
+    if (!photo || !photo.url) return; // Προστασία από κατεστραμμένες εγγραφές χωρίς URL
+    let existingEl = grid.querySelector(`[data-id="${photo.id}"]`);
+
+if (existingEl) {
+        existingEl.onclick = (e) => { e.stopPropagation(); window.openAlbumLightbox(index); };
+        existingEl.className = "polaroid-item"; 
+        
+        // ΝΕΟ: Ζωντανή ανανέωση του src της εικόνας σε περίπτωση Face Blur ή Περιστροφής
+        let angleParam = photo.angle ? `a_${photo.angle},` : '';
+        let optimizedUrl = photo.url.replace('/upload/', `/upload/${angleParam}q_auto,f_auto,w_600/`);
+        let existingImg = existingEl.querySelector('img');
+        if (existingImg && existingImg.src !== optimizedUrl) {
+            existingImg.src = optimizedUrl;
+        }
+
+        // 🛡️ ΔΙΟΡΘΩΣΗ: Ζωντανή ανανέωση της λεζάντας αν έγινε edit από τη βάση δεδομένων!
+        let existingCaption = existingEl.querySelector('.polaroid-caption');
+      let safeCaption = photo.caption ? window.albumEscapeHTML(photo.caption) : "";
+      
+      if (existingCaption) {
+          if (!safeCaption) existingCaption.remove();
+          else if (existingCaption.innerHTML !== safeCaption) existingCaption.innerHTML = safeCaption;
+      } else if (safeCaption) {
+          existingEl.insertAdjacentHTML('beforeend', `<div class="polaroid-caption">${safeCaption}</div>`);
+      }
+
+      if (grid.children[index] !== existingEl) grid.insertBefore(existingEl, grid.children[index] || null);
+    } else {
+let angleParam = photo.angle ? `a_${photo.angle},` : '';
+let optimizedUrl = photo.url.replace('/upload/', `/upload/${angleParam}q_auto,f_auto,w_600/`);
+      let captionHtml = photo.caption ? `<div class="polaroid-caption">${window.albumEscapeHTML(photo.caption)}</div>` : "";
+      
+      let newDiv = document.createElement('div');
+      newDiv.className = 'polaroid-item';
+      newDiv.dataset.id = photo.id;
+   newDiv.onclick = (e) => { e.stopPropagation(); window.openAlbumLightbox(index); };
+      
+    let delay = (!isLoadMore) ? index * 0.1 : 0;
+      newDiv.style.animationDelay = `${delay}s`;
+      newDiv.innerHTML = `<img src="${optimizedUrl}" loading="lazy" decoding="async" alt="Σχολική Ανάμνηση">${captionHtml}`;
+
+      if (grid.children[index]) grid.insertBefore(newDiv, grid.children[index]);
+      else grid.appendChild(newDiv);
+    }
+  });
+
+if (photos.length > 0) {
+    if (grid) grid.style.display = "block";
+    if (emptyState) emptyState.style.display = "none";
+    if (btnLoadMore) btnLoadMore.style.display = hasMore ? "block" : "none";
+  } else {
+    if (grid) grid.style.display = "none";
+    if (emptyState) {
+        if (emptyState.dataset.originalHtml) emptyState.innerHTML = emptyState.dataset.originalHtml;
+        emptyState.style.display = "block";
+    }
+    if (btnLoadMore) btnLoadMore.style.display = "none";
+  }
+
+if (!isLoadMore && currentViewId && currentViewId === activeThemeId) {
+    const snapPayload = JSON.stringify({
+      ts: Date.now(),
+      activeId: activeThemeId,
+      viewId: currentViewId,
+      themeName: document.getElementById("display-theme")?.innerText || "",
+      selectorHtml: document.getElementById("theme-selector")?.innerHTML || "",
+      total: allFetched.length,
+      photos: allFetched.slice(0, 15).map(p => ({ id: p.id, url: p.url, caption: p.caption || "", angle: p.angle || 0 }))
+    });
+    try {
+      localStorage.setItem(ALBUM_SNAP_KEY, snapPayload);
+    } catch (e) {}
+  }
+  if (btnLoadMore && btnLoadMore.style.pointerEvents === "none") {
+    btnLoadMore.innerText = "Δείτε όλες τις αναμνήσεις 👇";
+    btnLoadMore.style.pointerEvents = "auto";
+    btnLoadMore.style.opacity = "1";
+  }
+
+  if (typeof window._pendingAlbumLbIdx === "number") {
+    const idx = window._pendingAlbumLbIdx;
+    delete window._pendingAlbumLbIdx;
+    if (window.albumPhotosList && window.albumPhotosList[idx]) window.openAlbumLightbox(idx);
+  }
+  }
+
+window.showMorePhotos = function() {
+  const btnLoadMore = document.getElementById("btn-load-more");
+  // ΔΙΟΡΘΩΣΗ: Προστασία αν λείπει το κουμπί ή από "Spam" κλικ
+  if (!btnLoadMore || btnLoadMore.style.pointerEvents === "none") return;
+
+  btnLoadMore.innerText = "Φόρτωση... ⏳";
+  btnLoadMore.style.pointerEvents = "none";
+  btnLoadMore.style.opacity = "0.7";
+  
+  currentDbLimit += window.innerWidth <= 768 ? 4 : 9; 
+  window.loadPhotos(true); 
+  
+  setTimeout(() => { 
+    btnLoadMore.innerText = "Δείτε όλες τις αναμνήσεις 👇"; 
+    btnLoadMore.style.pointerEvents = "auto";
+    btnLoadMore.style.opacity = "1";
+  }, 400); 
+}
+
+window.canUserUpload = async function() {
+  await window.ensureSwalLoaded?.();
+  if (!currentUserUid) {
+    let authDone = false;
+    authPromise.then(() => authDone = true);
+
+    // Εμφανίζουμε τη φόρτωση ΜΟΝΟ αν αργήσει η σύνδεση πάνω από 200ms
+    // ΔΙΟΡΘΩΣΗ: Αποθήκευση του timer και ακύρωση για αποτροπή SweetAlert Freeze
+    let loadingTimer = setTimeout(() => {
+      if (!authDone && !currentUserUid) {
+        Swal.fire({ 
+          title: 'Ασφαλής σύνδεση...', 
+          text: 'Γίνεται προετοιμασία...', 
+          allowOutsideClick: false,
+          allowEscapeKey: false,
+          showConfirmButton: false,
+          didOpen: () => { Swal.showLoading(); } 
+        });
+      }
+   }, 200);
+  
+    await authPromise;
+    clearTimeout(loadingTimer);
+    Swal.close();
+  }
+  
+  if (!currentUserUid) return false;
+  
+  const now = Date.now();
+  const ONE_DAY = 24 * 60 * 60 * 1000;
+  let timestamps = [];
+  
+ // 1. Τοπικός έλεγχος (Η Ασπίδα προστασίας για Firefox)
+  try {
+    let localData = JSON.parse(localStorage.getItem('local_user_uploads') || '[]');
+    if (!Array.isArray(localData)) localData = []; // Βαλβίδα ασφαλείας!
+    timestamps = localData.filter(time => now - time < ONE_DAY);
+    localStorage.setItem('local_user_uploads', JSON.stringify(timestamps));
+  } catch(e) {
+    timestamps = [];
+  }
+
+// Αν έχει πιάσει το όριο τοπικά, προσπερνάμε τη χρονοβόρα κλήση στη βάση για να μην "παγώσει" η οθόνη
+  if (timestamps.length < 2) {
+    try {
+      if (currentUserUid && !currentUserUid.startsWith("guest_")) {
+     
+        const snap = await Promise.race([
+        dbPub.ref(`user_uploads/${currentUserUid}`).orderByValue().startAt(Date.now() - ONE_DAY).once('value'),
+        new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 3000))
+      ]);
+      let needsSync = false;
+      if (snap.exists()) {
+        snap.forEach(child => {
+          let time = child.val();
+          if (now - time < ONE_DAY && !timestamps.includes(time)) {
+            timestamps.push(time);
+            needsSync = true;
+          }
+        });
+      }
+      // Ενημερώνουμε την τοπική μνήμη αν βρήκαμε νέα uploads στον Server (Συγχρονισμός)
+      if (needsSync) {
+        try { localStorage.setItem('local_user_uploads', JSON.stringify(timestamps)); } catch(e) {}
+      }
+    }
+  } catch (e) {
+    console.warn("Το Firebase μπλοκαρίστηκε. Συνεχίζουμε βασιζόμενοι μόνο στο τοπικό ιστορικό.");
+  }
+    } 
+  
+  // 3. Τελικός Έλεγχος
+  if (timestamps.length >= 2) {
+    const oldestUpload = Math.min(...timestamps);
+    const unlockTime = oldestUpload + ONE_DAY;
+    
+    let timerInterval;
+    Swal.fire({
+      icon: 'info',
+      title: 'Τα λέμε αργότερα! ⏳',
+      html: `Έχεις ήδη μοιραστεί 2 φωτογραφίες σήμερα.<br>Μπορείς να ανεβάσεις ξανά σε:<br>
+             <div id="swal-countdown" style="font-size: 24px; font-weight: 800; color: #1e6cff; margin-top: 15px;">Υπολογισμός...</div>`,
+      confirmButtonColor: '#1e6cff',
+      didOpen: () => {
+        timerInterval = setInterval(() => {
+          const timeLeft = unlockTime - Date.now();
+          if (timeLeft <= 0) {
+            clearInterval(timerInterval);
+            Swal.close();
+          } else {
+            const hours = Math.floor((timeLeft / (1000 * 60 * 60)) % 24);
+            const minutes = Math.floor((timeLeft / 1000 / 60) % 60);
+            const seconds = Math.floor((timeLeft / 1000) % 60);
+           const cdEl = document.getElementById('swal-countdown');
+            if (cdEl) cdEl.innerText = `${hours}ώ ${minutes}λ ${seconds}δ`;
+          }
+        }, 1000);
+      },
+      willClose: () => clearInterval(timerInterval)
+    });
+    return false;
+  }
+  
+  return true;
+}
+
+window.checkUploadLimit = function() {
+  window.ensureSwalLoaded?.();
+  const isMobile = window.matchMedia("(pointer: coarse)").matches || window.innerWidth <= 768;
+  if (isMobile && navigator.vibrate) navigator.vibrate(50);
+
+  // ΔΙΟΡΘΩΣΗ: Τοπικός έλεγχος ΠΡΙΝ ανοίξει η συλλογή. 
+  // Αν έχει πιάσει το όριο, δείχνει το popup χωρίς να τον βάζει να ψάχνει άδικα!
+try {
+    let localData = JSON.parse(localStorage.getItem('local_user_uploads') || '[]');
+    if (!Array.isArray(localData)) localData = []; // Προστασία από TypeError
+    let recentUploads = localData.filter(time => Date.now() - time < 24 * 60 * 60 * 1000);
+    if (recentUploads.length >= 2) {
+      window.canUserUpload(); // Εμφανίζει το popup με την αντίστροφη μέτρηση
+      return; // Ακυρώνει το κλικ, δεν ανοίγει η συλλογή αρχείων!
+    }
+  } catch(e) {}
+
+ // Ακαριαίο click για να μην μπλοκάρεται από το iOS Safari
+  document.getElementById('file-upload')?.click();
+};
+// ΠΡΟΣΘΗΚΗ: Καθολική μεταβλητή κλειδώματος
+window.isUploadingPhoto = false;
+
+window.uploadImage = async function(event) {
+  // Κλείδωμα για προστασία από πολλαπλά Drag & Drop ή γρήγορα κλικ
+  if (window.isUploadingPhoto) return;
+  window.isUploadingPhoto = true;
+
+  const file = event.target.files[0];
+  if(!file) { window.isUploadingPhoto = false; return; }
+  
+  // Μεταφορά του ελέγχου εδώ! (Ο έλεγχος γίνεται αφού ανοίξει η συλλογή και διαλέξει αρχείο)
+  const isAllowed = await window.canUserUpload();
+  if (!isAllowed) {
+    document.getElementById('file-upload').value = '';
+    window.isUploadingPhoto = false; // Ξεκλείδωμα
+    return;
+  }
+  
+  // Έλεγχος αρχείου ΠΡΙΝ το pop-up!
+  if(!file.type.startsWith('image/')) {
+    Swal.fire({ icon: 'warning', title: 'Λάθος Αρχείο', text: 'Παρακαλώ επιλέξτε μόνο εικόνες (jpg, png κλπ).', confirmButtonColor: '#1e6cff' });
+    document.getElementById('file-upload').value = '';
+    window.isUploadingPhoto = false; // <--- ΠΡΟΣΘΗΚΗ ΕΔΩ
+    return;
+  }
+
+  // Δημιουργία τοπικού URL για άμεση προεπισκόπηση
+  const previewUrl = URL.createObjectURL(file);
+
+  const { value: userCaption, isConfirmed } = await Swal.fire({
+    title: 'Η Polaroid σου! ✨',
+    html: `
+      <div style="background: #fff; padding: 12px 12px 35px 12px; border-radius: 4px; box-shadow: 0 8px 20px rgba(0,0,0,0.15); max-width: 260px; margin: 10px auto 20px auto; transform: rotate(-2deg); position: relative;">
+        <div style="position: absolute; top: -15px; left: 50%; transform: translateX(-50%); font-size: 26px; z-index: 3; filter: drop-shadow(0 3px 3px rgba(0,0,0,0.3));">📌</div>
+        <img src="${previewUrl}" style="width: 100%; height: 200px; object-fit: cover; border-radius: 2px; display: block; background: #f4f4f4;">
+        <div id="live-caption" style="font-family: 'Caveat', cursive; font-size: 24px; color: #333; text-align: center; margin-top: 10px; min-height: 28px; line-height: 1.2; word-wrap: break-word;"></div>
+      </div>
+  
+      <!-- 🛡️ Προσθήκη Enter/Return για κινητά. Χωρίς αυτό, το μπλε Enter του πληκτρολογίου δεν κάνει απολύτως τίποτα! -->
+    <input id="swal-input-caption" class="swal2-input" placeholder="Γράψε αν θέλεις μια λεζάντα! ✍️" maxlength="50" oninput="document.getElementById('live-caption').innerHTML = window.albumEscapeHTML(this.value)" onkeydown="if(event.key === 'Enter') Swal.clickConfirm()" autocomplete="off">
+    `,
+    showCancelButton: true,
+    allowOutsideClick: false,
+    confirmButtonText: 'Ανέβασμα 🚀',
+    cancelButtonText: 'Ακύρωση',
+    confirmButtonColor: '#1e6cff',
+    cancelButtonColor: '#e74c3c',
+    preConfirm: () => document.getElementById('swal-input-caption').value
+  });
+
+  URL.revokeObjectURL(previewUrl);
+
+  if (!isConfirmed) {
+    document.getElementById('file-upload').value = '';
+    window.isUploadingPhoto = false;
+    return; 
+  }
+  
+  // Πανέμορφο loading pop-up
+  Swal.fire({
+    title: 'Ανεβαίνει...',
+    html: 'Παρακαλώ περιμένετε ⏳',
+    allowOutsideClick: false,
+    allowEscapeKey: false, // 🛡️ ΣΟΒΑΡΗ ΔΙΟΡΘΩΣΗ 7: Κλείδωμα του ESC για να μην κλείνουν το loading "σπάζοντας" τη ροή!
+    showConfirmButton: false,
+    didOpen: () => { Swal.showLoading(); }
+  });
+  
+// 🛡️ ΣΟΒΑΡΗ ΔΙΟΡΘΩΣΗ 8: Πρόληψη μόνιμου "παγώματος" σε παλιά iPhone που δεν υποστηρίζουν createImageBitmap
+  if (typeof window.createImageBitmap !== "function") {
+      Swal.fire({ icon: 'error', title: 'Παλιά Συσκευή', text: 'Ο περιηγητής σας είναι πολύ παλιός. Δοκιμάστε από άλλη συσκευή.', confirmButtonColor: '#e74c3c' });
+      document.getElementById('file-upload').value = '';
+    window.isUploadingPhoto = false; // <--- ΠΡΟΣΘΗΚΗ ΕΔΩ
+      return;
+  }
+
+ // Το createImageBitmap σέβεται αυτόματα την περιστροφή EXIF της κάμερας!
+  window.createImageBitmap(file).then(img => {
+      const canvas = document.createElement("canvas");
+      const MAX_DIM = 1200;
+      let width = img.width; let height = img.height;
+      if (width > height && width > MAX_DIM) { 
+          height = Math.round(height * (MAX_DIM / width)); 
+          width = MAX_DIM; 
+      } else if (height >= width && height > MAX_DIM) { 
+          width = Math.round(width * (MAX_DIM / height)); 
+          height = MAX_DIM; 
+      }
+      canvas.width = width; canvas.height = height;
+      const ctx = canvas.getContext("2d");
+      
+     ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      
+    ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, width, height);
+      
+      ctx.drawImage(img, 0, 0, width, height);
+      if (typeof img.close === "function") img.close();
+      
+  canvas.toBlob(blob => {
+        if (!blob) {
+            Swal.fire({ icon: 'error', title: 'Σφάλμα Μνήμης', text: 'Η εικόνα είναι πολύ βαριά. Δοκιμάστε άλλη.', confirmButtonColor: '#e74c3c' });
+          window.isUploadingPhoto = false; // <--- ΠΡΟΣΘΗΚΗ ΕΔΩ
+            return;
+        }
+        const formData = new FormData();
+        formData.append("file", blob, "photo.jpg"); // 🛡️ Αλλαγή σε JPG
+  
+        
+        // ⚠️ ΒΑΛΕ ΕΔΩ ΤΟ URL ΤΟΥ WORKER ΠΟΥ ΕΦΤΙΑΞΕΣ ΣΤΟ CLOUDFLARE ⚠️
+        const WORKER_URL = "https://school-album-uploader.valantish.workers.dev";
+
+
+        const uploadAbort = new AbortController();
+      
+        const uploadTimeout = setTimeout(() => uploadAbort.abort(), 45000);
+
+        // Χτυπάμε τον Worker μας, ΟΧΙ το Cloudinary!
+        fetch(WORKER_URL, {
+          method: "POST",
+          body: formData,
+          signal: uploadAbort.signal
+        })
+        .then(response => { clearTimeout(uploadTimeout); return response.json(); })
+        .then(data => {
+          if(data.secure_url) {
+    
+         const firebasePushPromise = dbPub.ref("album_photos").push({
+              url: data.secure_url,
+              caption: userCaption || "",
+              theme_id: activeThemeId,
+              status: "pending",
+              theme_status: activeThemeId + "_pending", // <--- ΝΕΟ ΠΕΔΙΟ
+              timestamp: Date.now()
+            });
+
+         
+           // 🛡️ ΣΟΒΑΡΗ ΔΙΟΡΘΩΣΗ 2: Αφαίρεση του Promise.race! Το Firebase κάνει αυτόματο background sync.
+            let isUploadSlow = false;
+            let slowUploadTimer = setTimeout(() => {
+                isUploadSlow = true;
+                Swal.fire({ icon: 'info', title: 'Αργό Ίντερνετ ⏳', text: 'Η φωτογραφία ανεβαίνει με ασφάλεια στο παρασκήνιο...', confirmButtonColor: '#f39c12' });
+              window.isUploadingPhoto = false;
+            }, 10000);
+
+            firebasePushPromise.then(() => {
+                clearTimeout(slowUploadTimer);
+      
+            // 1. Σπάσιμο του κλειδιού για να μην το διαβάζουν αυτόματα τα ρομποτάκια (scrapers)
+            const k1 = "50fa03f9-";
+            const k2 = "5c1e-4e99-";
+            const k3 = "867e-fdb1b1886565";
+            
+            // 2. Τοπικός έλεγχος (Rate limit) με localStorage για να μπλοκάρει φθηνά spam scripts
+           // 2. Τοπικός έλεγχος (Rate limit) με localStorage για να μπλοκάρει φθηνά spam scripts
+            const emailKey = 'web3forms_emails_sent';
+            const today = new Date().toDateString();
+            let emailData = { date: today, count: 0 };
+            
+            try {
+                let stored = localStorage.getItem(emailKey);
+                if (stored) {
+                    let parsed = JSON.parse(stored);
+                    if (parsed.date === today) emailData.count = parsed.count;
+                }
+            } catch (e) {
+                console.warn("Το localStorage είναι κλειδωμένο (Emails).");
+            }
+            
+           // Επιτρέπουμε το πολύ 3 emails τη μέρα από τον ίδιο browser
+            if (emailData.count < 3) {
+                // ΔΙΟΡΘΩΣΗ: Ακαριαία αύξηση και αποθήκευση ΠΡΙΝ το request για προστασία από spam,
+                // και αφαίρεση του setTimeout για να μην ακυρωθεί η αποστολή αν ο χρήστης φύγει.
+                emailData.count++;
+                try { localStorage.setItem(emailKey, JSON.stringify(emailData)); } catch(e) {}
+                
+                fetch('https://api.web3forms.com/submit', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                    body: JSON.stringify({
+                        access_key: k1 + k2 + k3,
+                        subject: "Νέα Φωτογραφία στο Άλμπουμ! 📸",
+                        from_name: "Σχολικό Blog",
+                        message: `Γεια σου! Κάποιος μόλις ανέβασε μια νέα φωτογραφία.\n\nΛεζάντα: "${userCaption || "Χωρίς Λεζάντα"}".\nLink προεπισκόπησης: ${data.secure_url}\n\nΜπες στην κρυφή σελίδα διαχειριστή για να την εγκρίνεις ή να τη διαγράψεις.`,
+                        botcheck: false
+                    })
+                }).catch(error => console.log("Το email ειδοποίησης απέτυχε:", error));
+            } else {
+                console.warn("Anti-Spam: Αποτράπηκε αποστολή υπερβολικών emails από τη συσκευή σου.");
+            }
+            // --- ΤΕΛΟΣ WEB3FORMS ---
+            
+          
+           // Καταγραφή ανεβάσματος στον Server (Firebase) ΚΑΙ Τοπικά (για τον Firefox)
+            const uploadTime = Date.now();
+            if (currentUserUid && !currentUserUid.startsWith("guest_")) {
+                dbPub.ref(`user_uploads/${currentUserUid}`).push(uploadTime).catch(() => {});
+            }
+            
+            try {
+                let localUploads = JSON.parse(localStorage.getItem('local_user_uploads') || '[]');
+                if (!Array.isArray(localUploads)) localUploads = []; // Βαλβίδα ασφαλείας
+                localUploads.push(uploadTime);
+                localStorage.setItem('local_user_uploads', JSON.stringify(localUploads));
+            } catch(e) {}
+            
+        
+            Swal.fire({
+                icon: 'success',
+                title: isUploadSlow ? 'Επιτέλους ανέβηκε! 📸' : 'Η ανάμνηση στάλθηκε! 📸',
+                text: 'Η φωτογραφία στάλθηκε. Σε λίγα λεπτά θα εμφανιστεί!',
+                confirmButtonColor: '#2ecc71'
+            });
+              window.isUploadingPhoto = false;
+            
+            }).catch(err => {
+                clearTimeout(slowUploadTimer);
+                Swal.fire({ icon: 'error', title: 'Σφάλμα Αποθήκευσης', text: 'Χάθηκε η σύνδεση με τη βάση δεδομένων. Δοκιμάστε ξανά!', confirmButtonColor: '#e74c3c' });
+              window.isUploadingPhoto = false;
+            });
+          } else {
+            Swal.fire({ icon: 'error', title: 'Σφάλμα', text: 'Αποτυχία ανεβάσματος (Cloudflare). Δοκιμάστε ξανά.', confirmButtonColor: '#e74c3c' });
+            window.isUploadingPhoto = false;
+          }
+        })
+        .catch(err => {
+          clearTimeout(uploadTimeout);
+          let errorMsg = err.name === 'AbortError' ? 'Αργή σύνδεση! Το ανέβασμα ακυρώθηκε.' : 'Υπήρξε πρόβλημα δικτύου. Δοκιμάστε ξανά.';
+          Swal.fire({ icon: 'error', title: 'Σφάλμα', text: errorMsg, confirmButtonColor: '#e74c3c' });
+          window.isUploadingPhoto = false;
+        });
+   
+}, "image/jpeg", 0.85);
+      
+      // 🛡️ ΣΟΒΑΡΗ ΔΙΟΡΘΩΣΗ 1: Καθαρίζουμε το input ΜΟΝΟ αφού διαβαστεί η εικόνα!
+      document.getElementById('file-upload').value = '';
+      
+ }).catch(err => {
+      console.error("Σφάλμα ανάγνωσης εικόνας:", err);
+      Swal.fire({ icon: 'error', title: 'Σφάλμα Εικόνας', text: 'Το αρχείο δεν μπορεί να διαβαστεί. Δοκιμάστε άλλη φωτογραφία.', confirmButtonColor: '#e74c3c' });
+      document.getElementById('file-upload').value = ''; // 🛡️ Καθάρισμα και σε περίπτωση σφάλματος
+    window.isUploadingPhoto = false;
+  });
+}
+
+// --- DRAG & DROP ΜΗΧΑΝΙΣΜΟΣ ---
+const initDragAndDrop = () => {
+  const albumBox = document.getElementById('school-album');
+  const dragOverlay = document.getElementById('drag-overlay');
+  
+  if (albumBox && dragOverlay) {
+    // ΔΙΟΡΘΩΣΗ: Μπλοκάρισμα της πλοήγησης ΜΟΝΟ όταν όντως υπάρχει το κουτί του άλμπουμ
+    window.addEventListener('dragover', e => e.preventDefault(), false);
+    window.addEventListener('drop', e => e.preventDefault(), false);
+    // 1. Αποτρέπουμε τον browser να ανοίξει τη φώτο...
+    ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+      albumBox.addEventListener(eventName, e => { e.preventDefault(); e.stopPropagation(); });
+    });
+
+   let dragCounter = 0;
+    
+    albumBox.addEventListener('dragenter', () => {
+      dragCounter++;
+      dragOverlay.classList.add('active');
+    });
+    
+    albumBox.addEventListener('dragover', () => dragOverlay.classList.add('active'));
+
+   albumBox.addEventListener('dragleave', () => {
+      dragCounter--;
+      if (dragCounter <= 0) {
+        dragCounter = 0;
+        dragOverlay.classList.remove('active');
+      }
+    });
+
+    albumBox.addEventListener('drop', () => {
+      dragCounter = 0;
+      dragOverlay.classList.remove('active');
+    });
+
+   albumBox.addEventListener('drop', async e => {
+      const file = e.dataTransfer.files[0];
+      if (!file) return;
+
+    if (currentViewId !== activeThemeId) {
+        await window.ensureSwalLoaded?.();
+        Swal.fire({ icon: 'warning', title: 'Κλειδωμένο Άλμπουμ', text: 'Δεν μπορείς να προσθέσεις φωτογραφίες στο Αρχείο!', confirmButtonColor: '#1e6cff' });
+        return;
+      }
+
+      if (!file.type.startsWith('image/')) {
+        await window.ensureSwalLoaded?.();
+        Swal.fire({ icon: 'warning', title: 'Όπα!', text: 'Ρίξε μόνο εικόνες!', confirmButtonColor: '#1e6cff' });
+        return;
+      }
+      const fakeEvent = { target: { files: [file] } };
+      window.uploadImage(fakeEvent);
+    });
+  }
+};
+
+initDragAndDrop();
+  }; // Τέλος initSchoolAlbumApp
+
+const bootSchoolAlbum = () => {
+    const albumEl = document.getElementById("school-album");
+    if (!albumEl || window._schoolAlbumBooted) return;
+
+    let bootTask = null;
+    const startNow = () => {
+      if (bootTask) return bootTask;
+      window._schoolAlbumBooted = true;
+      bootTask = window.ensureFirebaseLoaded({ auth: true }).then(initSchoolAlbumApp);
+      return bootTask;
+    };
+
+    const waitInitAndRun = (cb, tries = 0) => {
+      if (window._schoolAlbumInitialized) { cb(); return; }
+      if (tries < 25) setTimeout(() => waitInitAndRun(cb, tries + 1), 250);
+    };
+
+    let restNeedsAuth = false;
+    try { restNeedsAuth = localStorage.getItem("dimper_album_need_auth") === "1"; } catch (e) {}
+
+    const getRestAuthToken = async (forceRefresh = false) => {
+      let stored = null;
+      try { stored = JSON.parse(localStorage.getItem(ALBUM_REST_AUTH_KEY) || "null"); } catch (e) {}
+      if (!forceRefresh && stored?.idToken && Date.now() < (stored.exp || 0) - 60000) {
+        return stored.idToken;
+      }
+      if (stored?.refreshToken) {
+        const r = await fetch(`https://securetoken.googleapis.com/v1/token?key=${ALBUM_API_KEY}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/x-www-form-urlencoded" },
+          body: `grant_type=refresh_token&refresh_token=${encodeURIComponent(stored.refreshToken)}`
+        });
+        if (r.ok) {
+          const d = await r.json();
+          const next = { idToken: d.id_token, refreshToken: d.refresh_token, exp: Date.now() + (parseInt(d.expires_in, 10) || 3600) * 1000 };
+          try { localStorage.setItem(ALBUM_REST_AUTH_KEY, JSON.stringify(next)); } catch (e) {}
+          return next.idToken;
+        }
+      }
+      const r2 = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=${ALBUM_API_KEY}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ returnSecureToken: true })
+      });
+      if (!r2.ok) throw new Error("AUTH_REST_FAIL");
+      const d2 = await r2.json();
+      const next2 = { idToken: d2.idToken, refreshToken: d2.refreshToken, exp: Date.now() + (parseInt(d2.expiresIn, 10) || 3600) * 1000 };
+      try { localStorage.setItem(ALBUM_REST_AUTH_KEY, JSON.stringify(next2)); } catch (e) {}
+      return next2.idToken;
+    };
+
+    const restGetJson = async (pathAndQuery) => {
+      const fetchWithTimeout = (url) => {
+        const ctrl = new AbortController();
+        const t = setTimeout(() => ctrl.abort(), 5000);
+        return fetch(url, { signal: ctrl.signal }).finally(() => clearTimeout(t));
+      };
+      if (!restNeedsAuth) {
+        const r0 = await fetchWithTimeout(ALBUM_DB_URL + pathAndQuery);
+        if (r0.ok) return { ok: true, status: 200, data: await r0.json() };
+        if (r0.status === 401 || r0.status === 403) {
+          restNeedsAuth = true;
+          try { localStorage.setItem("dimper_album_need_auth", "1"); } catch (e) {}
+        } else {
+          return { ok: false, status: r0.status, data: null };
+        }
+      }
+      let tok = await getRestAuthToken(false);
+      const sep = pathAndQuery.includes("?") ? "&" : "?";
+      let r1 = await fetchWithTimeout(`${ALBUM_DB_URL}${pathAndQuery}${sep}auth=${encodeURIComponent(tok)}`);
+      if (r1.status === 401) {
+        tok = await getRestAuthToken(true);
+        r1 = await fetchWithTimeout(`${ALBUM_DB_URL}${pathAndQuery}${sep}auth=${encodeURIComponent(tok)}`);
+      }
+      return { ok: r1.ok, status: r1.status, data: r1.ok ? await r1.json() : null };
+    };
+
+    const fetchThemePhotosLite = async (viewId) => {
+      const q = `/album_photos.json?orderBy=%22theme_status%22&equalTo=${encodeURIComponent(`"${viewId}_approved"`)}`;
+      let res = await restGetJson(q);
+      if (res.status === 400) {
+        res = await restGetJson("/album_photos.json");
+        if (!res.ok) throw new Error("PHOTOS_REST_FAIL");
+        const raw = res.data || {};
+        return Object.keys(raw).sort().reverse()
+          .filter(k => raw[k] && raw[k].theme_status === `${viewId}_approved`)
+          .map(k => ({ ...raw[k], id: k }));
+      }
+      if (!res.ok) throw new Error("PHOTOS_REST_FAIL");
+      const raw = res.data || {};
+      return Object.keys(raw).sort().reverse().map(k => ({ ...raw[k], id: k }));
+    };
+
+    const paintLitePhotos = (isLoadMore = false) => {
+      if (window._schoolAlbumInitialized) return;
+      const grid = document.getElementById("masonry-grid");
+      if (!grid) return;
+      const emptyState = document.getElementById("empty-state");
+      const btnLoadMore = document.getElementById("btn-load-more");
+    const uploadBtn = document.getElementById("btn-upload");
+      if (uploadBtn) {
+        uploadBtn.style.display = (Boolean(liteActiveThemeId) && liteCurrentViewId === liteActiveThemeId) ? "flex" : "none";
+      }
+
+      const allFetched = window.allFetchedAlbumPhotos || [];
+      const hasMore = allFetched.length > liteDbLimit;
+      const photos = hasMore ? allFetched.slice(0, liteDbLimit) : allFetched;
+      window.albumPhotosList = photos;
+
+      const newIds = new Set(photos.map(p => p.id));
+      Array.from(grid.children).forEach(el => { if (!newIds.has(el.dataset.id)) el.remove(); });
+
+      photos.forEach((photo, idx) => {
+        if (!photo?.url) return;
+        const angleParam = photo.angle ? `a_${photo.angle},` : "";
+        const optUrl = photo.url.replace("/upload/", `/upload/${angleParam}q_auto,f_auto,w_600/`);
+        const safeCap = photo.caption ? window.albumEscapeHTML(photo.caption) : "";
+        let existingEl = grid.querySelector(`[data-id="${photo.id}"]`);
+
+        if (existingEl) {
+          existingEl.onclick = (e) => { e.stopPropagation(); window.openAlbumLightbox(idx); };
+          const im = existingEl.querySelector("img");
+          if (im && im.src !== optUrl) im.src = optUrl;
+          const capNode = existingEl.querySelector(".polaroid-caption");
+          if (capNode) {
+            if (!safeCap) capNode.remove();
+            else if (capNode.innerHTML !== safeCap) capNode.innerHTML = safeCap;
+          } else if (safeCap) {
+            existingEl.insertAdjacentHTML("beforeend", `<div class="polaroid-caption">${safeCap}</div>`);
+          }
+          if (grid.children[idx] !== existingEl) grid.insertBefore(existingEl, grid.children[idx] || null);
+        } else {
+          const d = document.createElement("div");
+          d.className = "polaroid-item";
+          d.dataset.id = photo.id;
+          d.style.animationDelay = `${!isLoadMore ? idx * 0.1 : 0}s`;
+          d.onclick = (e) => { e.stopPropagation(); window.openAlbumLightbox(idx); };
+          d.innerHTML = `<img src="${optUrl}" loading="lazy" decoding="async" alt="Σχολική Ανάμνηση">${safeCap ? `<div class="polaroid-caption">${safeCap}</div>` : ""}`;
+          if (grid.children[idx]) grid.insertBefore(d, grid.children[idx]);
+          else grid.appendChild(d);
+        }
+      });
+
+      grid.dataset.cachedPainted = "1";
+      if (photos.length > 0) {
+        grid.style.display = "block";
+        if (emptyState) emptyState.style.display = "none";
+        if (btnLoadMore) btnLoadMore.style.display = hasMore ? "block" : "none";
+      } else {
+        grid.style.display = "none";
+        if (emptyState) {
+          if (emptyState.dataset.originalHtml) emptyState.innerHTML = emptyState.dataset.originalHtml;
+          emptyState.style.display = "block";
+        }
+        if (btnLoadMore) btnLoadMore.style.display = "none";
+      }
+    };
+
+    let liteFullLoadedForView = "";
+    let liteThemesMap = null;
+
+    const syncAlbumLite = async () => {
+      if (window._schoolAlbumBooted) return;
+      try {
+        const setRes = await restGetJson("/album_settings.json");
+        if (!setRes.ok) throw new Error("SETTINGS_REST_FAIL");
+        const data = setRes.data;
+        if (!data || !data.themes) return;
+
+        liteThemesMap = data.themes;
+        liteActiveThemeId = data.current_theme ? data.current_theme.id : "";
+        let initialViewId = liteActiveThemeId;
+        if (!initialViewId || !data.themes[initialViewId]) {
+          const avail = Object.keys(data.themes).sort((a, b) => (data.themes[b].timestamp || 0) - (data.themes[a].timestamp || 0));
+          if (!avail.length) return;
+          initialViewId = avail[0];
+        }
+        if (!liteCurrentViewId || !data.themes[liteCurrentViewId]) liteCurrentViewId = initialViewId;
+
+        const selector = document.getElementById("theme-selector");
+        if (selector) {
+          let html = "";
+          if (liteActiveThemeId && data.themes[liteActiveThemeId]) {
+            html += `<option value="${liteActiveThemeId}">✨ Τρέχον: ${window.albumEscapeHTML(data.themes[liteActiveThemeId].name)}</option>`;
+          }
+          const archKeys = Object.keys(data.themes)
+            .filter(k => k !== liteActiveThemeId)
+            .sort((a, b) => (data.themes[b].timestamp || 0) - (data.themes[a].timestamp || 0));
+          if (archKeys.length) {
+            html += `<optgroup label="🗂️ Αρχείο (Παλαιότερα)">` +
+              archKeys.map(k => `<option value="${k}">${window.albumEscapeHTML(data.themes[k].name)}</option>`).join("") +
+              `</optgroup>`;
+          }
+          selector.innerHTML = html;
+          selector.value = liteCurrentViewId;
+        }
+        const dispEl = document.getElementById("display-theme");
+        if (dispEl && data.themes[liteCurrentViewId]) dispEl.innerText = data.themes[liteCurrentViewId].name;
+
+        const photos = await fetchThemePhotosLite(liteCurrentViewId);
+        if (window._schoolAlbumInitialized) return;
+        window.allFetchedAlbumPhotos = photos;
+        liteFullLoadedForView = liteCurrentViewId;
+        paintLitePhotos(false);
+
+        if (liteCurrentViewId === liteActiveThemeId) {
+          const snapPayload = JSON.stringify({
+            ts: Date.now(),
+            activeId: liteActiveThemeId,
+            viewId: liteCurrentViewId,
+            themeName: data.themes[liteCurrentViewId]?.name || "",
+            selectorHtml: selector?.innerHTML || "",
+            total: photos.length,
+            photos: photos.slice(0, 15).map(p => ({ id: p.id, url: p.url, caption: p.caption || "", angle: p.angle || 0 }))
+          });
+          try {
+            localStorage.removeItem("dimper_album_snap_v1");
+            localStorage.setItem(ALBUM_SNAP_KEY, snapPayload);
+          } catch (e) {}
+        }
+      } catch (err) {
+        startNow();
+      }
+    };
+
+    // Προσωρινές ελαφριές συναρτήσεις (0 KB Firebase μέχρι να χρειαστεί ανέβασμα!)
+  window.showMorePhotos = () => {
+      const btnMore = document.getElementById("btn-load-more");
+      if (!btnMore || btnMore.style.pointerEvents === "none") return;
+      liteDbLimit += window.innerWidth <= 768 ? 4 : 9;
+      if (liteFullLoadedForView === liteCurrentViewId || (window.allFetchedAlbumPhotos?.length > liteDbLimit)) {
+        paintLitePhotos(true);
+      } else {
+        btnMore.innerText = "Φόρτωση... ⏳";
+        btnMore.style.pointerEvents = "none";
+        syncAlbumLite().finally(() => {
+          btnMore.innerText = "Δείτε όλες τις αναμνήσεις 👇";
+          btnMore.style.pointerEvents = "auto";
+        });
+      }
+    };
+
+    window.changeTheme = async () => {
+      const selector = document.getElementById("theme-selector");
+      if (!selector) return;
+      liteCurrentViewId = selector.value;
+      liteDbLimit = window.innerWidth <= 768 ? 1 : 3;
+      window.allFetchedAlbumPhotos = [];
+      const grid = document.getElementById("masonry-grid");
+      if (grid) grid.innerHTML = "";
+      const emptyState = document.getElementById("empty-state");
+      if (emptyState) {
+        if (!emptyState.dataset.originalHtml) emptyState.dataset.originalHtml = emptyState.innerHTML;
+        emptyState.innerHTML = `<div style="text-align: center; padding: 40px; color: #666;"><span style="font-size: 40px;">⏳</span><br><br>Οι αναμνήσεις φορτώνουν...</div>`;
+        emptyState.style.display = "block";
+      }
+      const btnMore = document.getElementById("btn-load-more");
+      if (btnMore) btnMore.style.display = "none";
+     const uploadBtn = document.getElementById("btn-upload");
+      if (uploadBtn) uploadBtn.style.display = (Boolean(liteActiveThemeId) && liteCurrentViewId === liteActiveThemeId) ? "flex" : "none";
+      const dispEl = document.getElementById("display-theme");
+      const optLabel = (selector.options[selector.selectedIndex]?.text || "").replace(/^✨\s*Τρέχον:\s*/, "");
+      if (dispEl) dispEl.innerText = liteThemesMap?.[liteCurrentViewId]?.name || optLabel;
+      try {
+        const photos = await fetchThemePhotosLite(liteCurrentViewId);
+        window.allFetchedAlbumPhotos = photos;
+        liteFullLoadedForView = liteCurrentViewId;
+        paintLitePhotos(false);
+      } catch (e) {
+        startNow().then(() => waitInitAndRun(() => window.changeTheme?.()));
+      }
+    };
+
+    window.checkUploadLimit = () => {
+      if (window.matchMedia("(pointer: coarse)").matches && navigator.vibrate) navigator.vibrate(50);
+      window.ensureSwalLoaded?.();
+      startNow();
+      try {
+        let localData = JSON.parse(localStorage.getItem("local_user_uploads") || "[]");
+        if (!Array.isArray(localData)) localData = [];
+        const recent = localData.filter(t => Date.now() - t < 86400000);
+        if (recent.length >= 2) {
+          waitInitAndRun(() => window.canUserUpload?.());
+          return;
+        }
+      } catch (e) {}
+      document.getElementById("file-upload")?.click();
+    };
+
+  window.uploadImage = (ev) => {
+      const files = ev?.target?.files ? Array.from(ev.target.files) : [];
+      if (!files.length) return;
+      window.ensureSwalLoaded?.();
+      startNow().then(() => waitInitAndRun(() => window.uploadImage?.({ target: { files } })));
+    };
+
+    // Drag & Drop υποστήριξη πριν καν φορτώσει το Firebase
+    const dragOverlay = document.getElementById("drag-overlay");
+    if (dragOverlay) {
+      let dc = 0;
+      ["dragenter", "dragover", "dragleave", "drop"].forEach(evName => {
+        albumEl.addEventListener(evName, e => { if (!window._schoolAlbumInitialized) { e.preventDefault(); e.stopPropagation(); } });
+      });
+      albumEl.addEventListener("dragenter", () => { if (!window._schoolAlbumInitialized) { dc++; dragOverlay.classList.add("active"); } });
+      albumEl.addEventListener("dragleave", () => { if (!window._schoolAlbumInitialized && --dc <= 0) { dc = 0; dragOverlay.classList.remove("active"); } });
+    albumEl.addEventListener("drop", async (e) => {
+        if (window._schoolAlbumInitialized) return;
+        dc = 0;
+        dragOverlay.classList.remove("active");
+        const file = e.dataTransfer?.files?.[0];
+        if (!file) return;
+        if (liteActiveThemeId && liteCurrentViewId !== liteActiveThemeId) {
+          await window.ensureSwalLoaded?.();
+          window.Swal?.fire({ icon: "warning", title: "Κλειδωμένο Άλμπουμ", text: "Δεν μπορείς να προσθέσεις φωτογραφίες στο Αρχείο!", confirmButtonColor: "#1e6cff" });
+          return;
+        }
+        window.ensureSwalLoaded?.();
+        startNow().then(() => waitInitAndRun(() => window.uploadImage?.({ target: { files: [file] } })));
+      });
+    }
+
+    // Άμεση ζωγραφική από τοπικό snapshot αν υπάρχει
+    let snapFresh = false;
+    try {
+      const rawSnap = localStorage.getItem(ALBUM_SNAP_KEY);
+      if (rawSnap) {
+        const snap = JSON.parse(rawSnap);
+        if (snap && (Date.now() - snap.ts < 86400000) && Array.isArray(snap.photos)) {
+          liteActiveThemeId = snap.activeId || snap.viewId || "";
+          liteCurrentViewId = snap.viewId || "";
+          const dispEl = document.getElementById("display-theme");
+          const selEl = document.getElementById("theme-selector");
+          if (dispEl && snap.themeName) dispEl.innerText = snap.themeName;
+          if (selEl && snap.selectorHtml && !selEl.children.length) {
+            selEl.innerHTML = snap.selectorHtml;
+            if (snap.viewId) selEl.value = snap.viewId;
+          }
+          window.allFetchedAlbumPhotos = snap.photos;
+          if (snap.total <= snap.photos.length) liteFullLoadedForView = liteCurrentViewId;
+          paintLitePhotos(false);
+          const btnMore = document.getElementById("btn-load-more");
+          if (btnMore) btnMore.style.display = snap.total > liteDbLimit ? "block" : "none";
+          snapFresh = (Date.now() - snap.ts < 300000);
+        }
+      }
+    } catch (e) {}
+
+ if (snapFresh) return;
+
+    setTimeout(() => {
+      observeNearStable(albumEl, syncAlbumLite, "200px");
+    }, 0);
+  };
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", bootSchoolAlbum);
+  } else {
+    bootSchoolAlbum();
+  }
+})();
+
+
+// ==========================================
+// 2. Η ΚΟΙΝΗ ΣΥΝΔΕΣΗ FIREBASE 8.10.1 (Έξω από τα κουτιά)
+// ==========================================
+const reactionsFirebaseConfig = {
+  apiKey: "AIzaSyCttOvFgyR8YjqKH7eXdTppKhpk8yZwZ1E",
+  authDomain: "blogreactions-67b67.firebaseapp.com",
+  databaseURL: "https://blogreactions-67b67-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId: "blogreactions-67b67",
+  storageBucket: "blogreactions-67b67.firebasestorage.app",
+  messagingSenderId: "277069394931",
+  appId: "1:277069394931:web:ddda8ab07bcf106dec1886"
+};
+
+const _extScriptPromises = {};
+const loadExternalScriptOnce = (src, ordered = false) => {
+  if (_extScriptPromises[src]) return _extScriptPromises[src];
+  const existing = Array.from(document.scripts).find(s => s.src === src);
+  if (existing) {
+    _extScriptPromises[src] = new Promise((resolve) => {
+      if (existing.dataset.loaded === "1") return resolve(true);
+      existing.addEventListener("load", () => { existing.dataset.loaded = "1"; resolve(true); }, { once: true });
+      existing.addEventListener("error", () => resolve(false), { once: true });
+      setTimeout(() => resolve(true), 1200);
+    });
+    return _extScriptPromises[src];
+  }
+  _extScriptPromises[src] = new Promise((resolve) => {
+    const s = document.createElement("script");
+    s.src = src;
+    s.async = !ordered;
+    s.onload = () => { s.dataset.loaded = "1"; resolve(true); };
+    s.onerror = () => { delete _extScriptPromises[src]; resolve(false); };
+    document.head.appendChild(s);
+  });
+  return _extScriptPromises[src];
+};
+
+window.ensureFirebaseLoaded = async ({ auth = false } = {}) => {
+  const tasks = [];
+  if (typeof window.firebase === "undefined") {
+    tasks.push(loadExternalScriptOnce("https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js", true));
+  }
+  if (typeof window.firebase === "undefined" || typeof window.firebase.database !== "function") {
+    tasks.push(loadExternalScriptOnce("https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js", true));
+  }
+  if (auth && (typeof window.firebase === "undefined" || typeof window.firebase.auth !== "function")) {
+    tasks.push(loadExternalScriptOnce("https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js", true));
+  }
+  if (tasks.length) await Promise.all(tasks);
+  return typeof window.firebase !== "undefined" ? window.firebase : null;
+};
+
+let _reactionsDb = null;
+const getReactionsDb = () => {
+  if (_reactionsDb) return _reactionsDb;
+  if (typeof firebase === "undefined" || typeof firebase.database !== "function") return null;
+  const app = firebase.apps.find(a => a.name === "BlogReactionsApp")
+    || firebase.initializeApp(reactionsFirebaseConfig, "BlogReactionsApp");
+  _reactionsDb = firebase.database(app);
+  return _reactionsDb;
+};
+
+const getReactionsDbAsync = async () => {
+  if (_reactionsDb) return _reactionsDb;
+  await window.ensureFirebaseLoaded();
+  return getReactionsDb();
+};
+
+let _lastReactionsReset = 0;
+const resetReactionsDbSafely = (db) => {
+  const now = Date.now();
+  if (!db || now - _lastReactionsReset < 15000) return false;
+  _lastReactionsReset = now;
+  db.goOffline();
+  setTimeout(() => db.goOnline(), 1000);
+  return true;
+};
+
+const _reactionsMemCache = new Map();
+const _inflightReactions = new Map();
+const REACTIONS_SS_KEY = "dimper_reactions_cache_v1";
+let _reactionsSsLoaded = false;
+
+const loadReactionsSs = () => {
+  if (_reactionsSsLoaded) return;
+  _reactionsSsLoaded = true;
+  try {
+    const raw = sessionStorage.getItem(REACTIONS_SS_KEY);
+    if (!raw) return;
+    const parsed = JSON.parse(raw);
+    const now = Date.now();
+    Object.keys(parsed || {}).forEach(k => {
+      if (parsed[k] && now - parsed[k].ts < 180000) {
+        _reactionsMemCache.set(k, parsed[k].d);
+      }
+    });
+  } catch (e) {}
+};
+
+const saveReactionsCache = (safePostId, data) => {
+  const clean = {
+    love: Number(data?.love) || 0,
+    funny: Number(data?.funny) || 0,
+    wow: Number(data?.wow) || 0
+  };
+  _reactionsMemCache.set(safePostId, clean);
+  try {
+    const obj = {};
+    const now = Date.now();
+    _reactionsMemCache.forEach((val, key) => { obj[key] = { ts: now, d: val }; });
+    sessionStorage.setItem(REACTIONS_SS_KEY, JSON.stringify(obj));
+  } catch (e) {}
+  return clean;
+};
+
+const fetchPostReactionsLite = (safePostId) => {
+  if (!safePostId) return Promise.resolve({ love: 0, funny: 0, wow: 0 });
+  loadReactionsSs();
+  if (_reactionsMemCache.has(safePostId)) {
+    return Promise.resolve(_reactionsMemCache.get(safePostId));
+  }
+  if (_inflightReactions.has(safePostId)) {
+    return _inflightReactions.get(safePostId);
+  }
+  const p = (async () => {
+    try {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 3500);
+      const res = await fetch(
+        `${reactionsFirebaseConfig.databaseURL}/reactions/${encodeURIComponent(safePostId)}.json`,
+        { signal: ctrl.signal }
+      );
+      clearTimeout(timer);
+      if (res.ok) {
+        const json = await res.json();
+        return saveReactionsCache(safePostId, json || {});
+      }
+    } catch (e) {}
+    try {
+      const db = await getReactionsDbAsync();
+      if (db) {
+        const snap = await db.ref("reactions/" + safePostId).once("value");
+        return saveReactionsCache(safePostId, snap?.val() || {});
+      }
+    } catch (e) {}
+    return { love: 0, funny: 0, wow: 0 };
+  })().finally(() => {
+    _inflightReactions.delete(safePostId);
+  });
+  _inflightReactions.set(safePostId, p);
+  return p;
+};
+
+window.addEventListener("reactionSync", (e) => {
+  const { safePostId, type, newCount } = e.detail || {};
+  if (!safePostId || !type) return;
+  loadReactionsSs();
+  const prev = _reactionsMemCache.get(safePostId) || { love: 0, funny: 0, wow: 0 };
+  saveReactionsCache(safePostId, { ...prev, [type]: Number(newCount) || 0 });
+});
+let _swalPromise = null;
+window.ensureSwalLoaded = () => {
+  if (typeof window.Swal !== "undefined") return Promise.resolve(window.Swal);
+  if (_swalPromise) return _swalPromise;
+  _swalPromise = new Promise((resolve) => {
+    const s = document.createElement("script");
+    s.src = "https://cdn.jsdelivr.net/npm/sweetalert2@11";
+    s.async = true;
+    s.onload = () => resolve(window.Swal);
+    s.onerror = () => { _swalPromise = null; resolve(null); };
+    document.head.appendChild(s);
+  });
+  return _swalPromise;
+};
+
+const checkParentFormDeps = () => {
+  if (window.location.pathname.includes("blog-page_01") || document.getElementById("p-content") || document.getElementById("p-submit-btn")) {
+    window.ensureSwalLoaded();
+    window.ensureFirebaseLoaded();
+  }
+};
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", checkParentFormDeps, { once: true });
+} else {
+  checkParentFormDeps();
+}
+
+
+const _bodyResizeCbs = new Set();
+let _sharedBodyRo = null;
+let _bodyRoTimer = null;
+const observeBodyResize = (cb) => {
+  if (!("ResizeObserver" in window) || !document.body) return;
+  _bodyResizeCbs.add(cb);
+  if (!_sharedBodyRo) {
+    _sharedBodyRo = new ResizeObserver(() => {
+      clearTimeout(_bodyRoTimer);
+      _bodyRoTimer = setTimeout(() => {
+        _bodyResizeCbs.forEach(fn => fn());
+      }, 180);
+    });
+    _sharedBodyRo.observe(document.body);
+  }
+};
+
+const _belowFoldQueue = [];
+let _belowFoldScheduled = false;
+const _flushBelowFold = () => {
+  const fn = _belowFoldQueue.shift();
+  if (fn) { try { fn(); } catch (e) { console.error(e); } }
+  if (_belowFoldQueue.length > 0) {
+    window.requestAnimationFrame(() => setTimeout(_flushBelowFold, 0));
+  } else {
+    _belowFoldScheduled = false;
+  }
+};
+const scheduleBelowFold = (fn) => {
+  _belowFoldQueue.push(fn);
+  if (!_belowFoldScheduled) {
+    _belowFoldScheduled = true;
+    const kick = () => window.requestAnimationFrame(() => setTimeout(_flushBelowFold, 0));
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", kick, { once: true });
+    } else {
+      kick();
+    }
+  }
+};
+
+let _lastScrollEvtTs = 0;
+let _lastScrollPosY = window.scrollY || 0;
+let _fastScrollingUntil = 0;
+window.addEventListener("scroll", () => {
+  const now = performance.now();
+  const y = window.scrollY || 0;
+  const dt = now - _lastScrollEvtTs;
+  if (dt > 0 && dt < 120 && (Math.abs(y - _lastScrollPosY) / dt) > 1.5) {
+    _fastScrollingUntil = now + 180;
+  }
+  _lastScrollEvtTs = now;
+  _lastScrollPosY = y;
+}, { passive: true });
+
+const _stableBootQueue = [];
+let _stableBootRaf = null;
+const _drainStableBootQueue = () => {
+  _stableBootRaf = null;
+  const fn = _stableBootQueue.shift();
+  if (fn) { try { fn(); } catch (e) { console.error(e); } }
+  if (_stableBootQueue.length > 0) {
+    _stableBootRaf = window.requestAnimationFrame(_drainStableBootQueue);
+  }
+};
+const enqueueWidgetBoot = (fn) => {
+  _stableBootQueue.push(fn);
+  if (!_stableBootRaf) _stableBootRaf = window.requestAnimationFrame(_drainStableBootQueue);
+};
+
+const observeNearStable = (elements, bootFn, rootMargin = "350px") => {
+  const list = (Array.isArray(elements) ? elements : [elements]).filter(Boolean);
+  if (!list.length) return;
+  if (!("IntersectionObserver" in window)) {
+    enqueueWidgetBoot(bootFn);
+    return;
+  }
+  const marginPx = parseInt(rootMargin, 10) || 350;
+  let booted = false;
+  let dwellTimer = null;
+
+  const isStillNear = () => {
+    const vh = window.innerHeight || document.documentElement.clientHeight;
+    return list.some(el => {
+      const r = el.getBoundingClientRect();
+      return (r.width > 0 || r.height > 0) && r.bottom >= -marginPx && r.top <= vh + marginPx;
+    });
+  };
+
+  const scheduleCheck = (delay) => {
+    if (dwellTimer) return;
+    dwellTimer = setTimeout(() => {
+      dwellTimer = null;
+      if (booted || !isStillNear()) return;
+      if (performance.now() < _fastScrollingUntil) {
+        scheduleCheck(120);
+        return;
+      }
+      booted = true;
+      obs.disconnect();
+      enqueueWidgetBoot(bootFn);
+    }, delay);
+  };
+
+  const obs = new IntersectionObserver((entries) => {
+    if (booted) return;
+    if (entries.some(e => e.isIntersecting)) {
+      if (performance.now() < _fastScrollingUntil) {
+        scheduleCheck(160);
+      } else {
+        booted = true;
+        clearTimeout(dwellTimer);
+        obs.disconnect();
+        enqueueWidgetBoot(bootFn);
+      }
+    } else if (dwellTimer && !isStillNear()) {
+      clearTimeout(dwellTimer);
+      dwellTimer = null;
+    }
+  }, { rootMargin: `${marginPx}px 0px` });
+
+  list.forEach(el => obs.observe(el));
+};
+
+const optimizePostImg = (img) => {
+  if (!img || img.dataset.webpOpt === "1") return;
+  if (img.closest("#Header1, #recent-slider, #school-album, #premium-lib-container, .pieria-mini-lib-widget, .mobile-index-thumbnail")) return;
+  img.dataset.webpOpt = "1";
+  const raw = img.getAttribute("src") || "";
+  if (!raw || raw.startsWith("data:") || /\.gif(?:[?#]|$)/i.test(raw) || /-rw(?:\/|$|\?)/i.test(raw)) return;
+  if (!/(?:blogger\.googleusercontent\.com|bp\.blogspot\.com)/i.test(raw)) return;
+
+  const maxW = window.innerWidth <= 768 ? 800 : 1080;
+  let next = raw;
+
+  if (/\/s(\d+)(-[^\/]+)?\//.test(raw)) {
+    next = raw.replace(/\/s(\d+)(-[^\/]+)?\//, (_, n, rest = "") => `/s${Math.min(parseInt(n, 10) || maxW, maxW)}${rest}-rw/`);
+  } else if (/\/w(\d+)-h(\d+)(-[^\/]+)?\//.test(raw)) {
+    next = raw.replace(/\/w(\d+)-h(\d+)(-[^\/]+)?\//, (_, wStr, hStr, rest = "") => {
+      const w = parseInt(wStr, 10) || maxW;
+      const h = parseInt(hStr, 10) || maxW;
+      if (w > maxW) return `/w${maxW}-h${Math.max(1, Math.round(h * (maxW / w)))}${rest}-rw/`;
+      return `/w${w}-h${h}${rest}-rw/`;
+    });
+  } else if (/=s(\d+)([^/?#]*)$/i.test(raw)) {
+    next = raw.replace(/=s(\d+)([^/?#]*)$/i, (_, n, rest = "") => `=s${Math.min(parseInt(n, 10) || maxW, maxW)}${rest}-rw`);
+  } else if (/=w(\d+)-h(\d+)([^/?#]*)$/i.test(raw)) {
+    next = raw.replace(/=w(\d+)-h(\d+)([^/?#]*)$/i, (_, wStr, hStr, rest = "") => {
+      const w = parseInt(wStr, 10) || maxW;
+      const h = parseInt(hStr, 10) || maxW;
+      if (w > maxW) return `=w${maxW}-h${Math.max(1, Math.round(h * (maxW / w)))}${rest}-rw`;
+      return `=w${w}-h${h}${rest}-rw`;
+    });
+  } else if (/=w(\d+)([^/?#]*)$/i.test(raw)) {
+    next = raw.replace(/=w(\d+)([^/?#]*)$/i, (_, wStr, rest = "") => `=w${Math.min(parseInt(wStr, 10) || maxW, maxW)}${rest}-rw`);
+  } else if (/=d$/i.test(raw)) {
+    next = raw.replace(/=d$/i, `=s${maxW}-rw`);
+  } else if (/\/img\/a\/[A-Za-z0-9_-]+$/i.test(raw)) {
+    next = `${raw}=s${maxW}-rw`;
+  }
+
+  if (next !== raw) {
+    if (!img.dataset.origSrc) img.dataset.origSrc = raw;
+    img.addEventListener("error", function onErr() {
+      img.removeEventListener("error", onErr);
+      if (img.dataset.origSrc && img.src !== img.dataset.origSrc) img.src = img.dataset.origSrc;
+    });
+    img.src = next;
+  }
+};
+
+const runAfterLibCss = (fn) => {
+  if (!document.getElementById("premium-lib-container") || !document.documentElement.classList.contains("lib-css-wait")) {
+    fn();
+    return;
+  }
+  const mo = new MutationObserver(() => {
+    if (!document.documentElement.classList.contains("lib-css-wait")) {
+      mo.disconnect();
+      fn();
+    }
+  });
+  mo.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+  setTimeout(() => { mo.disconnect(); fn(); }, 3000);
+};
+
+const runAfterIntro = (fn) => {
+  const ov = document.getElementById("epic-intro-overlay");
+  if (!ov) {
+    fn();
+    return;
+  }
+  let done = false;
+  let introWasShown = document.body.classList.contains("is-in-intro") || ov.style.display !== "none";
+  const finish = () => {
+    if (done) return;
+    done = true;
+    mo.disconnect();
+    clearTimeout(failSafe);
+    fn();
+  };
+  const check = () => {
+    const cur = document.getElementById("epic-intro-overlay");
+    if (!cur) { finish(); return; }
+    const shownNow = document.body.classList.contains("is-in-intro") || cur.style.display !== "none";
+    if (shownNow) introWasShown = true;
+    else if (introWasShown) finish();
+  };
+  const mo = new MutationObserver(check);
+  mo.observe(document.body, { childList: true, attributes: true, attributeFilter: ["class"] });
+  mo.observe(ov, { attributes: true, attributeFilter: ["style", "class", "aria-hidden"] });
+  const failSafe = setTimeout(() => {
+    if (!introWasShown) finish();
+  }, 3500);
+};
+const SharedBlogData = (() => {
+  let parentPromise = null;
+  let booksPromise = null;
+  let firstPagePromise = null;
+  let memFirstPage = null;
+  let postsSumPromise = null;
+  let memPosts = null;
+  let memPostsUpd = "";
+  let memPostsTs = 0;
+  let postsFreshChecking = false;
+  let oldPostsCleaned = false;
+  const POSTS_KEY = "dimper_posts_sum_v3";
+  const txtDec = document.createElement("textarea");
+  const readPostsCache = () => {
+    if (memPosts) return { items: memPosts, upd: memPostsUpd, ts: memPostsTs };
+    if (!oldPostsCleaned) {
+      oldPostsCleaned = true;
+      try {
+        sessionStorage.removeItem("dimper_posts_sum_v1");
+        sessionStorage.removeItem("dimper_posts_sum_v2");
+        localStorage.removeItem("dimper_posts_sum_v1");
+        localStorage.removeItem("dimper_posts_sum_v2");
+      } catch (e) {}
+    }
+    try {
+      const raw = localStorage.getItem(POSTS_KEY) || sessionStorage.getItem(POSTS_KEY);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      if (parsed && Array.isArray(parsed.items) && parsed.items.length) {
+        memPosts = parsed.items;
+        memPostsUpd = parsed.upd || "";
+        memPostsTs = parsed.ts || 0;
+        return { items: memPosts, upd: memPostsUpd, ts: memPostsTs };
+      }
+    } catch (e) {}
+    return null;
+  };
+
+  const writePostsCache = (items, upd) => {
+    memPosts = items;
+    memPostsUpd = upd || "";
+    memPostsTs = Date.now();
+    const payload = JSON.stringify({ ts: memPostsTs, upd: memPostsUpd, items });
+    try {
+      localStorage.setItem(POSTS_KEY, payload);
+    } catch (e) {
+      try { sessionStorage.setItem(POSTS_KEY, payload); } catch (e2) {}
+    }
+  };
+
+  const decodeEntities = (str) => {
+    if (!str || !str.includes("&")) return str || "";
+    txtDec.innerHTML = str;
+    return txtDec.value;
+  };
+
+  return {
+    getApprovedParentPosts: () => {
+      if (parentPromise) return parentPromise;
+      const KEY = "dimper_parent_posts_v1";
+      try {
+        const raw = sessionStorage.getItem(KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && (Date.now() - parsed.ts < 180000) && parsed.map && typeof parsed.map === "object") {
+            return Promise.resolve(parsed.map);
+          }
+        }
+      } catch (e) {}
+
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 3500);
+      parentPromise = fetch(
+        'https://anartiseis-7cad1-default-rtdb.europe-west1.firebasedatabase.app/parent_posts.json?orderBy="status"&equalTo="approved"',
+        { signal: ctrl.signal }
+      )
+        .then(r => {
+          clearTimeout(timer);
+          if (!r.ok) throw new Error("HTTP");
+          return r.json();
+        })
+        .then(data => {
+          if (data === null) {
+            try { sessionStorage.setItem(KEY, JSON.stringify({ ts: Date.now(), map: {} })); } catch (e) {}
+            return {};
+          }
+          if (data && typeof data === "object" && !data.error) {
+            try { sessionStorage.setItem(KEY, JSON.stringify({ ts: Date.now(), map: data })); } catch (e) {}
+            return data;
+          }
+          return null;
+        })
+        .catch(() => {
+          clearTimeout(timer);
+          return null;
+        })
+        .finally(() => { setTimeout(() => { parentPromise = null; }, 5000); });
+
+      return parentPromise;
+    },
+
+    getBooksJson: () => {
+      if (booksPromise) return booksPromise;
+      const KEY = "dimper_books_json_v1";
+      try {
+        const raw = sessionStorage.getItem(KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && (Date.now() - parsed.ts < 1800000) && Array.isArray(parsed.data)) {
+            return Promise.resolve(parsed.data);
+          }
+        }
+      } catch (e) {}
+
+     const cacheVer = Math.floor(Date.now() / 86400000);
+      booksPromise = fetch(`https://cdn.jsdelivr.net/gh/valantish-sys/pieria-map@main/vivliothiki2.json?v=${cacheVer}`)
+        .then(r => { if (!r.ok) throw new Error("HTTP"); return r.json(); })
+        .then(data => {
+          if (Array.isArray(data)) {
+            try { sessionStorage.setItem(KEY, JSON.stringify({ ts: Date.now(), data })); } catch (e) {}
+            return data;
+          }
+          throw new Error("Invalid JSON");
+        })
+        .catch(err => { booksPromise = null; throw err; });
+
+      return booksPromise;
+    },
+
+    peekCachedPostsSummary: () => readPostsCache()?.items || null,
+
+    getLastPostsUpdated: () => readPostsCache()?.upd || "",
+
+    invalidatePosts: () => {
+      firstPagePromise = null;
+      memFirstPage = null;
+      postsSumPromise = null;
+      memPosts = null;
+      memPostsUpd = "";
+      memPostsTs = 0;
+      try {
+        localStorage.removeItem(POSTS_KEY);
+        sessionStorage.removeItem(POSTS_KEY);
+      } catch (e) {}
+    },
+
+   getFirstPostsPage: (bypassCache = false) => {
+      if (!bypassCache) {
+        const fullCached = readPostsCache();
+        if (fullCached && fullCached.items.length) {
+          if (Date.now() - fullCached.ts >= 300000) SharedBlogData.getAllPostsSummary();
+          return Promise.resolve({
+            total: fullCached.items.length,
+            upd: fullCached.upd,
+            items: fullCached.items,
+            complete: true
+          });
+        }
+        if (memFirstPage && (Date.now() - memFirstPage.ts < 300000)) {
+          return Promise.resolve(memFirstPage);
+        }
+      }
+      if (firstPagePromise) return firstPagePromise;
+
+      const base = window.location.hostname.includes("blogspot.") ? "" : "https://dimperist.blogspot.com";
+      const cbParam = bypassCache ? `&_cb=${Math.floor(Date.now() / 60000)}` : "";
+      firstPagePromise = fetch(`${base}/feeds/posts/summary?alt=json&max-results=150&start-index=1${cbParam}`)
+        .then(r => {
+          if (!r.ok) throw new Error("Feed error");
+          return r.json();
+        })
+        .then(d1 => {
+          const feedUpd = d1.feed?.updated?.$t || "";
+          const total = parseInt(d1.feed?.openSearch$totalResults?.$t || "0", 10);
+          const entries = d1.feed?.entry || [];
+          const items = [];
+          for (let i = 0; i < entries.length; i++) {
+            const e = entries[i];
+            const dateStr = e.published?.$t ? e.published.$t.split("T")[0] : "";
+            if (dateStr.length < 10) continue;
+            const rawTitle = decodeEntities((e.title?.$t || "").trim()) || "Χωρίς τίτλο";
+            const linkObj = e.link?.find(l => l.rel === "alternate");
+            const url = linkObj ? linkObj.href : "#";
+            const thumb = e.media$thumbnail?.url
+              ? e.media$thumbnail.url
+                  .replace(/\/(s\d+|w\d+-h\d+)[^\/]*\//, "/s150-c-rw/")
+                  .replace(/=(?:s\d+|w\d+-h\d+)[^\/]*$/, "=s150-c-rw")
+              : "";
+            const cats = Array.isArray(e.category) ? e.category.map(c => c.term).filter(Boolean).join("|") : "";
+            const rawSum = (e.summary && e.summary.$t) ? e.summary.$t : ((e.content && e.content.$t) ? e.content.$t : "");
+            const snip = rawSum
+              ? decodeEntities(rawSum.replace(/<script[\s\S]*?<\/script>/gi, " ").replace(/<style[\s\S]*?<\/style>/gi, " ").replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ").trim().slice(0, 180)
+              : "";
+            items.push([dateStr, rawTitle, url, thumb, cats, snip]);
+          }
+          const complete = total <= items.length || total <= 150;
+          memFirstPage = { ts: Date.now(), total, upd: feedUpd, items, complete };
+          if (complete && items.length) writePostsCache(items, feedUpd);
+          return memFirstPage;
+        })
+        .finally(() => { firstPagePromise = null; });
+
+      return firstPagePromise;
+    },
+
+    getAllPostsSummary: () => {
+      const extractItems = (entries) => {
+        const out = [];
+        if (!Array.isArray(entries)) return out;
+        for (let i = 0; i < entries.length; i++) {
+          const e = entries[i];
+          const dateStr = e.published?.$t ? e.published.$t.split("T")[0] : "";
+          if (dateStr.length < 10) continue;
+          const rawTitle = decodeEntities((e.title?.$t || "").trim()) || "Χωρίς τίτλο";
+          const linkObj = e.link?.find(l => l.rel === "alternate");
+          const url = linkObj ? linkObj.href : "#";
+          const thumb = e.media$thumbnail?.url
+            ? e.media$thumbnail.url
+                .replace(/\/(s\d+|w\d+-h\d+)[^\/]*\//, "/s150-c-rw/")
+                .replace(/=(?:s\d+|w\d+-h\d+)[^\/]*$/, "=s150-c-rw")
+            : "";
+          const cats = Array.isArray(e.category) ? e.category.map(c => c.term).filter(Boolean).join("|") : "";
+          const rawSum = (e.summary && e.summary.$t) ? e.summary.$t : ((e.content && e.content.$t) ? e.content.$t : "");
+          const snip = rawSum
+            ? decodeEntities(rawSum.replace(/<script[\s\S]*?<\/script>/gi, " ").replace(/<style[\s\S]*?<\/style>/gi, " ").replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ").trim().slice(0, 180)
+            : "";
+          out.push([dateStr, rawTitle, url, thumb, cats, snip]);
+        }
+        return out;
+      };
+
+    const fetchNetworkPosts = () => {
+        if (postsSumPromise) return postsSumPromise;
+        postsSumPromise = (async () => {
+          const base = window.location.hostname.includes("blogspot.") ? "" : "https://dimperist.blogspot.com";
+          const p1 = await SharedBlogData.getFirstPostsPage(true);
+          const feedUpd = p1.upd || "";
+          const total = p1.total || 0;
+          let all = [...p1.items];
+
+          if (total > 150 && !p1.complete) {
+            const cb = Math.floor(Date.now() / 60000);
+            const tasks = [];
+            for (let start = 151; start <= total && start <= 2500; start += 150) {
+              tasks.push(
+                fetch(`${base}/feeds/posts/summary?alt=json&max-results=150&start-index=${start}&_cb=${cb}`)
+                  .then(r => (r.ok ? r.json() : null))
+                  .catch(() => null)
+              );
+            }
+            const pages = await Promise.all(tasks);
+            pages.forEach(pg => {
+              if (pg?.feed?.entry) all = all.concat(extractItems(pg.feed.entry));
+            });
+          }
+
+          const seen = new Set();
+          const deduped = all.filter(it => {
+            const k = it[2] !== "#" ? it[2] : `${it[0]}_${it[1]}`;
+            if (seen.has(k)) return false;
+            seen.add(k);
+            return true;
+          });
+
+          if (deduped.length) {
+            writePostsCache(deduped, feedUpd);
+            window.dispatchEvent(new CustomEvent("sharedPostsUpdated", { detail: deduped }));
+          }
+          return deduped;
+        })()
+          .catch(err => { throw err; })
+          .finally(() => { postsSumPromise = null; });
+
+        return postsSumPromise;
+      };
+
+      const cached = readPostsCache();
+      if (cached && cached.items.length) {
+        if (Date.now() - cached.ts >= 300000 && !postsFreshChecking && !postsSumPromise) {
+          postsFreshChecking = true;
+          const schedIdle = window.requestIdleCallback || ((cb) => setTimeout(cb, 1200));
+          schedIdle(async () => {
+            try {
+              const base = window.location.hostname.includes("blogspot.") ? "" : "https://dimperist.blogspot.com";
+              const r = await fetch(`${base}/feeds/posts/summary?alt=json&max-results=1&_cb=${Math.floor(Date.now() / 60000)}`);
+              if (r.ok) {
+                const d = await r.json();
+                const latestUpd = d?.feed?.updated?.$t || "";
+                const ageHours = (Date.now() - cached.ts) / 3600000;
+                if ((latestUpd && latestUpd !== cached.upd) || ageHours > 24) {
+                  await fetchNetworkPosts();
+                } else if (memPosts) {
+                  writePostsCache(memPosts, latestUpd || cached.upd);
+                }
+              }
+            } catch (e) {} finally {
+              postsFreshChecking = false;
+            }
+          });
+        }
+        return Promise.resolve(cached.items);
+      }
+
+   return fetchNetworkPosts();
+    }
+  };
+})();
+
+;(() => {
+  "use strict";
+  if (document.getElementById("premium-lib-container")) return;
+  const CONSUMER_SEL = "#calendar-container, #calendar-container-mobile, #cal-archive-widget, #slider-content-desktop, #slider-content-mobile, #stc-widget, #stc-widget-mobile, #smart-hub, #smart-hub-mobile, #smart-hub2, #mobi-glass-wrapper, #desk-glass-wrapper";
+  const runWarmCache = () => {
+    if (!document.querySelector(CONSUMER_SEL)) return;
+    const sched = window.requestIdleCallback
+      ? (cb) => window.requestIdleCallback(cb, { timeout: 3500 })
+      : (cb) => setTimeout(cb, 1400);
+    setTimeout(() => sched(() => SharedBlogData.peekCachedPostsSummary()), 800);
+  };
+  if (document.readyState === "complete") runWarmCache();
+  else window.addEventListener("load", runWarmCache, { once: true });
+})();
+
+;(() => {
+  "use strict";
+  // slide83
+  // slide83
+  const FEED_BASE = window.location.hostname.includes("blogspot.") ? "" : "https://dimperist.blogspot.com";
+  const CONFIG = Object.freeze({
+    feedUrlFast: `${FEED_BASE}/feeds/posts/default?alt=json&max-results=12`,
+    feedUrlRest: `${FEED_BASE}/feeds/posts/default?alt=json&start-index=13&max-results=94`,
+    pinnedPostPath: "/2026/06/12.html",
+    scriptUrl: "https://script.google.com/macros/s/AKfycbx2gHWrrA3A0MjsQLz30e3NFSpr6BzorfRf08ZR_v5of87VcgQjNSJJ_Re0ivyZYcLTxA/exec",
+    reactionHideDelay: 5400,
+    sliderNormalDuration: 5000,
+    sliderPinnedDuration: 8000,
+    welcomeIntervalDays: 15
+  });
+
+  const DEFAULT_IMAGES = Object.freeze([
+    "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEjFiu4dVYlPwxK3xtwKSurxCvPBaryI-jgcqysrU2BrKHbxlVOOKiZUT-v7wTK8UbMCfzNUjbA7aNk1e51z093ft3yC6_GkBbHu4I1-3DaxdfK-gbuzazZ0HNSBjrJ2gM_4GBBrRyFabK23uIZmXwgaezpRieBPTBWCE4pCm6kal9nAGG_5wAOsbIR7_Q8/s320/Gemini_Generated_Image_kj2jlbkj2jlbkj2j.png",
+    "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEicnwcf5MtSIS5zph5DxV7oJnr5y7Boimib6Wpq4NGfyLvr7xCU6bU3muKSFERVBVYj0BzVBzI0JORWKuJkbLo4YrCE9S4Efu2Q3MyvOtMtX7ZfIyoZGQ5kqQLHh3ZvjQfaP6xx-RYwEshSLmLnsQxGKnbJnNmJVbVi4JaG-SvM-knJzZWTZ7Y7XreDlME/s320/Gemini_Generated_Image_y8h9zxy8h9zxy8h9.png",
+    "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEhRiqsHKDiJK_tfJo5VAqpx_s1wASZGYnSNQDfhhFEDYNowBmPGAfUQMjlTTsJSK8Rvg_aL7RSiCgc7Edx6z8W-UnB3jS_8Z5BtW2-K7gkr4dUlOCt7Q1b-n4xGJk86OzxPsWFyymq0AuIEKNcaDKp36RcnUxdcQyF-JtQDQuojBqc_2okh9-w0Bd9o1aM/s320/Gemini_Generated_Image_pa075bpa075bpa07.png",
+    "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEh98wnzkmN_Kry_Uvi_NfprZD7n9yq85Pn-ywWbjNMNQ6X7opEGMo3p5C3L5hX9qTRIEXFaRux56pMptwV7Zg-n9nNSWcfpmYBxZ2TfS2ojJHc5gZjd-IZ5ki2jGu8FIcRKUzFSulm8Ac-pVIIe9HTRxHgSg4eso3TjvxW8tAZByBYZNVLFft7EBo7T-H0/s320/Gemini_Generated_Image_ox9wwxox9wwxox9w.png"
+  ]);
+
+  const STATE = {
+    isTouchDevice: false,
+    isPausedByTitle: false,
+    isDragging: false,
+    wasDragged: false
+  };
+
+const REGEX = Object.freeze({
+
+   YT: /(?:embed\/|v=|youtu\.be\/|vi\/|\/v\/|e\/|shorts\/|live\/|watch\?v=)([^#\&\?]{11})/,
+    YT_IMG: /img\.youtube\.com\/vi\/([a-zA-Z0-9_-]{11})/,
+    IMG_SIZE: /\/(w\d+-h\d+|s\d+)[^\/]*\//,
+    FB: /facebook\.com\/(?:plugins\/video|video)/
+  });
+
+  const PASSIVE = { passive: true };
+
+ const hasFinePointer = window.matchMedia?.('(any-pointer: fine)').matches;
+  const onMouseReturn = (e) => {
+    if (e.pointerType === 'mouse') {
+      STATE.isTouchDevice = false;
+      window.removeEventListener('pointermove', onMouseReturn, PASSIVE);
+    }
+  };
+  window.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'touch') {
+      STATE.isTouchDevice = true;
+      if (hasFinePointer) window.addEventListener('pointermove', onMouseReturn, PASSIVE);
+    } else if (e.pointerType === 'mouse') {
+      STATE.isTouchDevice = false;
+      window.removeEventListener('pointermove', onMouseReturn, PASSIVE);
+    }
+  }, PASSIVE);
+
+  // 2. Το απόλυτο Haptic Unlocker (Ξεγελάει τα Security Policies του Chrome)
+  const unlockHaptics = () => {
+    if (navigator.vibrate) navigator.vibrate(2); // Το 2ms καταγράφεται αξιόπιστα από το σύστημα
+    
+    // Καθαρισμός μνήμης μόλις πιάσει το πρώτο άγγιγμα
+    ['click', 'pointerdown', 'touchend'].forEach(evt => 
+      window.removeEventListener(evt, unlockHaptics)
+    );
+  };
+  
+  // Δένουμε τον "ξεκλειδωτή" σε πολλαπλά events για να "αρπάξουμε" την πρώτη επαφή
+  ['click', 'pointerdown', 'touchend'].forEach(evt => 
+    window.addEventListener(evt, unlockHaptics, { passive: true })
+  );
+
+ // ==========================================
+  // 2. UTILS & HELPERS
+  // ==========================================
+  
+ const fallbackLogic = function(e) {
+    if (e?.type === 'error' && /-rw(\/|$)/.test(this.src)) {
+      this.src = this.src.replace(/-rw(\/|$)/, '$1');
+      return;
+    }
+    if (this.src.includes('maxresdefault.jpg') && (this.naturalWidth <= 120 || e?.type === 'error')) {
+      this.src = this.src.replace('maxresdefault.jpg', 'hqdefault.jpg');
+    }
+  };
+
+  const Utils = {
+    getRandomImg: () => DEFAULT_IMAGES[Math.floor(Math.random() * DEFAULT_IMAGES.length)],
+
+upscaleImgUrl: (url, desktopSize = '/s1200-rw/') => {
+      const targetUrl = (!url || REGEX.FB.test(url)) ? Utils.getRandomImg() : url;
+      if (targetUrl.includes('img.youtube.com')) return targetUrl.replace('hqdefault.jpg', 'maxresdefault.jpg');
+      const explicitSize = desktopSize === '/s1600-rw/' ? 1600 : (desktopSize === '/s1080-rw/' ? 1080 : 0);
+      const sizeNum = explicitSize || (window.innerWidth <= 868 ? 800 : 1200);
+      if (targetUrl.includes('res.cloudinary.com') && targetUrl.includes('/upload/')) {
+        return targetUrl.replace(/\/upload\/(?:c_limit,w_\d+,f_auto,q_auto\/)?/, `/upload/c_limit,w_${sizeNum},f_auto,q_auto/`);
+      }
+      if (REGEX.IMG_SIZE.test(targetUrl)) {
+        return targetUrl.replace(REGEX.IMG_SIZE, `/s${sizeNum}-rw/`);
+      }
+      if (/(?:blogger\.googleusercontent\.com|bp\.blogspot\.com)/i.test(targetUrl)) {
+        if (/=(?:[swh]\d+[^/?#]*|d)$/i.test(targetUrl)) {
+          return targetUrl.replace(/=(?:[swh]\d+[^/?#]*|d)$/i, `=s${sizeNum}-rw`);
+        }
+        if (/\/img\/a\/[A-Za-z0-9_-]+$/i.test(targetUrl)) {
+          return `${targetUrl}=s${sizeNum}-rw`;
+        }
+      }
+      return targetUrl;
+    },
+
+    getThumbnailUrl: (url) => {
+      if (!url || url.includes('facebook.com')) return url;
+      if (url.includes('img.youtube.com')) return url.replace('maxresdefault.jpg', 'hqdefault.jpg');
+      if (url.includes('res.cloudinary.com') && url.includes('/upload/')) {
+        return url.replace(/\/upload\/(?:c_limit,w_\d+,f_auto,q_auto\/)?/, '/upload/c_fill,w_150,h_150,f_auto,q_auto/');
+      }
+      if (REGEX.IMG_SIZE.test(url)) return url.replace(REGEX.IMG_SIZE, '/s150-c-rw/');
+      if (/(?:blogger\.googleusercontent\.com|bp\.blogspot\.com)/i.test(url)) {
+        if (/=(?:[swh]\d+[^/?#]*|d)$/i.test(url)) {
+          return url.replace(/=(?:[swh]\d+[^/?#]*|d)$/i, '=s150-c-rw');
+        }
+        if (/\/img\/a\/[A-Za-z0-9_-]+$/i.test(url)) {
+          return `${url}=s150-c-rw`;
+        }
+      }
+      return url;
+    },
+
+    // --- Η ΔΙΟΡΘΩΣΗ: Απλά καλεί την εξωτερική συνάρτηση ---
+    handleImageFallback: (imgEl) => {
+      imgEl.onload = fallbackLogic;
+      imgEl.onerror = fallbackLogic;
+    },
+
+   _txtDec: document.createElement('textarea'),
+    _decodeEnt: (s) => {
+      if (!s || !s.includes('&')) return s || '';
+      Utils._txtDec.innerHTML = s;
+      return Utils._txtDec.value;
+    },
+
+    extractData: (htmlStr) => {
+      if (!htmlStr) return { imgs: [Utils.getRandomImg()], text: "", widgetHtml: null };
+
+      // Χρήση DOMParser ΜΟΝΟ αν η ανάρτηση περιέχει διαδραστικό .smart-widget
+      if (htmlStr.includes('smart-widget')) {
+        const doc = new DOMParser().parseFromString(htmlStr, 'text/html');
+        let widgetHtml = null;
+        const widgetNode = doc.querySelector('.smart-widget');
+        if (widgetNode) {
+          widgetHtml = widgetNode.innerHTML;
+          widgetNode.remove();
+        }
+        const imgs = Array.from(doc.images)
+          .filter(img => img.getAttribute('width') !== '1' && img.getAttribute('height') !== '1' && !img.src.includes('tracker') && !img.src.includes('feedburner'))
+          .map(img => img.src)
+          .filter(Boolean);
+        doc.querySelectorAll('iframe').forEach(iframe => {
+          const src = iframe.src || '';
+          const match = src.match(REGEX.YT);
+          if (match?.[1]) imgs.push(`https://img.youtube.com/vi/${match[1]}/hqdefault.jpg`);
+          else if (REGEX.FB.test(src)) imgs.push(src);
+        });
+        doc.querySelectorAll('style, script').forEach(el => el.remove());
+        doc.querySelectorAll('a').forEach(a => {
+          const txt = a.textContent.trim();
+          if (txt) a.replaceWith(`[[[${txt}]]]`);
+        });
+        doc.querySelectorAll('br, p, div, h1, h2, h3, h4, li, blockquote').forEach(el => {
+          el.insertAdjacentText('afterend', ' ');
+        });
+        const fullText = (doc.body.textContent || "").replace(/\s+/g, ' ').trim();
+        return { imgs: imgs.length ? imgs : [Utils.getRandomImg()], text: fullText, widgetHtml };
+      }
+
+      // Υπερ-γρήγορη εξαγωγή χωρίς κατασκευή DOM δέντρου (0ms RAM/CPU)
+      const cleanHtml = htmlStr
+        .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+        .replace(/<style[\s\S]*?<\/style>/gi, ' ');
+
+      const imgs = [];
+      const imgTagRe = /<img\b[^>]*>/gi;
+      let m;
+      while ((m = imgTagRe.exec(cleanHtml)) !== null) {
+        const tag = m[0];
+        if (/\bwidth\s*=\s*["']?1["']?(?:\s|>|\/)/i.test(tag) || /\bheight\s*=\s*["']?1["']?(?:\s|>|\/)/i.test(tag)) continue;
+        const srcM = tag.match(/\bsrc\s*=\s*["']([^"']+)["']/i);
+        if (srcM?.[1] && !srcM[1].includes('tracker') && !srcM[1].includes('feedburner')) {
+          imgs.push(Utils._decodeEnt(srcM[1]));
+        }
+      }
+
+      const ifrRe = /<iframe\b[^>]*\bsrc\s*=\s*["']([^"']+)["'][^>]*>/gi;
+      while ((m = ifrRe.exec(cleanHtml)) !== null) {
+        const src = Utils._decodeEnt(m[1]);
+        const ytM = src.match(REGEX.YT);
+        if (ytM?.[1]) imgs.push(`https://img.youtube.com/vi/${ytM[1]}/hqdefault.jpg`);
+        else if (REGEX.FB.test(src)) imgs.push(src);
+      }
+
+      const withLinks = cleanHtml.replace(/<a\b[^>]*>([\s\S]*?)<\/a>/gi, (_, inner) => {
+        const t = Utils._decodeEnt(inner.replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').trim();
+        return t ? ` [[[${t}]]] ` : ' ';
+      });
+      const fullText = Utils._decodeEnt(withLinks.replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').trim();
+
+      return {
+        imgs: imgs.length ? imgs : [Utils.getRandomImg()],
+        text: fullText,
+        widgetHtml: null
+      };
+    },
+
+   buildSafeTextNodes: (text, containerEl) => {
+      containerEl.textContent = ''; 
+      
+      let safeText = text || '';
+      
+      // 1. Μετράμε πόσα [[[ άνοιξαν και πόσα ]]] έκλεισαν στο συγκεκριμένο κομμάτι κειμένου
+      const openCount = (safeText.match(/\[\[\[/g) || []).length;
+      const closeCount = (safeText.match(/\]\]\]/g) || []).length;
+
+      // 2. Αν λείπει το κλείσιμο (γιατί κόπηκε από το "..." του slider)
+      if (openCount > closeCount) {
+        if (safeText.endsWith('...')) {
+          safeText = safeText.slice(0, -3) + ']]]...';
+        } else {
+          safeText += ']]]';
+        }
+      } 
+      // 3. Αν λείπει το άνοιγμα (γιατί είναι η συνέχεια του link στο επόμενο slide κειμένου)
+      else if (closeCount > openCount) {
+        safeText = '[[[' + safeText;
+      }
+
+      // 4. Προχωράμε κανονικά στον διαχωρισμό (τώρα πια είναι ασφαλές και ισορροπημένο)
+      const parts = safeText.split(/\[\[\[(.*?)\]\]\]/g);
+      const fragment = document.createDocumentFragment();
+      
+      parts.forEach((part, idx) => {
+        if (!part) return;
+        if (idx % 2 === 1) { 
+          const span = Object.assign(document.createElement('span'), { className: 'fake-link', textContent: part });
+          fragment.appendChild(span);
+        } else {
+          // Καθαρίζουμε αθόρυβα τυχόν σπασμένα brackets αν ξέμειναν ποτέ σε απλό κείμενο
+          const cleanPart = part.replace(/\[\[\[|\]\]\]/g, '');
+          fragment.appendChild(document.createTextNode(cleanPart));
+        }
+      });
+      
+      containerEl.appendChild(fragment);
+    },
+
+    forceReflow: (el) => { void el.offsetWidth; },
+
+    throttle: (func, limit) => {
+      let inThrottle;
+      return function(...args) {
+        if (!inThrottle) {
+          func.apply(this, args);
+          inThrottle = true;
+          setTimeout(() => { inThrottle = false; }, limit);
+        }
+      };
+    }
+  };
+
+const NavManager = {
+    init: () => {
+      const nav = document.querySelector('nav');
+      if (!nav) return;
+
+      let spacer = document.getElementById('nav-flow-spacer');
+      if (!spacer && nav.parentNode) {
+        spacer = document.createElement('div');
+        spacer.id = 'nav-flow-spacer';
+        spacer.setAttribute('aria-hidden', 'true');
+        spacer.style.cssText = 'display:none;width:100%;margin:0;padding:0;border:0;pointer-events:none;flex-shrink:0;';
+        nav.parentNode.insertBefore(spacer, nav);
+      }
+      document.body.classList.add('has-nav-spacer');
+
+    let ticking = false;
+      let lastScrollY = window.scrollY;
+      let isScrollingDown = false;
+      let wasScrolled = false;
+      let isNavHidden = false;
+      let idleTimeout;
+      let cachedNavH = nav.offsetHeight;
+      observeBodyResize(() => {
+        if (!wasScrolled && nav.offsetHeight > 0) cachedNavH = nav.offsetHeight;
+      });
+
+      const setNavHidden = (hidden) => {
+        if (isNavHidden === hidden) return;
+        isNavHidden = hidden;
+        nav.classList.toggle('nav-hidden-active', hidden);
+      };
+
+     const resetIdleTimer = Utils.throttle(() => {
+        if (!wasScrolled || isScrollingDown) return;
+
+        setNavHidden(false);
+        clearTimeout(idleTimeout);
+        idleTimeout = setTimeout(() => {
+          if (!wasScrolled) return;
+          const isHovered = STATE.isTouchDevice ? false : nav.matches(':hover');
+          if (!isHovered && !nav.contains(document.activeElement) && !nav.querySelector('.dropdown.is-open')) {
+            setNavHidden(true);
+          }
+        }, 2000);
+      }, 200);
+
+      window.addEventListener('scroll', () => {
+        if (!ticking) {
+          window.requestAnimationFrame(() => {
+            const currentScrollY = Math.max(0, window.scrollY);
+            const isScrolled = currentScrollY > 350;
+
+            if (isScrolled !== wasScrolled) {
+              if (isScrolled && spacer) {
+                spacer.style.height = `${cachedNavH || nav.offsetHeight}px`;
+                spacer.style.display = 'flex';
+              } else if (spacer) {
+                spacer.style.display = 'none';
+              }
+              wasScrolled = isScrolled;
+              nav.classList.toggle('nav-fixed', isScrolled);
+              setIdleListeners(isScrolled);
+              lastScrollY = currentScrollY;
+            }
+
+            if (isScrolled) {
+              const diffY = currentScrollY - lastScrollY;
+              if (diffY > 6) {
+                if (!isScrollingDown) {
+                  isScrollingDown = true;
+                  clearTimeout(idleTimeout);
+                }
+                nav.querySelectorAll('.dropdown.is-open').forEach(d => d.classList.remove('is-open'));
+                setNavHidden(true);
+                lastScrollY = currentScrollY;
+              } else if (diffY < -6) {
+                isScrollingDown = false;
+                resetIdleTimer();
+                lastScrollY = currentScrollY;
+              }
+            } else {
+              isScrollingDown = false;
+              clearTimeout(idleTimeout);
+              setNavHidden(false);
+              lastScrollY = currentScrollY;
+            }
+
+            ticking = false;
+          });
+          ticking = true;
+        }
+      }, PASSIVE);
+
+    let idleListenersBound = false;
+      function setIdleListeners(active) {
+        if (active === idleListenersBound) return;
+        idleListenersBound = active;
+        ['mousemove', 'touchstart', 'keydown'].forEach(evt => {
+          if (active) window.addEventListener(evt, resetIdleTimer, PASSIVE);
+          else window.removeEventListener(evt, resetIdleTimer, PASSIVE);
+        });
+      }
+
+    let hasNavInteraction = false;
+      ['mouseenter', 'touchstart', 'focusin'].forEach(evt =>
+        nav.addEventListener(evt, () => { hasNavInteraction = true; }, PASSIVE)
+      );
+
+      nav.querySelectorAll('.dropdown').forEach(dd => {
+        dd.addEventListener('mouseleave', () => dd.classList.remove('force-closed'), PASSIVE);
+      });
+
+      nav.addEventListener('click', (e) => {
+        const dropBtn = e.target.closest('.dropdown > button');
+        if (dropBtn && nav.contains(dropBtn) && (STATE.isTouchDevice || window.matchMedia?.('(hover: none)').matches)) {
+          e.preventDefault();
+          e.stopPropagation();
+          hasNavInteraction = true;
+          const dd = dropBtn.parentElement;
+          const wasOpen = dd.classList.contains('is-open');
+          nav.querySelectorAll('.dropdown.is-open').forEach(other => {
+            other.classList.remove('is-open');
+            other.classList.add('force-closed');
+          });
+          if (wasOpen) {
+            dd.classList.remove('is-open');
+            dd.classList.add('force-closed');
+            dropBtn.blur();
+          } else {
+            dd.classList.remove('force-closed');
+            dd.classList.add('is-open');
+          }
+          return;
+        }
+        if (e.target.closest('.dropdown-content a')) {
+          nav.querySelectorAll('.dropdown.is-open').forEach(d => d.classList.remove('is-open'));
+        }
+      });
+
+     document.addEventListener('click', (e) => {
+        if (!hasNavInteraction || nav.contains(e.target)) return;
+        hasNavInteraction = false;
+
+        nav.querySelectorAll('.dropdown').forEach(d => {
+          d.classList.remove('is-open');
+          d.classList.add('force-closed');
+        });
+        if (nav.contains(document.activeElement)) document.activeElement.blur();
+        setTimeout(() => {
+          nav.querySelectorAll('.dropdown.force-closed').forEach(d => {
+            if (!d.matches(':hover')) d.classList.remove('force-closed');
+          });
+        }, 150);
+        resetIdleTimer();
+      });
+    }
+  };
+
+  // ==========================================
+  // 4. REACTIONS MANAGER (FIREBASE EDITION)
+  // ==========================================
+const ReactionsManager = {
+    observer: new IntersectionObserver((entries, observer) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          const rDiv = entry.target;
+          observer.unobserve(rDiv);
+          rDiv.dataset.fetched = 'true';
+
+          const postId = rDiv.dataset.postid;
+          if (!postId) return;
+          const safePostId = postId.replace(/[\.\#\$\[\]\/]/g, '_');
+
+          fetchPostReactionsLite(safePostId).then((d) => {
+            if (rDiv.classList.contains('is-voting')) return;
+            const sLove = rDiv.querySelector('.count-love'); if (sLove) sLove.textContent = d.love || 0;
+            const sFunny = rDiv.querySelector('.count-funny'); if (sFunny) sFunny.textContent = d.funny || 0;
+            const sWow = rDiv.querySelector('.count-wow'); if (sWow) sWow.textContent = d.wow || 0;
+          });
+        }
+      });
+    }, { rootMargin: '50px 0px', threshold: 0.1 }),
+    
+  handleVote: async (btn) => {
+      const rDiv = btn.closest('.floating-reactions');
+      if (!rDiv || rDiv.classList.contains('is-voting') || rDiv.classList.contains('voted')) return;
+
+      const postId = rDiv.dataset.postid;
+      if (!postId) return;
+      const safePostId = postId.replace(/[\.\#\$\[\]\/]/g, '_');
+      const type = btn.dataset.type;
+      const countSpan = btn.querySelector('span:last-child');
+      const prevCount = countSpan.textContent; 
+
+      rDiv.classList.add('is-voting', 'voted');
+      rDiv.style.pointerEvents = 'none';
+      countSpan.textContent = "..";
+
+      const db = await getReactionsDbAsync();
+      if (!db) {
+        rDiv.classList.remove('is-voting', 'voted');
+        rDiv.style.pointerEvents = 'auto';
+        countSpan.textContent = prevCount;
+        return;
+      }
+      
+      const reactionRef = db.ref('reactions/' + safePostId + '/' + type);
+      const totalRef = db.ref('stats/total_reactions');
+      
+      reactionRef.transaction((currentCount) => (currentCount || 0) + 1)
+      .then((txResult) => {
+        // 1. Ενημέρωση UI με ασφάλεια 
+        try { localStorage.setItem(`feedback_${safePostId}`, 'voted'); } catch(e) {}
+        rDiv.classList.remove('is-voting');
+        countSpan.textContent = txResult.snapshot?.val() ?? ((parseInt(prevCount, 10) || 0) + 1);
+        window.dispatchEvent(new CustomEvent('reactionSync', { detail: { safePostId, type, newCount: countSpan.textContent } }));
+        if (navigator.vibrate) navigator.vibrate(20);
+
+       // --- Εφέ με τα Particles ---
+        const emojis = { love: '❤️', funny: '😂', wow: '😮' };
+        for (let i = 0; i < 5; i++) {
+          const particle = document.createElement('span');
+          particle.textContent = emojis[type] || '✨';
+          particle.className = 'reaction-particle';
+          particle.style.left = `calc(50% + ${(Math.random() - 0.5) * 40}px)`;
+          particle.style.animationDelay = `${Math.random() * 0.15}s`;
+          btn.appendChild(particle);
+          setTimeout(() => particle.remove(), 1400);
+        }
+
+      totalRef.transaction((currentTotal) => (currentTotal || 0) + 1).catch(console.warn);
+      })
+      .catch((error) => {
+        // Μπαίνει εδώ μόνο αν αποτύχει η ψήφος του post
+        console.error("Σφάλμα Firebase:", error);
+        rDiv.classList.remove('is-voting', 'voted');
+        rDiv.style.pointerEvents = 'auto';
+        countSpan.textContent = prevCount; // Επαναφορά σε περίπτωση που πέσει το ίντερνετ
+      });
+    }
+  };
+
+  // ==========================================
+  // 5. LIGHTBOX MANAGER
+  // ==========================================
+  const LightboxManager = {
+    el: document.getElementById('custom-lightbox'),
+    img: document.getElementById('lightbox-img'),
+    video: document.getElementById('lightbox-video'),
+    counter: document.querySelector('.lightbox-counter'),
+    download: document.getElementById('lightbox-download'),
+    thumbnailsCont: document.querySelector('.lightbox-thumbnails'),
+    images: [],
+   index: 0,
+  videoInterval: null,
+    swipeTimeout: null, // Αποθήκευση του timeout
+    closeTimeout: null, // ΝΕΟ: Αποθήκευση του χρονομέτρου κλεισίματος
+    lastFocus: null,
+    
+   init: () => {
+      const LM = LightboxManager;
+      if (!LM.el) return;
+      
+      Utils.handleImageFallback(LM.img); // ΝΕΟ: Εφαρμογή της ομαλής υποβάθμισης και στη μεγάλη εικόνα του Lightbox
+      LM.el.setAttribute("role", "dialog");
+      LM.el.setAttribute("aria-label", "Προβολή Εικόνων");
+      document.querySelector('.lightbox-close')?.setAttribute("aria-label", "Κλείσιμο");
+      document.querySelector('.lightbox-prev')?.setAttribute("aria-label", "Προηγούμενη εικόνα");
+      document.querySelector('.lightbox-next')?.setAttribute("aria-label", "Επόμενη εικόνα");
+
+      document.querySelector('.lightbox-close')?.addEventListener('click', LM.close);
+      document.querySelector('.lightbox-next')?.addEventListener('click', (e) => { e.stopPropagation(); LM.next(); });
+      document.querySelector('.lightbox-prev')?.addEventListener('click', (e) => { e.stopPropagation(); LM.prev(); });
+      LM.el.addEventListener('click', (e) => { if (e.target === LM.el) LM.close(); });
+      
+      LM.thumbnailsCont?.addEventListener('click', (e) => {
+        const thumbBtn = e.target.closest('.thumb-img');
+        if (thumbBtn) {
+          e.stopPropagation();
+          LM.index = parseInt(thumbBtn.dataset.index, 10);
+          LM.update();
+        }
+      });
+
+    // --- Ενοποιημένο Swipe (Αριστερά/Δεξιά & Κάτω με rAF + GPU translate3d) ---
+      let startX = 0, startY = 0, currentX = 0, currentY = 0, isSwipingDown = false, dragRaf = null;
+      LM.el.addEventListener('touchstart', e => {
+        if (e.touches.length > 1 || e.target.closest('.lightbox-thumbnails') || (window.visualViewport && window.visualViewport.scale > 1.01)) return;
+        clearTimeout(LM.swipeTimeout);
+        cancelAnimationFrame(dragRaf);
+        dragRaf = null;
+        startX = e.touches[0].clientX;
+        startY = e.touches[0].clientY;
+        currentX = startX; currentY = startY;
+        isSwipingDown = false;
+
+        LM.img.style.transition = 'none';
+        if (LM.video) LM.video.style.transition = 'none';
+        LM.el.style.transition = 'background-color 0s';
+      }, PASSIVE);
+
+      LM.el.addEventListener('touchmove', e => {
+        if (e.touches.length > 1 || e.target.closest('.lightbox-thumbnails') || (window.visualViewport && window.visualViewport.scale > 1.01)) return;
+        currentX = e.touches[0].clientX;
+        currentY = e.touches[0].clientY;
+
+        const diffX = Math.abs(currentX - startX);
+        const diffY = currentY - startY;
+
+        if (e.cancelable) e.preventDefault();
+        if (diffY > 15 && diffY > diffX) isSwipingDown = true;
+
+        if (isSwipingDown && !dragRaf) {
+          dragRaf = window.requestAnimationFrame(() => {
+            dragRaf = null;
+            const safeDiffY = Math.max(0, currentY - startY);
+            const opacity = Math.max(0.2, 0.92 - (safeDiffY / window.innerHeight) * 1.5);
+            LM.el.style.backgroundColor = `rgba(0, 0, 0, ${opacity})`;
+
+            const activeMedia = LM.video.style.display !== 'none' ? LM.video : LM.img;
+            if (activeMedia) activeMedia.style.transform = `translate3d(0, ${safeDiffY}px, 0) scale(${1 - (safeDiffY / 2500)})`;
+          });
+        }
+      }, { passive: false });
+
+      LM.el.addEventListener('touchend', (e) => {
+        if (e.touches.length > 0 || (e.changedTouches && e.changedTouches.length > 1) || e.target.closest('.lightbox-thumbnails') || (window.visualViewport && window.visualViewport.scale > 1.01)) return;
+
+        cancelAnimationFrame(dragRaf);
+        dragRaf = null;
+        const activeMedia = LM.video.style.display !== 'none' ? LM.video : LM.img;
+
+        if (startX === currentX && startY === currentY) {
+          if (activeMedia) activeMedia.style.transition = '';
+          LM.el.style.transition = '';
+          return;
+        }
+
+        const diffX = startX - currentX;
+        const diffY = currentY - startY;
+
+        if (activeMedia) activeMedia.style.transition = 'transform 0.3s cubic-bezier(0.25, 1, 0.5, 1)';
+        LM.el.style.transition = 'background-color 0.3s ease';
+
+        if (isSwipingDown && diffY > 120 && diffY > Math.abs(diffX)) {
+          LM.close();
+        } else {
+          if (Math.abs(diffX) > 50 && Math.abs(diffX) > Math.abs(diffY)) {
+            diffX > 0 ? LM.next() : LM.prev();
+          }
+          LM.el.style.backgroundColor = '';
+          if (activeMedia) activeMedia.style.transform = '';
+        }
+
+        LM.swipeTimeout = setTimeout(() => {
+          if (activeMedia) activeMedia.style.transition = '';
+          LM.el.style.transition = '';
+        }, 300);
+      });
+
+      LM.el.addEventListener('touchcancel', () => {
+        cancelAnimationFrame(dragRaf);
+        dragRaf = null;
+        clearTimeout(LM.swipeTimeout);
+        const activeMedia = LM.video.style.display !== 'none' ? LM.video : LM.img;
+        if (activeMedia) {
+          activeMedia.style.transition = 'transform 0.3s cubic-bezier(0.25, 1, 0.5, 1)';
+          activeMedia.style.transform = '';
+        }
+        LM.el.style.transition = 'background-color 0.3s ease';
+        LM.el.style.backgroundColor = '';
+
+        LM.swipeTimeout = setTimeout(() => {
+          if (activeMedia) activeMedia.style.transition = '';
+          LM.el.style.transition = '';
+        }, 300);
+      }, PASSIVE);
+      
+    document.addEventListener('keydown', (e) => {
+        if (!LM.el.classList.contains('active') || e.repeat) return;
+        if (e.key === 'Escape') LM.close();
+        else if (e.key === 'ArrowRight') LM.next();
+        else if (e.key === 'ArrowLeft') LM.prev();
+      });
+    },
+    
+  open: (imgs, startIndex = 0) => { // Προσθήκη παραμέτρου startIndex
+      const LM = LightboxManager;
+      
+      clearTimeout(LM.closeTimeout); // ΔΙΟΡΘΩΣΗ 1ου γύρου: Ακύρωση της προηγούμενης εκκαθάρισης αν ο χρήστης βιαστεί
+
+      // ΝΕΟ (ΔΙΟΡΘΩΣΗ 2ου γύρου): Καθαρισμός των styles σε περίπτωση που άνοιξε νέα εικόνα αμέσως μετά από swipe down
+      if (LM.img) LM.img.style.transform = '';
+      if (LM.video) LM.video.style.transform = '';
+      LM.el.style.backgroundColor = '';
+      
+      LM.lastFocus = document.activeElement; 
+      document.body.classList.add('lb-active');
+      document.body.style.overflow = 'hidden';
+      
+   if (window.SliderManager) {
+        window.SliderManager.pause();
+        window.SliderManager.setProgress?.(0);
+      }
+      const lbTargetSize = window.innerWidth <= 868 ? '/s1080-rw/' : '/s1600-rw/';
+      LM.images = imgs.map(img => img.includes('facebook.com') ? img : Utils.upscaleImgUrl(img, lbTargetSize));
+      LM.index = startIndex;
+      LM.thumbnailsCont.innerHTML = '';
+      
+      const fragment = document.createDocumentFragment();
+      LM.images.forEach((src, idx) => {
+        const thumbBtn = Object.assign(document.createElement('button'), {
+          className: 'thumb-img',
+          'aria-label': `Προβολή εικόνας ${idx + 1}`
+        });
+        thumbBtn.dataset.index = idx;
+        thumbBtn.style.cssText = 'padding:0; border:none; background-color:transparent; overflow:hidden;';
+        
+        const match = src.match(REGEX.YT);
+        const isFb = REGEX.FB.test(src);
+        const videoId = (match?.[1] && !isFb) ? match[1] : null;
+        
+        const thumbUrl = videoId ? `https://img.youtube.com/vi/${videoId}/hqdefault.jpg` 
+                       : isFb ? Utils.getRandomImg() 
+                       : Utils.getThumbnailUrl(src); 
+        
+        const imgInner = Object.assign(document.createElement('img'), {
+          src: thumbUrl,
+          alt: `Thumbnail ${idx + 1}`,
+          loading: "lazy" // Native browser performance
+        });
+        imgInner.style.cssText = 'width:100%; height:100%; object-fit:cover; pointer-events:none;';
+        
+        thumbBtn.appendChild(imgInner);
+        fragment.appendChild(thumbBtn);
+
+        if (!videoId && !isFb && idx < 3) {
+            const preImg = new Image();
+            preImg.src = src;
+        }
+      });
+      LM.thumbnailsCont.appendChild(fragment);
+      
+    LM.update();
+      LM.el.classList.add('active');
+      window._modalBackGuard?.open('slider-lb', () => LM.close(true), LM.el);
+    },
+    
+   close: (fromPop) => {
+      const LM = LightboxManager;
+      if (fromPop !== true) window._modalBackGuard?.close('slider-lb');
+      LM.el.classList.remove('active');
+      document.body.classList.remove('lb-active');
+      document.body.style.overflow = '';
+      
+      LM.closeTimeout = setTimeout(() => {
+        if (LM.el.classList.contains('active')) return;
+        LM.images = [];
+        LM.el.style.backgroundColor = '';
+        LM.img.style.transform = '';
+        LM.img.removeAttribute('src');
+        if (LM.thumbnailsCont) LM.thumbnailsCont.innerHTML = '';
+        if (LM.video) {
+          LM.video.style.transform = '';
+          LM.video.removeAttribute('src');
+        }
+      }, 300);
+
+      clearInterval(LM.videoInterval);
+      LM.lastFocus?.focus({ preventScroll: true });
+      window.SliderManager?.resume();
+    },
+    
+    next: () => { 
+      if (navigator.vibrate) navigator.vibrate(10); 
+      LightboxManager.index = (LightboxManager.index + 1) % LightboxManager.images.length; 
+      LightboxManager.update(); 
+    },
+    
+    prev: () => { 
+      if (navigator.vibrate) navigator.vibrate(10); 
+      LightboxManager.index = (LightboxManager.index - 1 + LightboxManager.images.length) % LightboxManager.images.length; 
+      LightboxManager.update(); 
+    },
+    
+    update: () => {
+      const LM = LightboxManager;
+      if (!LM.images.length) return;
+      
+      const currentSrc = LM.images[LM.index];
+      const ytMatch = currentSrc.match(REGEX.YT_IMG);
+      const isFb = REGEX.FB.test(currentSrc);
+      
+   if (ytMatch?.[1]) {
+        LM.img.style.display = 'none'; 
+        LM.video.style.display = 'block';
+        // Προσθήκη &rel=0 ώστε να προτείνονται βίντεο ΑΥΣΤΗΡΑ από το κανάλι του σχολείου
+        LM.video.src = `https://www.youtube.com/embed/${ytMatch[1]}?autoplay=1&rel=0`;
+        LM.download.style.display = 'none';
+      } else if (isFb) {
+        LM.img.style.display = 'none'; 
+        LM.video.style.display = 'block';
+        LM.video.src = currentSrc;
+        LM.download.style.display = 'none';
+    } else {
+        LM.video.style.display = 'none'; 
+        LM.video.removeAttribute('src');
+        LM.img.style.display = 'block';
+        LM.img.src = currentSrc;
+        LM.download.style.display = 'block';
+        
+      LM.download.onclick = (e) => {
+          e.preventDefault();
+          const a = Object.assign(document.createElement('a'), {
+            href: currentSrc,
+            download: 'sxoleio_photo.jpg',
+            target: '_blank'
+          });
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+        };
+      }
+      
+      if (LM.counter) LM.counter.textContent = `${LM.index + 1} από ${LM.images.length}`;
+      
+      LM.thumbnailsCont.querySelectorAll('.thumb-img').forEach((thumb, idx) => {
+        const isActive = idx === LM.index;
+        thumb.classList.toggle('active', isActive);
+        if (isActive) thumb.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+      });
+    }
+  };
+
+  // ==========================================
+window.SliderManager = {
+    container: document.getElementById('recent-slider'),
+    progressBar: null,
+    progressAnim: null,
+    progressRaf: null,
+    slides: [],
+    index: 0,
+    interval: null,
+    touch: { startX: 0, startY: 0, endX: 0, endY: 0 },
+    arrowTimeout: null,
+    dragFlagTimer: null,
+    firstArrow: null,
+    isInViewport: true,
+    isIntroBlocking: false,
+    reactionsHidden: false,
+    cleanupTimeout: null,
+
+    canAutoPlay: (ignoreHover = false) => {
+      const SM = window.SliderManager;
+      if (!SM.slides || SM.slides.length <= 1) return false;
+      if (!SM.isInViewport || document.hidden || SM.isIntroBlocking) return false;
+      if (STATE.isPausedByTitle) return false;
+      if (document.body.classList.contains('lb-active')) return false;
+      if (document.documentElement.classList.contains('a11y-no-animations')) return false;
+      if (!ignoreHover && !STATE.isTouchDevice && SM.container?.matches(':hover')) return false;
+      return true;
+    },
+
+    getSlideDuration: () => {
+      const SM = window.SliderManager;
+      const isPinned = SM.slides[SM.index]?.el?.classList.contains('pinned-contain');
+      return isPinned ? CONFIG.sliderPinnedDuration : CONFIG.sliderNormalDuration;
+    },
+
+    setProgress: (scale) => {
+      const SM = window.SliderManager;
+      if (!SM.progressBar) return;
+      if (SM.progressAnim) {
+        SM.progressAnim.cancel();
+        SM.progressAnim = null;
+      }
+      cancelAnimationFrame(SM.progressRaf);
+      SM.progressRaf = null;
+      SM.progressBar.style.transition = 'none';
+      SM.progressBar.style.transform = `scaleX(${scale})`;
+    },
+
+    watchIntro: () => {
+      const SM = window.SliderManager;
+      const ov = document.getElementById('epic-intro-overlay');
+      if (!ov) {
+        SM.isIntroBlocking = false;
+        return;
+      }
+      SM.isIntroBlocking = true;
+      let introWasShown = document.body.classList.contains('is-in-intro') || ov.style.display !== 'none';
+      const unblock = () => {
+        if (!SM.isIntroBlocking) return;
+        SM.isIntroBlocking = false;
+        mo.disconnect();
+        clearTimeout(failSafeTimer);
+        SM.setAnimationsPaused(SM.slides[SM.index]?.el, !SM.isInViewport);
+        SM.resume();
+      };
+      const checkState = () => {
+        const curOv = document.getElementById('epic-intro-overlay');
+        if (!curOv) { unblock(); return; }
+        const shownNow = document.body.classList.contains('is-in-intro') || curOv.style.display !== 'none';
+        if (shownNow) introWasShown = true;
+        else if (introWasShown) unblock();
+      };
+      const mo = new MutationObserver(checkState);
+      mo.observe(document.body, { childList: true, attributes: true, attributeFilter: ['class'] });
+      mo.observe(ov, { attributes: true, attributeFilter: ['style', 'class', 'aria-hidden'] });
+      const failSafeTimer = setTimeout(() => {
+        if (!introWasShown) unblock();
+      }, 3500);
+    },
+
+    setAnimationsPaused: (slideEl, paused) => {
+      if (!slideEl) return;
+      const playState = paused ? 'paused' : '';
+      const img = slideEl.querySelector('img');
+      if (img) img.style.animationPlayState = playState;
+      const badge = slideEl.querySelector('.new-badge');
+      if (badge) badge.style.animationPlayState = playState;
+    },
+
+    applyReactionsVisibility: (slideEl) => {
+      const r = slideEl?.querySelector('.floating-reactions');
+      if (r) r.classList.toggle('hidden-reactions', window.SliderManager.reactionsHidden);
+    },
+
+ init: async () => {
+      const SM = window.SliderManager;
+      if (!SM.container) return;
+
+      // Στη σελίδα της Ψηφιακής Βιβλιοθήκης περιμένει ήσυχα μέχρι (και αν) πατηθεί «Κλασική Προβολή»
+      if (document.getElementById('premium-lib-container') && SM.container.offsetParent === null) {
+        if ('ResizeObserver' in window) {
+          const ro = new ResizeObserver(() => {
+            if (SM.container.offsetParent !== null) {
+              ro.disconnect();
+              SM.init();
+            }
+          });
+          ro.observe(SM.container);
+        }
+        return;
+      }
+
+    try {
+        const SLIDER_CACHE_KEY = 'dimper_slider_v4';
+        const SLIDER_REST_KEY = 'dimper_slider_rest_v4';
+        try {
+          sessionStorage.removeItem('dimper_slider_v1');
+          sessionStorage.removeItem('dimper_slider_v2');
+          sessionStorage.removeItem('dimper_slider_v3');
+        } catch (e) {}
+       const ensureParsed = (ent) => {
+          if (!ent._parsed) {
+            ent._parsed = Utils.extractData(ent._rawHtml || ent.content?.$t || ent.summary?.$t || "");
+          }
+          delete ent._rawHtml;
+          delete ent.content;
+          delete ent.summary;
+          return ent;
+        };
+
+        const toCompact = (ent, lazy = false) => {
+          const raw = ent._rawHtml || ent.content?.$t || ent.summary?.$t || "";
+          return {
+            isParentPost: ent.isParentPost || false,
+            firebaseId: ent.firebaseId || "",
+            title: { $t: ent.title?.$t || "" },
+            published: { $t: ent.published?.$t || "" },
+            link: ent.link?.filter(l => l.rel === "alternate") || [],
+            _parsed: ent._parsed || (lazy ? null : Utils.extractData(raw)),
+            ...(lazy && !ent._parsed ? { _rawHtml: raw } : {})
+          };
+        };
+
+        const persistSliderCache = (partialFlag, list) => {
+          if (!list.length) return;
+          const runSave = () => {
+            try {
+              list.forEach(ensureParsed);
+              sessionStorage.setItem(SLIDER_CACHE_KEY, JSON.stringify({ ts: Date.now(), partial: partialFlag, entries: list }));
+            } catch (e) {}
+          };
+          const sched = window.requestIdleCallback || ((cb) => setTimeout(cb, 120));
+          sched(runSave, { timeout: 1500 });
+        };
+
+        const mapParentPosts = (fbData) => {
+          if (!fbData || typeof fbData !== 'object' || fbData.error) return [];
+          return Object.keys(fbData).map(key => {
+            const post = fbData[key];
+            let safeContent = post.content ? post.content.replace(/<o:p>.*?<\/o:p>/g, '') : "";
+            if (!/<[a-z][\s\S]*>/i.test(safeContent)) safeContent = safeContent.replace(/\n/g, '<br>');
+            safeContent = safeContent.replace(/\[READ_MORE\]/g, ' ');
+            const contentHtml = post.imageUrl ? `<img src="${post.imageUrl}" /> <br> ${safeContent}` : safeContent;
+            return toCompact({
+              isParentPost: true,
+              firebaseId: key,
+              title: { $t: `👨‍👩‍👧‍👦 ${post.title || 'Άρθρο Γονέα'}` },
+              content: { $t: contentHtml },
+              published: { $t: new Date(post.timestamp || 0).toISOString() },
+              link: [{ rel: "alternate", href: `/#fb-post-${key}` }]
+            });
+          });
+        };
+
+        const now = Date.now();
+        let lastSeen = null;
+        try { lastSeen = localStorage.getItem('welcome_post_last_seen'); } catch (e) {}
+        const daysInMs = CONFIG.welcomeIntervalDays * 24 * 60 * 60 * 1000;
+        const shouldShowWelcome = !lastSeen || (now - parseInt(lastSeen, 10) > daysInMs);
+        if (shouldShowWelcome) {
+          try { localStorage.setItem('welcome_post_last_seen', now.toString()); } catch (e) {}
+        }
+
+     const fetchPinnedEntry = async () => {
+          try {
+            const sData = window._dimperPinnedPromise
+              ? await window._dimperPinnedPromise
+              : await fetch(`${FEED_BASE}/feeds/posts/default?alt=json&path=${CONFIG.pinnedPostPath}`).then(r => (r.ok ? r.json() : null));
+            window._dimperPinnedPromise = null;
+            const fetchedEntry = sData?.feed?.entry?.[0];
+            const href = fetchedEntry?.link?.find(l => l.rel === "alternate")?.href || "";
+            return (fetchedEntry && href.includes(CONFIG.pinnedPostPath)) ? toCompact(fetchedEntry) : null;
+          } catch (e) {
+            window._dimperPinnedPromise = null;
+            return null;
+          }
+        };
+
+        const applyWelcomeRule = async (list, preFetchedPinned) => {
+          const pinnedIndex = list.findIndex(entry =>
+            entry.link?.some(l => l.rel === "alternate" && l.href.includes(CONFIG.pinnedPostPath))
+          );
+          if (shouldShowWelcome) {
+            if (pinnedIndex > 0) {
+              list.unshift(list.splice(pinnedIndex, 1)[0]);
+            } else if (pinnedIndex === -1) {
+              const pinEnt = preFetchedPinned !== undefined ? preFetchedPinned : await fetchPinnedEntry();
+              if (pinEnt) list.unshift(pinEnt);
+            }
+          } else if (pinnedIndex !== -1) {
+            list.splice(pinnedIndex, 1);
+          }
+          return list;
+        };
+
+    const appendTailEntries = (pool) => {
+          const existingHrefs = new Set();
+          SM.slides.forEach(s => { if (s.href) existingHrefs.add(s.href); });
+          pool.forEach(ent => {
+            const h = ent.link?.[0]?.href || "";
+            if (h.includes(CONFIG.pinnedPostPath) || (h && existingHrefs.has(h))) return;
+            if (h) existingHrefs.add(h);
+            SM.slides.push({
+              entry: ent,
+              href: h,
+              pubMs: new Date(ent.published?.$t || 0).getTime(),
+              idx: SM.slides.length,
+              el: null,
+              imgs: null,
+              chunks: null
+            });
+          });
+        };
+
+        const wireRestLoader = () => {
+          let restLoaded = false;
+          let idleHydrateId = null;
+
+          const tryHydrateCachedRest = () => {
+            try {
+              const rawRestCache = sessionStorage.getItem(SLIDER_REST_KEY);
+              if (!rawRestCache) return false;
+              const parsedRest = JSON.parse(rawRestCache);
+              if (parsedRest && (Date.now() - parsedRest.ts < 300000) && Array.isArray(parsedRest.entries) && parsedRest.entries.length) {
+                restLoaded = true;
+                SM.loadRest = null;
+                appendTailEntries(parsedRest.entries);
+                return true;
+              }
+            } catch (e) {}
+            return false;
+          };
+
+          try {
+            if (sessionStorage.getItem(SLIDER_REST_KEY)) {
+              const sched = window.requestIdleCallback || ((cb) => setTimeout(cb, 700));
+              idleHydrateId = sched(() => { if (!restLoaded) tryHydrateCachedRest(); }, { timeout: 2000 });
+            }
+          } catch (e) {}
+
+          SM.loadRest = async () => {
+            if (restLoaded) return;
+            if (idleHydrateId && window.cancelIdleCallback) cancelIdleCallback(idleHydrateId);
+            if (tryHydrateCachedRest()) return;
+            restLoaded = true;
+            SM.loadRest = null;
+            try {
+              const [restRes, fbRaw] = await Promise.all([
+                fetch(CONFIG.feedUrlRest),
+                SharedBlogData.getApprovedParentPosts()
+              ]);
+              if (!restRes.ok) return;
+              const restData = await restRes.json();
+              const rawRest = restData.feed?.entry || [];
+              const allFbRest = mapParentPosts(fbRaw);
+              const bloggerRest = [];
+              const schedIdle = window.requestIdleCallback || ((cb) => setTimeout(cb, 50));
+
+              let cursor = 0;
+              const parseChunk = () => {
+                const end = Math.min(cursor + 15, rawRest.length);
+                for (; cursor < end; cursor++) {
+                  bloggerRest.push(toCompact(rawRest[cursor]));
+                }
+                if (cursor < rawRest.length) {
+                  schedIdle(parseChunk);
+                  return;
+                }
+
+                const seenRest = new Set();
+                const restSorted = [...bloggerRest, ...allFbRest]
+                  .sort((a, b) => new Date(b.published?.$t || 0) - new Date(a.published?.$t || 0))
+                  .filter(ent => {
+                    const h = ent.link?.[0]?.href || "";
+                    if (h.includes(CONFIG.pinnedPostPath) || (h && seenRest.has(h))) return false;
+                    if (h) seenRest.add(h);
+                    return true;
+                  });
+
+                try {
+                  sessionStorage.setItem(SLIDER_REST_KEY, JSON.stringify({ ts: Date.now(), entries: restSorted }));
+                } catch (e) {}
+
+                appendTailEntries(restSorted);
+              };
+              schedIdle(parseChunk);
+            } catch (e) {}
+          };
+        };
+
+        let cachedEntries = null;
+        let cachedPartial = false;
+        try {
+          const cachedRaw = sessionStorage.getItem(SLIDER_CACHE_KEY);
+          if (cachedRaw) {
+            const parsed = JSON.parse(cachedRaw);
+            if (parsed && (Date.now() - parsed.ts < 300000) && Array.isArray(parsed.entries) && parsed.entries.length) {
+              cachedEntries = parsed.entries;
+              cachedPartial = Boolean(parsed.partial);
+            }
+          }
+        } catch (e) {}
+
+        if (cachedEntries) {
+          const initialCached = await applyWelcomeRule([...cachedEntries]);
+          SM.buildDOM(initialCached);
+          if (cachedPartial) wireRestLoader();
+          return;
+        }
+
+       // ΦΑΣΗ 1: Αστραπιαία εμφάνιση Blogger διαφανειών χωρίς να μπλοκάρεται από τη Firebase
+        const fastFeedReq = (window._dimperFastFeedPromise || (window._dimperFastFeedPromise = fetch(CONFIG.feedUrlFast).then(r => {
+          if (!r.ok) throw new Error("HTTP");
+          return r.json();
+        }).catch(err => {
+          window._dimperFastFeedPromise = null;
+          throw err;
+        }))).then(json => {
+          setTimeout(() => { window._dimperFastFeedPromise = null; window._dimperPinnedPromise = null; }, 5000);
+          return json;
+        });
+
+        const fbReq = SharedBlogData.getApprovedParentPosts();
+        let fbImmediate = undefined;
+        fbReq.then(d => { fbImmediate = d; });
+
+        const [fastData, pinnedEntry] = await Promise.all([
+          fastFeedReq,
+          shouldShowWelcome ? fetchPinnedEntry() : Promise.resolve(null)
+        ]);
+
+      const bloggerFast = (fastData.feed?.entry || []).map(ent => toCompact(ent, true));
+        if (!bloggerFast.length && fbImmediate === undefined) {
+          fbImmediate = await fbReq;
+        }
+
+        const oldestFastMs = bloggerFast.length >= 12
+          ? new Date(bloggerFast[bloggerFast.length - 1].published?.$t || 0).getTime()
+          : 0;
+
+        const stage1List = [...bloggerFast];
+        if (fbImmediate !== undefined) {
+          const recentFbNow = mapParentPosts(fbImmediate).filter(e => new Date(e.published?.$t || 0).getTime() >= oldestFastMs);
+          stage1List.push(...recentFbNow);
+          stage1List.sort((a, b) => new Date(b.published?.$t || 0) - new Date(a.published?.$t || 0));
+          persistSliderCache(bloggerFast.length >= 12, stage1List);
+        }
+
+        const initialSlides = await applyWelcomeRule([...stage1List], pinnedEntry);
+        SM.buildDOM(initialSlides);
+
+        if (fbImmediate === undefined) {
+          fbReq.then(fbData => {
+            const recentFb = mapParentPosts(fbData).filter(e => new Date(e.published?.$t || 0).getTime() >= oldestFastMs);
+            if (recentFb.length) {
+              stage1List.push(...recentFb);
+              stage1List.sort((a, b) => new Date(b.published?.$t || 0) - new Date(a.published?.$t || 0));
+              const existingHrefs = new Set(initialSlides.map(e => e.link?.[0]?.href).filter(Boolean));
+              const wasSingle = SM.slides.length <= 1;
+              recentFb.forEach(fbEnt => {
+                const h = fbEnt.link?.[0]?.href || "";
+                if (h && existingHrefs.has(h)) return;
+                if (h) existingHrefs.add(h);
+                initialSlides.push(fbEnt);
+                const fbMs = new Date(fbEnt.published?.$t || 0).getTime();
+                let insIdx = Math.min(SM.index + 1, SM.slides.length);
+                while (insIdx < SM.slides.length && (SM.slides[insIdx].pubMs || 0) > fbMs) {
+                  insIdx++;
+                }
+              SM.slides.splice(insIdx, 0, {
+                  entry: fbEnt,
+                  href: h,
+                  pubMs: fbMs,
+                  idx: insIdx,
+                  el: null,
+                  imgs: null,
+                  chunks: null
+                });
+              });
+              if (wasSingle && SM.slides.length > 1 && SM.isInViewport && !STATE.isPausedByTitle) {
+                SM.resume();
+              }
+            }
+            persistSliderCache(bloggerFast.length >= 12, stage1List);
+          });
+        }
+
+        if (bloggerFast.length >= 12) {
+          wireRestLoader();
+        }
+      } catch (e) {
+        SM.container.innerHTML = '<div class="no-images">Σφάλμα φόρτωσης αναρτήσεων.</div>';
+      }
+    },
+
+    buildDOM: (entries) => {
+      const SM = window.SliderManager;
+      if (!entries.length) {
+        SM.container.innerHTML = '<div class="no-images">Δεν βρέθηκαν αναρτήσεις.</div>';
+        return;
+      }
+
+      SM.container.innerHTML = '';
+      SM.slides = entries.map((entry, idx) => ({
+        entry,
+        href: entry.link?.find(l => l.rel === "alternate")?.href || "",
+        pubMs: new Date(entry.published?.$t || 0).getTime(),
+        idx,
+        el: null,
+        imgs: null,
+        chunks: null
+      }));
+
+      const fragment = document.createDocumentFragment();
+      SM.progressBar = Object.assign(document.createElement('div'), { id: 'progress-bar' });
+      SM.progressBar.style.cssText = 'width:100%; transform-origin:left center; transform:scaleX(0); will-change:transform;';
+      fragment.appendChild(SM.progressBar);
+
+      const navArrows = document.createElement('div');
+      navArrows.innerHTML = `
+        <button class="slider-arrow left" aria-label="Προηγούμενη ανακοίνωση" data-action="prev-slide">&#10094;</button>
+        <button class="slider-arrow right" aria-label="Επόμενη ανακοίνωση" data-action="next-slide">&#10095;</button>
+      `;
+      SM.firstArrow = navArrows.firstElementChild;
+      while (navArrows.firstChild) fragment.appendChild(navArrows.firstChild);
+
+      SM.container.appendChild(fragment);
+
+      // Χτίζουμε άμεσα ΜΟΝΟ την 1η διαφάνεια για 100% προτεραιότητα στην αρχική εικόνα
+      SM.index = 0;
+      const firstSlide = SM.ensureSlide(0).el;
+      firstSlide.classList.add("active");
+      firstSlide.setAttribute("aria-hidden", "false");
+      firstSlide.removeAttribute("inert");
+
+      // Μόλις φορτώσει η 1η εικόνα (ή το αργότερο σε 800ms), προετοιμάζουμε τις γειτονικές σε idle χρόνο
+      let neighborsPreloaded = false;
+      const preloadInitialNeighbors = () => {
+        if (neighborsPreloaded || SM.slides.length <= 1) return;
+        neighborsPreloaded = true;
+        const scheduleIdle = window.requestIdleCallback || ((cb) => setTimeout(cb, 60));
+        scheduleIdle(() => {
+          SM.ensureSlide(1 % SM.slides.length);
+          if (SM.slides.length > 2) SM.ensureSlide(SM.slides.length - 1);
+        });
+      };
+     const firstImg = firstSlide.querySelector('img');
+      if (!firstImg || firstImg.complete) {
+        preloadInitialNeighbors();
+      } else {
+        firstImg.addEventListener('load', preloadInitialNeighbors, { once: true });
+        firstImg.addEventListener('error', preloadInitialNeighbors, { once: true });
+        setTimeout(preloadInitialNeighbors, 4500);
+      }
+
+   SM.watchIntro();
+      SM.setupEvents();
+      SM.setAnimationsPaused(firstSlide, !SM.isInViewport || SM.isIntroBlocking);
+      if (STATE.isTouchDevice || window.innerWidth <= 768 || window.matchMedia?.('(pointer: coarse)').matches) SM.showArrows();
+      SM.resume();
+    },
+
+    ensureSlide: (idx) => {
+      const SM = window.SliderManager;
+      const item = SM.slides[idx];
+      if (!item || item.el) return item;
+
+      const { entry } = item;
+      const chunkSize = (window.innerWidth > 900) ? 330 : 68;
+      const href = entry.link?.find(l => l.rel === "alternate")?.href || "#";
+      const title = entry.title?.$t || "Άρθρο";
+      const isPinned = href.includes(CONFIG.pinnedPostPath);
+
+  const postContent = entry._rawHtml || entry.content?.$t || entry.summary?.$t || "";
+      const { imgs, text: fullText, widgetHtml } = entry._parsed || (entry._parsed = Utils.extractData(postContent));
+      delete entry._rawHtml;
+
+      const textChunks = [];
+      if (!fullText) {
+        textChunks.push("Δεν υπάρχει κείμενο σε αυτή την ανακοίνωση.");
+      } else if (fullText.length <= chunkSize) {
+        textChunks.push(fullText);
+      } else {
+        let i = 0;
+        while (i < fullText.length) {
+          if (i + chunkSize >= fullText.length) {
+            textChunks.push(fullText.substring(i).trim()); break;
+          }
+          const sliceEnd = i + chunkSize;
+          const lastSpace = fullText.lastIndexOf(' ', sliceEnd);
+
+          if (lastSpace > i) {
+            textChunks.push(fullText.substring(i, lastSpace).trim() + "...");
+            i = lastSpace + 1;
+          } else {
+            textChunks.push(fullText.substring(i, sliceEnd).trim() + "...");
+            i = sliceEnd;
+          }
+        }
+      }
+
+      const slide = Object.assign(document.createElement(widgetHtml ? 'div' : 'a'), {
+        draggable: false,
+        className: `slide ${isPinned ? "pinned-contain" : ""}`
+      });
+      if (!widgetHtml) {
+        slide.href = href;
+        slide.rel = "noopener";
+      }
+      slide.setAttribute("aria-hidden", "true");
+      slide.setAttribute("inert", "");
+      slide.ondragstart = (e) => e.preventDefault();
+
+      const imgEl = Object.assign(document.createElement("img"), {
+        alt: title,
+        draggable: false,
+        src: Utils.upscaleImgUrl(imgs[0])
+      });
+      Utils.handleImageFallback(imgEl);
+      imgEl.ondragstart = (e) => e.preventDefault();
+
+      if (idx === 0) {
+        imgEl.setAttribute("fetchpriority", "high");
+      } else {
+        imgEl.decoding = "async";
+      }
+      slide.appendChild(imgEl);
+
+      if (widgetHtml) {
+        let safeHtml = widgetHtml;
+        const uid = 'w_' + Math.floor(Math.random() * 10000) + '_';
+
+        const idMatches = safeHtml.match(/id="([^"]+)"/g);
+        if (idMatches) {
+          const uniqueIds = [...new Set(idMatches.map(m => m.split('"')[1]))];
+          uniqueIds.forEach(oldId => {
+            const regexId = new RegExp(`id="${oldId}"`, 'g');
+            const regexFor = new RegExp(`for="${oldId}"`, 'g');
+            const regexHref = new RegExp(`href="#${oldId}"`, 'g');
+            const regexCss = new RegExp(`#${oldId}(?=[\\s\\:\\,\\[\\{>~\\.\\+\\)]|$)`, 'g');
+
+            safeHtml = safeHtml.replace(regexId, `id="${uid}${oldId}"`)
+                               .replace(regexFor, `for="${uid}${oldId}"`)
+                               .replace(regexHref, `href="#${uid}${oldId}"`)
+                               .replace(regexCss, `#${uid}${oldId}`);
+          });
+        }
+
+        const nameMatches = safeHtml.match(/name="([^"]+)"/g);
+        if (nameMatches) {
+          const uniqueNames = [...new Set(nameMatches.map(m => m.split('"')[1]))];
+          uniqueNames.forEach(oldName => {
+            safeHtml = safeHtml.replace(new RegExp(`name="${oldName}"`, 'g'), `name="${uid}${oldName}"`);
+          });
+        }
+
+        const widgetOverlay = Object.assign(document.createElement("div"), { className: "widget-overlay" });
+        widgetOverlay.innerHTML = safeHtml;
+        widgetOverlay.style.cssText = "position: absolute; top: 0; left: 0; right: 0; bottom: 35px; background: rgba(255, 255, 255, 0.95); z-index: 10; overflow-y: auto; overflow-x: hidden; padding: 15px; pointer-events: auto; display: flex; flex-direction: column; border-radius: 10px 10px 0 0;";
+        slide.appendChild(widgetOverlay);
+      } else {
+        if (!isPinned && idx < 6) {
+          slide.appendChild(Object.assign(document.createElement("div"), {
+            className: "new-badge", textContent: "Νέα"
+          }));
+        }
+        const hasVideo = imgs.some(src => src.includes('img.youtube.com') || REGEX.FB.test(src));
+        if (imgs.length >= 2 || hasVideo) {
+          const zoomBtn = Object.assign(document.createElement("button"), {
+            className: "zoom-icon",
+            innerHTML: hasVideo ? "▶️" : "🔍"
+          });
+          zoomBtn.setAttribute("aria-label", hasVideo ? "Αναπαραγωγή βίντεο" : "Προβολή εικόνων");
+          zoomBtn.dataset.action = "zoom";
+          zoomBtn.style.cssText = 'border:none; outline:none;';
+          slide.appendChild(zoomBtn);
+        }
+      }
+
+      const caption = Object.assign(document.createElement("div"), { className: "slide-title" });
+      if (widgetHtml) caption.style.zIndex = "20";
+      caption.appendChild(Object.assign(document.createElement("strong"), { innerHTML: title }));
+
+      if (!widgetHtml) {
+        const descContainer = Object.assign(document.createElement("div"), { className: "slide-desc-container" });
+        const descEl = Object.assign(document.createElement("div"), { className: "slide-desc" });
+        Utils.buildSafeTextNodes(textChunks[0], descEl);
+        descContainer.appendChild(descEl);
+
+        if (textChunks.length > 1) {
+          const paginationControls = Object.assign(document.createElement("div"), { className: "snippet-pagination" });
+          paginationControls.dataset.current = "0";
+          paginationControls.innerHTML = `
+            <button class="snippet-btn disabled" aria-label="Προηγούμενο κείμενο" data-action="prev-snippet">&#10094;</button>
+            <button class="snippet-btn" aria-label="Επόμενο κείμενο" data-action="next-snippet">&#10095;</button>
+          `;
+          descContainer.appendChild(paginationControls);
+
+          let textStartX = 0, textStartY = 0;
+          descContainer.addEventListener('touchstart', (e) => {
+            textStartX = e.touches[0].clientX;
+            textStartY = e.touches[0].clientY;
+          }, PASSIVE);
+       descContainer.addEventListener('touchend', (e) => {
+            const diffX = textStartX - e.changedTouches[0].clientX;
+            const diffY = textStartY - e.changedTouches[0].clientY;
+            if (Math.abs(diffX) > 40 && Math.abs(diffX) > Math.abs(diffY)) {
+              const action = diffX > 0 ? "next-snippet" : "prev-snippet";
+              const btn = descContainer.querySelector(`[data-action="${action}"]`);
+              if (btn && !btn.classList.contains('disabled')) {
+                btn.click();
+              }
+              STATE.wasDragged = true;
+              clearTimeout(SM.dragFlagTimer);
+              SM.dragFlagTimer = setTimeout(() => { STATE.wasDragged = false; }, 400);
+              e.stopPropagation();
+            }
+          }, PASSIVE);
+        }
+        caption.appendChild(descContainer);
+      }
+
+      let postId = "";
+      if (entry.isParentPost) {
+        postId = 'parent_post_' + entry.firebaseId;
+      } else {
+        postId = (href && href !== "#") ? new URL(href, window.location.origin).pathname : "";
+      }
+
+      if (postId?.length > 3) {
+        const safePostId = postId.replace(/[\.\#\$\[\]\/]/g, '_');
+        let isVoted = false;
+        try { isVoted = localStorage.getItem(`feedback_${safePostId}`); } catch(e) {}
+        const reactDiv = Object.assign(document.createElement("div"), { className: `floating-reactions ${isVoted ? 'voted' : ''}` });
+        reactDiv.dataset.postid = postId;
+
+        reactDiv.innerHTML = `
+          <button class="floating-btn" data-type="love" aria-label="Αγαπώ"><span>❤️</span><span class="count-love">0</span></button>
+          <button class="floating-btn" data-type="funny" aria-label="Αστείο"><span>😂</span><span class="count-funny">0</span></button>
+          <button class="floating-btn" data-type="wow" aria-label="Ουάου"><span>😮</span><span class="count-wow">0</span></button>
+        `;
+        if (idx === 0) ReactionsManager.observer.observe(reactDiv);
+        if (widgetHtml) reactDiv.style.zIndex = "20";
+        slide.appendChild(reactDiv);
+      }
+
+      slide.appendChild(caption);
+      SM.container.insertBefore(slide, SM.firstArrow);
+
+      item.el = slide;
+      item.imgs = imgs;
+      item.chunks = textChunks;
+      item.entry = null;
+      return item;
+    },
+
+   resetProgress: (ignoreHover = false) => {
+      const SM = window.SliderManager;
+      if (!SM.progressBar) return;
+      if (!SM.canAutoPlay(ignoreHover)) {
+        SM.setProgress(STATE.isPausedByTitle ? 1 : 0);
+        return;
+      }
+
+      const dur = SM.getSlideDuration();
+      SM.setProgress(0);
+
+      if (typeof SM.progressBar.animate === 'function') {
+        SM.progressAnim = SM.progressBar.animate(
+          [{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }],
+          { duration: dur, easing: 'linear', fill: 'forwards' }
+        );
+      } else {
+        SM.progressRaf = window.requestAnimationFrame(() => {
+          SM.progressRaf = window.requestAnimationFrame(() => {
+            SM.progressRaf = null;
+            if (!SM.canAutoPlay(ignoreHover)) return;
+            SM.progressBar.style.transition = `transform ${dur / 1000}s linear`;
+            SM.progressBar.style.transform = 'scaleX(1)';
+          });
+        });
+      }
+    },
+
+    changeSlide: (newIndex, ignoreHover = false) => {
+      const SM = window.SliderManager;
+      if (STATE.isPausedByTitle) {
+        SM.setProgress(1);
+        return;
+      }
+      if (newIndex === SM.index) {
+        SM.resume(ignoreHover);
+        return;
+      }
+
+      clearTimeout(SM.cleanupTimeout);
+      const oldSlide = SM.slides[SM.index];
+      if (oldSlide?.el) {
+        SM.setAnimationsPaused(oldSlide.el, false);
+        oldSlide.el.querySelectorAll('video, audio').forEach(media => media.pause());
+        oldSlide.el.querySelectorAll('iframe').forEach(ifr => {
+          const currentSrc = ifr.src;
+          if (/(youtube\.com|youtu\.be|vimeo\.com|facebook\.com)/.test(currentSrc)) {
+            ifr.src = '';
+            ifr.src = currentSrc;
+          }
+        });
+
+        if (oldSlide.chunks && oldSlide.chunks.length > 1) {
+          const controls = oldSlide.el.querySelector('.snippet-pagination');
+          if (controls && controls.dataset.current !== "0") {
+            controls.dataset.current = "0";
+            Utils.buildSafeTextNodes(oldSlide.chunks[0], oldSlide.el.querySelector('.slide-desc'));
+            controls.querySelector('[data-action="prev-snippet"]').classList.add('disabled');
+            controls.querySelector('[data-action="next-snippet"]').classList.remove('disabled');
+          }
+        }
+
+        oldSlide.el.classList.remove("active", "title-expanded");
+        oldSlide.el.setAttribute("aria-hidden", "true");
+        oldSlide.el.setAttribute("inert", "");
+      }
+
+      const restoreSlideImg = (slideEl) => {
+        const im = slideEl?.querySelector('img');
+        if (im?.dataset.parkedSrc) {
+          im.src = im.dataset.parkedSrc;
+          delete im.dataset.parkedSrc;
+        }
+      };
+
+      SM.index = newIndex;
+      const wasBuilt = Boolean(SM.slides[SM.index]?.el);
+      const nextSlide = SM.ensureSlide(SM.index);
+      restoreSlideImg(nextSlide.el);
+      const wasHidden = nextSlide.el.style.contentVisibility === 'hidden';
+      if (wasHidden) nextSlide.el.style.contentVisibility = '';
+      if (!wasBuilt || wasHidden) Utils.forceReflow(nextSlide.el);
+
+      SM.applyReactionsVisibility(nextSlide.el);
+      SM.setAnimationsPaused(nextSlide.el, !SM.isInViewport || SM.isIntroBlocking);
+      nextSlide.el.classList.add("active");
+      nextSlide.el.setAttribute("aria-hidden", "false");
+      nextSlide.el.removeAttribute("inert");
+
+      const reactDiv = nextSlide.el.querySelector('.floating-reactions');
+      if (reactDiv && !reactDiv.dataset.fetched) {
+        ReactionsManager.observer.observe(reactDiv);
+      }
+
+      const len = SM.slides.length;
+      const preloadNext = (newIndex + 1) % len;
+      const preloadNext2 = (newIndex + 2) % len;
+      const preloadPrev = (newIndex - 1 + len) % len;
+      const scheduleIdle = window.requestIdleCallback || ((cb) => setTimeout(cb, 60));
+      scheduleIdle(() => {
+        [preloadNext, preloadPrev, preloadNext2].forEach(idx => {
+          const s = SM.ensureSlide(idx);
+          if (s?.el) {
+            restoreSlideImg(s.el);
+            if (idx === preloadNext || idx === preloadPrev) {
+              s.el.style.contentVisibility = '';
+            }
+          }
+        });
+      });
+
+      SM.cleanupTimeout = setTimeout(() => {
+        const keepVis = new Set([SM.index, (SM.index + 1) % len, (SM.index - 1 + len) % len]);
+        const keepImg = new Set([SM.index, (SM.index + 1) % len, (SM.index + 2) % len, (SM.index - 1 + len) % len]);
+        const parkRam = len > 16;
+        SM.slides.forEach((s, idx) => {
+          if (!s.el) return;
+          if (!keepVis.has(idx)) {
+            s.el.style.contentVisibility = 'hidden';
+          }
+          if (parkRam && !keepImg.has(idx)) {
+            const im = s.el.querySelector('img');
+            const curSrc = im?.getAttribute('src');
+            if (curSrc && !curSrc.startsWith('data:')) {
+              im.dataset.parkedSrc = curSrc;
+              im.src = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+            }
+          }
+        });
+      }, 900);
+
+      if (SM.loadRest && newIndex >= Math.max(2, SM.slides.length - 5)) SM.loadRest();
+      SM.resume(ignoreHover);
+    },
+
+    next: (manual = false) => {
+      const SM = window.SliderManager;
+      if (STATE.isPausedByTitle && !manual) return;
+      if (manual) {
+        STATE.isPausedByTitle = false;
+        SM.slides[SM.index]?.el?.classList.remove('title-expanded');
+        SM.showArrows();
+      }
+      const ignoreHover = STATE.isTouchDevice || !SM.container.matches(':hover');
+      SM.changeSlide((SM.index + 1) % SM.slides.length, ignoreHover);
+    },
+
+    prev: (manual = false) => {
+      const SM = window.SliderManager;
+      if (STATE.isPausedByTitle && !manual) return;
+      if (manual) {
+        STATE.isPausedByTitle = false;
+        SM.slides[SM.index]?.el?.classList.remove('title-expanded');
+        SM.showArrows();
+      }
+      if (SM.loadRest && SM.index <= 1) SM.loadRest();
+      const ignoreHover = STATE.isTouchDevice || !SM.container.matches(':hover');
+      SM.changeSlide((SM.index - 1 + SM.slides.length) % SM.slides.length, ignoreHover);
+    },
+
+    pause: () => {
+      const SM = window.SliderManager;
+      clearTimeout(SM.interval);
+      SM.interval = null;
+      SM.setProgress(STATE.isPausedByTitle ? 1 : 0);
+    },
+
+    resume: (ignoreHover = false) => {
+      const SM = window.SliderManager;
+      clearTimeout(SM.interval);
+      SM.interval = null;
+      if (!SM.canAutoPlay(ignoreHover)) {
+        SM.setProgress(STATE.isPausedByTitle ? 1 : 0);
+        return;
+      }
+      const dur = SM.getSlideDuration();
+      SM.resetProgress(ignoreHover);
+      SM.interval = setTimeout(() => {
+        SM.next(false);
+      }, dur);
+    },
+
+    showArrows: () => {
+      const SM = window.SliderManager;
+      SM.container.classList.add('show-arrows');
+      clearTimeout(SM.arrowTimeout);
+      SM.arrowTimeout = setTimeout(() => SM.container.classList.remove('show-arrows'), 3000);
+    },
+
+    handleSwipe: () => {
+      const SM = window.SliderManager;
+      if (SM.touch.endX === 0 || (SM.touch.startX === 0 && SM.touch.startY === 0)) {
+        STATE.wasDragged = false;
+        return false;
+      }
+
+      const diffX = SM.touch.startX - SM.touch.endX;
+      const diffY = SM.touch.startY - SM.touch.endY;
+      let swiped = false;
+
+      if (Math.abs(diffX) > 40 && Math.abs(diffX) > Math.abs(diffY)) {
+        STATE.wasDragged = true;
+        clearTimeout(SM.dragFlagTimer);
+        SM.dragFlagTimer = setTimeout(() => { STATE.wasDragged = false; }, 400);
+        swiped = true;
+        if (navigator.vibrate) navigator.vibrate(10);
+        diffX > 0 ? SM.next(true) : SM.prev(true);
+      } else {
+        STATE.wasDragged = false;
+      }
+
+      SM.touch.endX = 0; SM.touch.endY = 0;
+      return swiped;
+    },
+
+    setupEvents: () => {
+      const SM = window.SliderManager;
+
+      SM.container.style.touchAction = 'pan-y';
+
+      let hideTimer;
+      const resetReactions = () => {
+        clearTimeout(hideTimer);
+        SM.reactionsHidden = false;
+        SM.applyReactionsVisibility(SM.slides[SM.index]?.el);
+        hideTimer = setTimeout(() => {
+          SM.reactionsHidden = true;
+          SM.applyReactionsVisibility(SM.slides[SM.index]?.el);
+        }, CONFIG.reactionHideDelay);
+      };
+      if (STATE.isTouchDevice || window.innerWidth <= 768 || window.matchMedia?.('(pointer: coarse)').matches) {
+        resetReactions();
+      }
+      SM.container.addEventListener('touchstart', resetReactions, PASSIVE);
+
+      if ('IntersectionObserver' in window) {
+        const viewportObserver = new IntersectionObserver((entries) => {
+          const visible = entries[0]?.isIntersecting ?? true;
+          if (visible === SM.isInViewport) return;
+          SM.isInViewport = visible;
+
+          SM.setAnimationsPaused(SM.slides[SM.index]?.el, !visible || SM.isIntroBlocking);
+
+          if (!visible) {
+            SM.pause();
+          } else {
+            if (STATE.isTouchDevice || window.innerWidth <= 768 || window.matchMedia?.('(pointer: coarse)').matches) SM.showArrows();
+            SM.resume();
+          }
+        }, { threshold: 0.05 });
+        viewportObserver.observe(SM.container);
+      }
+
+      SM.container.addEventListener('click', (e) => {
+        if (STATE.wasDragged) {
+          e.preventDefault(); e.stopPropagation();
+          STATE.wasDragged = false;
+          clearTimeout(SM.dragFlagTimer);
+          return;
+        }
+
+        if (e.target.closest('.widget-overlay')) {
+          STATE.isPausedByTitle = true;
+          SM.pause();
+          if (!e.target.closest('a, button, input, label, select, textarea, summary, details, audio, video')) {
+            e.preventDefault();
+          }
+          return;
+        }
+
+        const target = e.target.closest('.floating-btn, [data-action="zoom"], .slider-arrow, .snippet-btn');
+
+        if (target) {
+          e.preventDefault(); e.stopPropagation();
+
+          if (target.classList.contains('floating-btn')) {
+            ReactionsManager.handleVote(target);
+          } else if (target.dataset.action === 'zoom') {
+            const slideObj = SM.slides.find(s => s.el === target.closest('.slide'));
+            if (slideObj) {
+              const isPlayBtn = target.innerHTML.includes('▶️');
+              const vIdx = isPlayBtn ? slideObj.imgs.findIndex(src => src.includes('img.youtube.com') || REGEX.FB.test(src)) : 0;
+              LightboxManager.open(slideObj.imgs, Math.max(0, vIdx));
+            }
+          } else if (target.classList.contains('slider-arrow')) {
+            STATE.isPausedByTitle = false;
+            if (navigator.vibrate) navigator.vibrate(10);
+            target.dataset.action === 'prev-slide' ? SM.prev(true) : SM.next(true);
+          } else if (target.classList.contains('snippet-btn') && !target.classList.contains('disabled')) {
+            const slideObj = SM.slides.find(s => s.el === target.closest('.slide'));
+            if (!slideObj) return;
+
+            STATE.isPausedByTitle = true;
+            slideObj.el.classList.add('title-expanded');
+            SM.pause();
+
+            const controls = target.closest('.snippet-pagination');
+            const descEl = target.closest('.slide-desc-container').querySelector('.slide-desc');
+            let curr = parseInt(controls.dataset.current, 10);
+
+            if (target.dataset.action === 'prev-snippet' && curr > 0) curr--;
+            else if (target.dataset.action === 'next-snippet' && curr < slideObj.chunks.length - 1) curr++;
+
+            controls.dataset.current = curr;
+            Utils.buildSafeTextNodes(slideObj.chunks[curr], descEl);
+            controls.querySelector('[data-action="prev-snippet"]').classList.toggle('disabled', curr === 0);
+            controls.querySelector('[data-action="next-snippet"]').classList.toggle('disabled', curr === slideObj.chunks.length - 1);
+          }
+          return;
+        }
+
+        const caption = e.target.closest('.slide-title');
+        if (caption && (STATE.isTouchDevice || window.innerWidth <= 868 || window.matchMedia?.('(pointer: coarse), (hover: none)').matches)) {
+          const slideEl = caption.closest('.slide');
+          if (!STATE.isPausedByTitle || !slideEl?.classList.contains('title-expanded')) {
+            e.preventDefault(); e.stopPropagation();
+            STATE.isPausedByTitle = true;
+            slideEl?.classList.add('title-expanded');
+            SM.pause();
+            return;
+          }
+        }
+
+        const parentSlideLink = e.target.closest('a.slide[href*="#fb-post-"]');
+        if (parentSlideLink && (window.location.pathname === '/' || window.location.pathname === '')) {
+          const hashIdx = parentSlideLink.href.indexOf('#fb-post-');
+          if (hashIdx !== -1) {
+            e.preventDefault();
+            const targetHash = parentSlideLink.href.slice(hashIdx);
+            const postId = targetHash.slice(1);
+            if (window.location.hash !== targetHash) {
+              try { window.history.pushState(null, '', targetHash); } catch (err) {}
+              window.dispatchEvent(new HashChangeEvent('hashchange'));
+            }
+          let tries = 0;
+            const scrollWhenReady = () => {
+              const elPost = document.getElementById(postId);
+              if (elPost) elPost.scrollIntoView({ behavior: 'smooth', block: 'start' });
+              else if (++tries < 35) setTimeout(scrollWhenReady, 100);
+            };
+            scrollWhenReady();
+          }
+        }
+      }, true);
+
+      document.addEventListener('click', (e) => {
+        if (STATE.isPausedByTitle && !e.target.closest('#recent-slider .slide-title') && !e.target.closest('#recent-slider .widget-overlay')) {
+          STATE.isPausedByTitle = false;
+          SM.slides[SM.index]?.el?.classList.remove('title-expanded');
+          SM.resume(true);
+        }
+      });
+
+      const trigArr = Utils.throttle(() => SM.showArrows(), 500);
+      SM.container.addEventListener('mousemove', () => { if (!STATE.isTouchDevice) trigArr(); }, PASSIVE);
+      SM.container.addEventListener('mousedown', (e) => { if (!e.target.closest('.slider-arrow')) trigArr(); }, PASSIVE);
+
+      SM.container.addEventListener('mouseenter', () => {
+        if (STATE.isTouchDevice) return;
+        SM.pause();
+        SM.showArrows();
+      });
+
+      SM.container.addEventListener('mouseleave', () => {
+        if (STATE.isTouchDevice || document.body.classList.contains('lb-active')) return;
+        if (STATE.isDragging) {
+          STATE.isDragging = false;
+          const swiped = SM.handleSwipe();
+          if (!swiped) SM.resume(true);
+        } else {
+          SM.resume(true);
+        }
+      });
+
+      SM.container.addEventListener('touchstart', e => {
+        STATE.isTouchDevice = true;
+        STATE.wasDragged = false;
+        clearTimeout(SM.dragFlagTimer);
+
+        if (e.target.closest('.widget-overlay, .slide-desc-container, .snippet-pagination')) {
+          SM.touch.startX = 0;
+          SM.touch.startY = 0;
+          SM.touch.endX = 0;
+          SM.touch.endY = 0;
+          STATE.isPausedByTitle = true;
+          SM.pause();
+          return;
+        }
+
+        SM.touch.startX = e.touches[0].clientX;
+        SM.touch.startY = e.touches[0].clientY;
+        SM.touch.endX = 0;
+        SM.touch.endY = 0;
+        SM.showArrows();
+        SM.pause();
+      }, PASSIVE);
+
+      SM.container.addEventListener('touchmove', e => {
+        if (SM.touch.startX === 0 && SM.touch.startY === 0) return;
+        SM.touch.endX = e.touches[0].clientX;
+        SM.touch.endY = e.touches[0].clientY;
+      }, PASSIVE);
+
+      SM.container.addEventListener('touchend', () => {
+        if (SM.touch.startX === 0 && SM.touch.startY === 0) return;
+        const swiped = SM.handleSwipe();
+        SM.touch.startX = 0;
+        SM.touch.startY = 0;
+        if (!swiped) SM.resume(true);
+      }, PASSIVE);
+
+      SM.container.addEventListener('touchcancel', () => {
+        STATE.isDragging = false;
+        SM.touch.startX = 0;
+        SM.touch.startY = 0;
+        SM.touch.endX = 0;
+        SM.touch.endY = 0;
+        SM.resume(true);
+      }, PASSIVE);
+
+      SM.container.addEventListener('mousedown', e => {
+        if (e.button !== 0 || STATE.isTouchDevice || e.target.closest('.slide-title, .widget-overlay, .slider-arrow, [data-action="zoom"], .floating-btn')) return;
+        STATE.isPausedByTitle = false;
+        SM.slides[SM.index]?.el?.classList.remove('title-expanded');
+        STATE.wasDragged = false;
+        clearTimeout(SM.dragFlagTimer);
+        STATE.isDragging = true;
+        SM.touch.startX = e.clientX;
+        SM.touch.startY = e.clientY;
+        SM.touch.endX = 0;
+        SM.touch.endY = 0;
+        SM.pause();
+      });
+
+      SM.container.addEventListener('mousemove', e => {
+        if (STATE.isDragging) { SM.touch.endX = e.clientX; SM.touch.endY = e.clientY; }
+      });
+
+      SM.container.addEventListener('mouseup', () => {
+        if (!STATE.isDragging) return;
+        STATE.isDragging = false;
+        const swiped = SM.handleSwipe();
+        if (!swiped) SM.resume();
+      });
+
+      document.addEventListener('keydown', e => {
+        if (document.body.classList.contains('lb-active') || e.repeat) return;
+        if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName) || document.activeElement?.isContentEditable) return;
+
+        if (SM.container.matches(':hover') || SM.container.contains(document.activeElement)) {
+          if (e.key === 'ArrowLeft') { e.preventDefault(); SM.prev(true); }
+          else if (e.key === 'ArrowRight') { e.preventDefault(); SM.next(true); }
+        }
+      });
+
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) {
+          SM.pause();
+          SM.setAnimationsPaused(SM.slides[SM.index]?.el, true);
+        } else {
+          SM.setAnimationsPaused(SM.slides[SM.index]?.el, !SM.isInViewport || SM.isIntroBlocking);
+          SM.resume();
+        }
+      });
+
+      window.addEventListener('blur', () => {
+        setTimeout(() => {
+          const activeEl = document.activeElement;
+          if (activeEl && activeEl.tagName === 'IFRAME' && SM.container.contains(activeEl)) {
+            STATE.isPausedByTitle = true;
+            SM.pause();
+          }
+        }, 50);
+      });
+
+  // --- ΕΔΩ ΤΟΠΟΘΕΤΕΙΣ ΤΟΝ ΑΚΡΟΑΤΗ ---
+      window.addEventListener('reactionSync', (e) => {
+          const { safePostId, type, newCount } = e.detail;
+          // Ψάχνουμε όλα τα reactions στο slider
+          document.querySelectorAll('.floating-reactions').forEach(rDiv => {
+             const currentPostId = rDiv.dataset.postid;
+              
+              // ΠΡΟΣΘΗΚΗ: Αν λείπει το data-postid, προχωράμε στο επόμενο χωρίς να βγάλει σφάλμα
+              if (!currentPostId) return; 
+              
+              // Το κάνουμε και αυτό "safe" για να τα συγκρίνουμε σωστά!
+              const currentSafePostId = currentPostId.replace(/[\.\#\$\[\]\/]/g, '_');
+              
+              if (currentSafePostId === safePostId) {
+                  rDiv.classList.add('voted');
+                  const countSpan = rDiv.querySelector(`.count-${type}`);
+                  if (countSpan) countSpan.textContent = newCount;
+              }
+          });
+      });
+
+    } // <--- ΕΔΩ ΚΛΕΙΝΕΙ Η ΣΥΝΑΡΤΗΣΗ setupEvents
+  }; // <--- ΕΔΩ ΚΛΕΙΝΕΙ ΟΛΟ ΤΟ window.SliderManager
+
+const bootCoreModules = () => {
+    NavManager.init();
+    LightboxManager.init();
+    runAfterLibCss(() => window.SliderManager?.init());
+  };
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', bootCoreModules);
+  } else {
+    bootCoreModules();
+  }
+
+})();
+
+
+;(() => {
+  "use strict";
+// eidisispernane1
+const startTicker = () => runAfterLibCss(() => {
+  (async function initNewsTicker() {
+    const config = {
+      blogUrl: "https://dimperist.blogspot.com",
+      maxPosts: 6,
+      containerId: "unique-top-ticker-scroll", 
+      fallbackLink: "#"
+    };
+
+  const tickerContainer = document.getElementById(config.containerId);
+    const tickerOuter = document.getElementById("unique-top-ticker-outer"); 
+    if (!tickerContainer || !tickerOuter) return;
+
+    if (document.getElementById("premium-lib-container") && tickerOuter.offsetParent === null) {
+      if ("ResizeObserver" in window) {
+        const ro = new ResizeObserver(() => {
+          if (tickerOuter.offsetParent !== null) {
+            ro.disconnect();
+            initNewsTicker();
+          }
+        });
+        ro.observe(tickerOuter);
+      }
+      return;
+    }
+
+  try {
+      const TICKER_CACHE_KEY = 'dimper_ticker_v1';
+      let entries = null;
+      try {
+        const rawTicker = sessionStorage.getItem(TICKER_CACHE_KEY);
+        if (rawTicker) {
+          const parsedTicker = JSON.parse(rawTicker);
+          if (parsedTicker && (Date.now() - parsedTicker.ts < 300000) && Array.isArray(parsedTicker.entries) && parsedTicker.entries.length) {
+            entries = parsedTicker.entries;
+          }
+        }
+      } catch (e) {}
+
+    if (!entries && window._dimperFastFeedPromise) {
+        try {
+          const fastData = await window._dimperFastFeedPromise;
+          if (fastData?.feed?.entry?.length) {
+            entries = fastData.feed.entry.slice(0, config.maxPosts).map(ent => ({
+              title: { $t: ent.title?.$t || "Χωρίς τίτλο" },
+              link: ent.link?.filter(l => l.rel === "alternate") || []
+            }));
+            if (entries.length) {
+              try { sessionStorage.setItem(TICKER_CACHE_KEY, JSON.stringify({ ts: Date.now(), entries })); } catch (e) {}
+            }
+          }
+        } catch (e) {}
+      }
+
+      if (!entries) {
+        const timestamp = Math.floor(Date.now() / 300000);
+        const base = window.location.hostname.includes('blogspot.') ? '' : config.blogUrl;
+        const feedUrl = `${base}/feeds/posts/summary?alt=json&max-results=${config.maxPosts}&_cb=${timestamp}`;
+        const response = await fetch(feedUrl);
+        if (!response.ok) throw new Error(`HTTP Error: ${response.status}`);
+        const data = await response.json();
+        entries = (data?.feed?.entry || []).map(ent => ({
+          title: { $t: ent.title?.$t || "Χωρίς τίτλο" },
+          link: ent.link?.filter(l => l.rel === "alternate") || []
+        }));
+        if (entries.length) {
+          try { sessionStorage.setItem(TICKER_CACHE_KEY, JSON.stringify({ ts: Date.now(), entries })); } catch (e) {}
+        }
+      }
+
+    if (!entries || !entries.length) {
+        tickerContainer.textContent = "Δεν βρέθηκαν αναρτήσεις.";
+        if (tickerOuter) tickerOuter.classList.add("ticker-loaded"); 
+        return;
+      }
+
+     const txtDecoder = document.createElement("textarea");
+      const baseNodes = entries.map((entry, idx) => {
+        const rawTitle = entry.title?.$t || "Χωρίς τίτλο";
+        let title = rawTitle;
+        if (rawTitle.includes("&")) {
+          txtDecoder.innerHTML = rawTitle;
+          title = txtDecoder.value;
+        }
+        const altLink = entry.link?.find(l => l.rel === "alternate");
+        const anchor = document.createElement("a");
+        anchor.href = altLink?.href || config.fallbackLink;
+        anchor.className = "unique-top-ticker-link";
+
+        if (idx === 0) {
+          anchor.innerHTML = `<span style="color: #ff0000; margin-right: 8px;">⭐</span> `;
+          anchor.appendChild(document.createTextNode(title));
+        } else {
+          anchor.textContent = title;
+        }
+        return anchor;
+      });
+
+      let currentRepeats = 1;
+      const mountTickerSets = (repeats) => {
+        const halfA = document.createDocumentFragment();
+        const halfB = document.createDocumentFragment();
+        for (let r = 0; r < repeats; r++) {
+          baseNodes.forEach(node => {
+            const c1 = node.cloneNode(true);
+            if (r > 0) {
+              c1.setAttribute("aria-hidden", "true");
+              c1.setAttribute("tabindex", "-1");
+            }
+            halfA.appendChild(c1);
+
+            const c2 = node.cloneNode(true);
+            c2.setAttribute("aria-hidden", "true");
+            c2.setAttribute("tabindex", "-1");
+            halfB.appendChild(c2);
+          });
+        }
+        tickerContainer.replaceChildren(halfA, halfB);
+      };
+      mountTickerSets(1);
+
+      await Promise.race([
+        document.fonts.ready,
+        new Promise(resolve => setTimeout(resolve, 600))
+      ]);
+
+      let lastWidth = -1;
+      let hasStarted = false;
+
+      const measureSingleSetWidth = () => {
+        const firstCloneIndex = tickerContainer.children.length / 2;
+        const originalFirst = tickerContainer.children[0];
+        const cloneFirst = tickerContainer.children[firstCloneIndex];
+        return (originalFirst && cloneFirst)
+          ? (cloneFirst.getBoundingClientRect().left - originalFirst.getBoundingClientRect().left)
+          : (tickerContainer.scrollWidth / 2);
+      };
+
+      const applyTickerMath = () => {
+        const outerWidth = tickerOuter.clientWidth;
+        if (!outerWidth || outerWidth === lastWidth) return;
+        lastWidth = outerWidth;
+
+        if (hasStarted) {
+          tickerContainer.style.animation = 'none';
+          void tickerOuter.offsetWidth;
+        }
+
+        let singleSetWidth = measureSingleSetWidth();
+        if (singleSetWidth > 0 && singleSetWidth < outerWidth + 80 && currentRepeats < 6) {
+          const singleUnitW = singleSetWidth / currentRepeats;
+          currentRepeats = Math.min(6, Math.ceil((outerWidth + 80) / singleUnitW));
+          mountTickerSets(currentRepeats);
+          singleSetWidth = measureSingleSetWidth();
+        }
+
+        const speed = 60;
+        const loopDuration = singleSetWidth / speed;
+        const entranceDuration = outerWidth / speed;
+
+        tickerOuter.style.setProperty('--start-pos', `${outerWidth}px`);
+
+        if (!hasStarted) {
+          tickerContainer.style.animation = `
+            ticker-entrance ${entranceDuration}s linear forwards, 
+            ticker-loop ${loopDuration}s linear ${entranceDuration}s infinite
+          `;
+          hasStarted = true;
+        } else {
+          tickerContainer.style.animation = `ticker-loop ${loopDuration}s linear infinite`;
+        }
+
+        if (!isTickerVisible) {
+          tickerContainer.style.animationPlayState = "paused";
+        }
+
+        if (!tickerOuter.classList.contains("ticker-loaded")) {
+          tickerOuter.classList.add("ticker-loaded");
+        }
+      };
+
+      let isTickerVisible = true;
+      if ("IntersectionObserver" in window) {
+        new IntersectionObserver((obsEntries) => {
+          isTickerVisible = Boolean(obsEntries[0]?.isIntersecting);
+          tickerContainer.style.animationPlayState = isTickerVisible ? "" : "paused";
+        }, { threshold: 0 }).observe(tickerOuter);
+      }
+
+      tickerContainer.addEventListener("scroll", () => {
+        if (tickerContainer.scrollLeft > 0) {
+          tickerContainer.scrollLeft = 0;
+        }
+      });
+
+      let resizeTimer;
+      const resizeObserver = new ResizeObserver(() => {
+        if (!hasStarted) return;
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(() => {
+          requestAnimationFrame(applyTickerMath);
+        }, 150);
+      });
+      resizeObserver.observe(tickerOuter);
+
+      runAfterIntro(() => {
+        requestAnimationFrame(applyTickerMath);
+      });
+
+   } catch (error) {
+     console.error("News Ticker Error:", error);
+      tickerContainer.textContent = "Προσωρινή αδυναμία φόρτωσης ειδήσεων.";
+      if (tickerOuter) tickerOuter.classList.add("ticker-loaded"); 
+    }
+  })();
+});
+
+// Αν η σελίδα έχει ήδη φορτώσει, τρέξε το αμέσως! Αλλιώς περίμενε το κλασικό σήμα (DOMContentLoaded).
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", startTicker);
+} else {
+  startTicker();
+}
+})();
+
+// 6megalaeikonidi
+;(() => {
+  'use strict';
+  const initWidget = () => {
+
+  // ==========================================
+  // 1. Ρυθμίσεις & Σταθερές
+  // ==========================================
+  const CONFIG = {
+    BP_MOBILE_LARGE: 9999,
+    FAB_HIDE_DELAY: 5000,
+    TTS_LANG: 'el-GR'
+  };
+
+  // ==========================================
+  // 2. DOM Caching
+  // ==========================================
+  const el = id => document.getElementById(id);
+  
+  const DOM = {
+    html: document.documentElement,
+    body: document.body,
+    sPop: el('search-pop'),
+    aMenu: el('a11y-menu'),
+    libMenu: el('lib-options'),
+    contactMenu: el('contact-options'),
+shareMenu: el('share-options'),
+    gtContainer: el('google_translate_element'),
+    aTts: el('a11y-btn-tts'),
+    aTranslate: el('a11y-btn-translate'),
+    aReset: el('a11y-btn-reset'),
+    aPrint: el('a11y-btn-print'),
+    aClose: el('a11y-close-btn'),
+    aBtns: document.querySelectorAll('.a11y-grid button[data-class]'),
+    speedDialBtn: el('main-master-fab'),
+    speedDialMenu: el('sub-fabs-menu'),
+    overlay: el('fab-overlay')
+  };
+
+  // ==========================================
+  // 3. Βοηθητικές Συναρτήσεις
+  // ==========================================
+  const safeBind = (id, event, cb, opts = false) => {
+    const node = typeof id === 'string' ? el(id) : id;
+    node?.addEventListener(event, cb, opts);
+  };
+
+const closeAllMenus = (exceptNode = null) => {
+    const menus = [
+      { node: DOM.sPop, cls: 'is-open' },
+      { node: DOM.aMenu, cls: 'is-open' },
+      { node: DOM.libMenu, cls: 'show' },
+      { node: DOM.contactMenu, cls: 'show' },
+      { node: DOM.shareMenu, cls: 'show' }
+    ];
+   menus.forEach(({ node, cls }) => {
+      if (node && node !== exceptNode && node.classList.contains(cls)) {
+        node.classList.remove(cls);
+        // ΝΕΟ: Απεγκλωβισμός εικονικού πληκτρολογίου όταν κλείνει η αναζήτηση από εξωτερική εντολή
+        const inputField = node.querySelector('input');
+        if (inputField) inputField.blur();
+      }
+    });
+    
+    // ΠΡΟΣΘΗΚΗ: Κλείσιμο του Χάρτη Άρθρου για αποφυγή Overlap στα κινητά!
+    const tocPanel = document.getElementById('smart-toc-panel');
+    if (tocPanel && tocPanel !== exceptNode) {
+      tocPanel.classList.remove('is-open');
+      document.getElementById('smart-toc-wrapper')?.classList.remove('is-open');
+    }
+  };
+
+  window.toggleSpeedDial = (forceClose = false) => {
+    if(!DOM.speedDialMenu || !DOM.speedDialBtn || !DOM.overlay) return;
+    const isOpening = !DOM.speedDialMenu.classList.contains('is-open') && !forceClose;
+    
+    DOM.speedDialMenu.classList.toggle('is-open', isOpening);
+    DOM.speedDialBtn.classList.toggle('is-open', isOpening);
+    DOM.overlay.classList.toggle('is-active', isOpening);
+  };
+
+ const toggleMenu = (e, menuNode, isMobile, activeCls = 'is-open') => {
+    e?.preventDefault();
+    e?.stopPropagation();
+    if (menuNode === DOM.sPop) window._ensureInstantSearch?.();
+    
+    closeAllMenus(menuNode);
+    if (isMobile) window.toggleSpeedDial(true); // Κλείνει το speed dial αν ανοίξει υπο-μενού
+    
+  if (menuNode) {
+      menuNode.classList.toggle('mobile-pos', isMobile);
+      const isOpening = menuNode.classList.toggle(activeCls);
+      
+ // ΠΡΟΣΘΗΚΗ: Έξυπνο Auto-Focus στο πεδίο κειμένου
+      const inputField = menuNode.querySelector('input[type="text"], input[type="search"]');
+      if (isOpening) {
+        if (inputField) {
+            // ΔΙΟΡΘΩΣΗ: Ακύρωση Auto-Focus σε συσκευές αφής (Tablet/Κινητά) για αποφυγή βίαιου Zoom και ανοίγματος πληκτρολογίου
+            if (!window.matchMedia('(pointer: coarse)').matches) {
+                inputField.focus({ preventScroll: true }); 
+                setTimeout(() => inputField.focus({ preventScroll: true }), 100); 
+            }
+        }
+      } else if (inputField) {
+        inputField.blur(); // ΔΙΟΡΘΩΣΗ: Απεγκλωβισμός πληκτρολογίου αν πατήσει το κουμπί για κλείσιμο
+      }
+    }
+  };
+
+  // ==========================================
+  // 4. Events & Listeners
+  // ==========================================
+
+ safeBind('search-fab', 'click', (e) => toggleMenu(e, DOM.sPop, true));
+  safeBind('search-fab-mob', 'click', (e) => toggleMenu(e, DOM.sPop, true)); // ΠΡΟΣΘΗΚΗ: Ενεργοποιεί την αναζήτηση στα κινητά!
+  
+  safeBind('a11y-fab', 'click', (e) => toggleMenu(e, DOM.aMenu, false));
+  safeBind('a11y-fab-mob', 'click', (e) => toggleMenu(e, DOM.aMenu, true));
+  safeBind(DOM.aClose, 'click', () => DOM.aMenu?.classList.remove('is-open'));
+
+  safeBind('lib-fab', 'click', (e) => toggleMenu(e, DOM.libMenu, false, 'show'));
+  safeBind('lib-fab-mob', 'click', (e) => toggleMenu(e, DOM.libMenu, true, 'show'));
+
+// Speed Dial Events
+  safeBind('main-master-fab', 'click', () => {
+    // --- ΠΡΟΣΘΗΚΗ ΔΟΝΗΣΗΣ (Haptic Feedback) ---
+    if (navigator.vibrate) navigator.vibrate(10); // Ελαφρύ "τακ" 10ms
+    
+    closeAllMenus(); // ΠΡΟΣΘΗΚΗ: Κλείνει οποιοδήποτε άλλο μενού ήδη εμφανίζεται στην οθόνη
+    window.toggleSpeedDial();
+    
+    // ΠΡΟΣΘΗΚΗ: Αν ο χρήστης πατήσει το κουμπί, κρύβουμε το tooltip αμέσως
+    // και το καταγράφουμε για να μην ξαναβγεί ποτέ.
+    const t = el('fab-welcome-tooltip');
+    if (t) {
+      t.classList.remove('show-tooltip');
+      localStorage.setItem('has_seen_school_menu_tooltip', 'true');
+    }
+  });
+
+  safeBind('fab-overlay', 'click', () => {
+    window.toggleSpeedDial(true);
+    closeAllMenus();
+  });
+
+// Share Event
+  const handleShare = async (e) => {
+    e?.preventDefault();
+    e?.stopPropagation();
+    
+    // ΠΡΟΣΘΗΚΗ: Καθαρισμός του Blogger mobile tracker (?m=1) από το URL πριν κοινοποιηθεί
+    const cleanUrl = new URL(window.location.href);
+    cleanUrl.searchParams.delete('m');
+    const shareData = { title: document.title, url: cleanUrl.toString() };
+
+    // Σύγχρονη εκτέλεση του fallback (ΠΡΙΝ τα await) αλλιώς το iOS Safari μπλοκάρει
+    // την αντιγραφή θεωρώντας ότι χάθηκε το "User Gesture Context"!
+  if (!navigator.share && (!navigator.clipboard || !window.isSecureContext)) {
+      const textarea = document.createElement('textarea');
+      textarea.value = shareData.url;
+      textarea.readOnly = true; // Αποτρέπει το άνοιγμα του πληκτρολογίου στα iPhone/iPad
+      Object.assign(textarea.style, { position: 'fixed', top: '-9999px', left: '-9999px', opacity: '0' });
+      DOM.body.appendChild(textarea);
+      textarea.select();
+      textarea.setSelectionRange(0, 99999);
+      try {
+        document.execCommand('copy');
+        alert('Ο σύνδεσμος αντιγράφηκε στο πρόχειρο!');
+      } catch (copyErr) {
+        console.error('Αποτυχία αντιγραφής:', copyErr);
+      } finally {
+        textarea.remove();
+      }
+      return;
+    }
+
+  try {
+      if (navigator.share) {
+        await navigator.share(shareData);
+      } else if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(shareData.url);
+        alert('Ο σύνδεσμος αντιγράφηκε στο πρόχειρο!');
+      }
+    } catch (err) {
+      if (err.name !== 'AbortError') {
+        console.error('Share Error:', err);
+        // ΠΡΟΣΘΗΚΗ: Δίχτυ ασφαλείας. Αν το Web Share API καταρρεύσει στο Desktop, κάνουμε Fallback σε αντιγραφή!
+        if (navigator.clipboard && window.isSecureContext) {
+            try {
+                await navigator.clipboard.writeText(shareData.url);
+                alert('Ο σύνδεσμος αντιγράφηκε στο πρόχειρο (εναλλακτική μέθοδος)!');
+            } catch (copyErr) { console.error('Clipboard Fallback Error:', copyErr); }
+        }
+      }
+    }
+  };
+    
+  // 1. Το κουμπί (Speed Dial) πλέον ανοίγει το Νέο Μενού:
+  safeBind('share-master-fab', 'click', (e) => toggleMenu(e, DOM.shareMenu, false, 'show'));
+  safeBind('share-master-fab-mob', 'click', (e) => toggleMenu(e, DOM.shareMenu, true, 'show'));
+
+  // 2. Το κουμπί "Κοινοποίηση" ΜΕΣΑ στο μενού εκτελεί το Share:
+  safeBind('btn-do-share', 'click', (e) => {
+    DOM.shareMenu?.classList.remove('show');
+    handleShare(e);
+  });
+// Τα στυλ εκτύπωσης βρίσκονται πλέον μόνιμα στο ola214.min.css (0 style recalculation στην εκκίνηση)
+  safeBind('btn-do-print', 'click', (e) => {
+    e?.preventDefault(); 
+    DOM.shareMenu?.classList.remove('show'); // Απλό κλείσιμο του UI
+    window.print(); 
+  });
+
+  safeBind(DOM.aPrint, 'click', (e) => {
+    e?.preventDefault();
+    DOM.aMenu?.classList.remove('is-open'); // Απλό κλείσιμο του UI
+    window.print(); 
+  });
+
+let syncRulerListeners = null;
+  const applySetting = (btn, cls, key, active) => {
+    DOM.html.classList.toggle(cls, active);
+    btn.classList.toggle('is-active', active);
+    active ? localStorage.setItem(key, 'true') : localStorage.removeItem(key);
+    if (cls === 'a11y-ruler' && syncRulerListeners) syncRulerListeners();
+  };
+
+DOM.aBtns?.forEach(btn => {
+    const { class: cls, key } = btn.dataset;
+    if (!cls || !key) return;
+    if (localStorage.getItem(key) === 'true') applySetting(btn, cls, key, true);
+    // ΔΙΟΡΘΩΣΗ: Αποτροπή βίαιης ανανέωσης της σελίδας (refresh) αν το widget έχει μπει μέσα σε φόρμα
+    safeBind(btn, 'click', (e) => {
+        e?.preventDefault();
+        applySetting(btn, cls, key, !DOM.html.classList.contains(cls));
+    });
+  });
+
+safeBind(DOM.aReset, 'click', (e) => {
+    e?.preventDefault();
+    DOM.aBtns?.forEach(btn => applySetting(btn, btn.dataset.class, btn.dataset.key, false));
+    
+   // ΠΡΟΣΘΗΚΗ: Επανεκκίνηση των JavaScript Animations που είχαν παγώσει
+    if (window.SliderManager) window.SliderManager.resume(true);
+    ['custom-post-slider-mobile', 'custom-post-slider-desktop'].forEach(id => {
+      document.getElementById(id)?.dispatchEvent(new Event('a11y-anim-sync'));
+    });
+    document.querySelectorAll('marquee').forEach(m => m.start());
+
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+      if (window.ttsKeepAlive) clearInterval(window.ttsKeepAlive); // <-- ΠΡΟΣΘΗΚΗ ΕΔΩ
+    }
+    if (DOM.aTts) {
+      DOM.aTts.classList.remove('is-active');
+      const ttsIcon = DOM.aTts.querySelector('.icon');
+      if (ttsIcon) ttsIcon.innerHTML = '🔊';
+    }
+    
+  // Επαναφορά της μετάφρασης
+    const langListReset = document.getElementById('a11y-lang-list');
+    if (langListReset) {
+      langListReset.style.display = 'none';
+      DOM.aTranslate?.classList.remove('is-active');
+     const realCombo = document.querySelector('select.goog-te-combo');
+      if (realCombo && realCombo.value) {
+        // ΠΡΟΣΘΗΚΗ: Καθαρίζει ριζικά τα cookies και κάνει ασφαλές reload 
+        applyLang('el');
+      } else if (realCombo) {
+        realCombo.value = '';
+        realCombo.dispatchEvent(new Event('change', { bubbles: true, cancelable: true }));
+      }
+    }
+  });
+
+
+const isTtsSupported = 'SpeechSynthesisUtterance' in window;
+
+ // Προστασία: Ακύρωση της φωνής αν ο χρήστης αλλάξει σελίδα, για αποφυγή ανάγνωσης στο παρασκήνιο
+  if (isTtsSupported) {
+    window.addEventListener('pagehide', () => window.speechSynthesis.cancel());
+    
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) {
+          window.speechSynthesis.cancel();
+          // ΠΡΟΣΘΗΚΗ: Χειροκίνητη επαναφορά του εικονιδίου σε 🔊, καθώς το onend αγνοείται στο background
+          if (window.ttsKeepAlive) clearInterval(window.ttsKeepAlive);
+          if (DOM.aTts) {
+              DOM.aTts.classList.remove('is-active');
+              const btnIcon = DOM.aTts.querySelector('.icon');
+              if (btnIcon) btnIcon.innerHTML = '🔊';
+          }
+      }
+    });
+  }
+
+safeBind(DOM.aTts, 'click', (e) => {
+    e?.preventDefault(); // Προστασία από ακούσιο refresh σελίδας
+    if (!isTtsSupported) { alert('Η λειτουργία δεν υποστηρίζεται σε αυτή την εφαρμογή/περιηγητή.'); return; }
+    const btnIcon = DOM.aTts.querySelector('.icon');
+    
+    // Ελέγχουμε ΚΑΙ αν βρίσκεται σε αναμονή (pending), αλλιώς ένα διπλό κλικ σε αργό 
+    // κινητό θα προσθέσει πολλαπλές φωνές στην ουρά που θα παίξουν όλες μαζί!
+    if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
+      window.speechSynthesis.cancel();
+      if (window.ttsKeepAlive) clearInterval(window.ttsKeepAlive); 
+      DOM.aTts.classList.remove('is-active');
+      if (btnIcon) btnIcon.innerHTML = '🔊';
+      return;
+    }
+const speech = new SpeechSynthesisUtterance();
+    // ΠΡΟΣΘΗΚΗ: Αποθήκευση στο window για την αποτροπή της βίαιης διαγραφής (Garbage Collection)
+    window.currentSpeechUtterance = speech; 
+    
+const activeLang = document.querySelector('select.goog-te-combo')?.value;
+    speech.lang = activeLang ? activeLang : CONFIG.TTS_LANG;
+    
+ // ΔΙΟΡΘΩΣΗ: Ιεραρχικός έλεγχος. Δίνουμε προτεραιότητα στο κυρίως κείμενο (.post-body) 
+  // ώστε η ύπαρξη του tag <article> (ως wrapper ή σχόλια) να μην προκαλεί διπλή καταμέτρηση και false positive.
+  const postBodies = document.querySelectorAll('.post-body, .entry-content');
+  const fallbackArticles = document.querySelectorAll('article');
+  
+  const articles = postBodies.length > 0 ? postBodies : fallbackArticles;
+
+  if (articles.length > 1) {
+      alert('Για την ανάγνωση κειμένου, παρακαλώ ανοίξτε ένα συγκεκριμένο άρθρο (πατώντας στον τίτλο του).');
+      if (window.speechSynthesis) window.speechSynthesis.cancel();
+      if (window.ttsKeepAlive) clearInterval(window.ttsKeepAlive);
+      DOM.aTts.classList.remove('is-active');
+      const btnIcon = DOM.aTts.querySelector('.icon');
+      if (btnIcon) btnIcon.innerHTML = '🔊';
+      return;
+  }
+  
+  const article = articles[0]; // Εφόσον είναι ένα, το επιλέγουμε με ασφάλεια
+  
+  // ΔΙΟΡΘΩΣΗ: Αφαίρεση του επικίνδυνου fallback (.main-wrapper). Αν δεν βρεθεί άρθρο, σταματάει ασφαλώς στο υπάρχον alert.
+  const textToRead = article ? article.innerText : '';
+
+    if (!textToRead || !textToRead.trim()) {
+        alert('Δεν βρέθηκε κείμενο άρθρου για ανάγνωση σε αυτή τη σελίδα.');
+        return;
+    }
+
+    speech.text = textToRead;
+    
+  // Όταν τελειώσει Ή διακοπεί βίαια η ανάγνωση, το κουμπί επανέρχεται στην αρχική του μορφή
+    const resetTtsUI = () => {
+      if (window.ttsKeepAlive) clearInterval(window.ttsKeepAlive);
+      DOM.aTts.classList.remove('is-active');
+      if (btnIcon) btnIcon.innerHTML = '🔊';
+    };
+    speech.onend = resetTtsUI;
+    speech.onerror = resetTtsUI; // ΠΡΟΣΘΗΚΗ: Αποτροπή μόνιμου μπλοκαρίσματος αν αποτύχει η φωνή
+
+    // Ξεκινάμε την ανάγνωση και αλλάζουμε το εικονίδιο σε Stop
+    window.speechSynthesis.speak(speech);
+    DOM.aTts.classList.add('is-active');
+   if (btnIcon) btnIcon.innerHTML = '⏹️';
+   
+// ΔΙΟΡΘΩΣΗ: Bypass στο Chrome 15s Timeout Bug (Ενεργοποίηση ΜΟΝΟ σε Chromium browsers για αποφυγή βλάβης στο iOS Safari)
+   if (window.ttsKeepAlive) clearInterval(window.ttsKeepAlive);
+   
+   const isChromium = /Chrome/.test(navigator.userAgent) && /Google Inc/.test(navigator.vendor);
+   if (isChromium) {
+     window.ttsKeepAlive = setInterval(() => {
+       if (window.speechSynthesis.speaking) {
+        // Προστασία: Αν ο χρήστης έκανε χειροκίνητα παύση, ΜΗΝ το ξεπαγώνεις με το ζόρι!
+         if (!window.speechSynthesis.paused) {
+           window.speechSynthesis.pause();
+           window.speechSynthesis.resume();
+         }
+       } else {
+         clearInterval(window.ttsKeepAlive);
+         // ΠΡΟΣΘΗΚΗ: Επαναφορά της εμφάνισης του κουμπιού αν η φωνή διακόπηκε απροσδόκητα
+         if (DOM.aTts) {
+           DOM.aTts.classList.remove('is-active');
+           const btnIcon = DOM.aTts.querySelector('.icon');
+           if (btnIcon) btnIcon.innerHTML = '🔊';
+         }
+       }
+     }, 14000);
+   }
+  });
+  
+// --- ΝΕΟΣ ΜΗΧΑΝΙΣΜΟΣ GOOGLE TRANSLATE (Φόρτωση On-Demand) ---
+  window.googleTranslateElementInit_custom = () => {
+    new window.google.translate.TranslateElement({
+      pageLanguage: 'el',
+      autoDisplay: false
+    }, 'google_translate_element_custom');
+  };
+
+  const loadGoogleTranslateOnce = () => {
+    if (window._gtScriptLoaded) return;
+    window._gtScriptLoaded = true;
+
+    if (!document.getElementById('google_translate_element_custom')) {
+      const gtCustomDiv = document.createElement('div');
+      gtCustomDiv.id = 'google_translate_element_custom';
+      gtCustomDiv.style.display = 'none';
+      document.body.appendChild(gtCustomDiv);
+    }
+
+    const gtScript = document.createElement('script');
+    gtScript.src = "https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit_custom";
+    gtScript.async = true;
+    document.body.appendChild(gtScript);
+  };
+
+  // Φορτώνει αυτόματα στην εκκίνηση ΜΟΝΟ αν υπάρχει ήδη ενεργή μετάφραση σε ξένη γλώσσα
+  if ((/(?:^|;\s*)googtrans=\/[^;]+/.test(document.cookie) && !/(?:^|;\s*)googtrans=\/el\/el(?:;|$)/.test(document.cookie)) || window.location.hash.includes('googtrans')) {
+    loadGoogleTranslateOnce();
+  }
+
+ // 2. Συνάρτηση που εφαρμόζει τη γλώσσα (με έξυπνη αναμονή και σωστή επαναφορά)
+const applyLang = (lang, retryCount = 0) => {
+  if (!lang) return;
+
+if (lang === 'el') {
+    // 1. Καθαρίζουμε το cookie του Google Translate
+    document.cookie = "googtrans=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;";
+    document.cookie = "googtrans=; expires=Thu, 01 Jan 1970 00:00:00 UTC; domain=" + location.hostname + "; path=/;";
+    document.cookie = "googtrans=; expires=Thu, 01 Jan 1970 00:00:00 UTC; domain=." + location.hostname + "; path=/;"; 
+    
+    // ΠΡΟΣΘΗΚΗ: Καθαρισμός του cookie και από το Root Domain αν η διεύθυνση ξεκινά με "www."
+    if (location.hostname.startsWith('www.')) {
+        document.cookie = "googtrans=; expires=Thu, 01 Jan 1970 00:00:00 UTC; domain=" + location.hostname.substring(3) + "; path=/;";
+    }
+    
+const cleanUrl = new URL(window.location.href);
+    cleanUrl.searchParams.delete('googtrans'); 
+    
+    let safeHash = cleanUrl.hash;
+    if (safeHash.includes('googtrans')) safeHash = '';
+    
+    // 3. Επαναφόρτωση με το καθαρό πλέον url
+    window.location.assign(cleanUrl.pathname + cleanUrl.search + safeHash);
+    return;
+  }
+
+// --- ΔΙΑΧΕΙΡΙΣΗ ΓΙΑ ΤΙΣ ΥΠΟΛΟΙΠΕΣ ΓΛΩΣΣΕΣ ---
+  loadGoogleTranslateOnce();
+  const combo = document.querySelector("select.goog-te-combo");
+  if (combo) {
+    combo.value = lang;
+    combo.dispatchEvent(new Event('change', { bubbles: true, cancelable: true }));
+    
+    const langList = document.getElementById('a11y-lang-list');
+    if (langList) langList.style.display = 'none';
+    if (typeof DOM !== 'undefined' && DOM.aTranslate) {
+      DOM.aTranslate.classList.remove('is-active');
+    }
+  } else {
+    if (retryCount < 15) setTimeout(() => applyLang(lang, retryCount + 1), 400);
+  }
+};
+
+  // 3. Εμφάνιση / Απόκρυψη του custom μενού
+  const handleTranslate = (e) => {
+    e?.preventDefault();
+    e?.stopPropagation();
+    
+    const langList = document.getElementById('a11y-lang-list');
+    if (!langList) return;
+    
+    const isHidden = langList.style.display !== 'block';
+    if (isHidden) loadGoogleTranslateOnce();
+    langList.style.display = isHidden ? 'block' : 'none';
+    DOM.aTranslate?.classList.toggle('is-active', isHidden);
+  };
+  safeBind(DOM.aTranslate, 'click', handleTranslate);
+
+  // 4. Διαχείριση κλικ στις σημαίες
+  const langListMenu = document.getElementById('a11y-lang-list');
+  if (langListMenu) {
+    langListMenu.addEventListener('click', (e) => {
+      const btn = e.target.closest('button.a11y-lang-btn');
+      if (btn) {
+        e.preventDefault();
+        applyLang(btn.dataset.lang);
+      }
+    });
+  }
+
+ const handleGlobalOutsideClick = (e) => {
+    if (!DOM.aMenu?.classList.contains('is-open') &&
+        !DOM.sPop?.classList.contains('is-open') &&
+        !DOM.contactMenu?.classList.contains('show') &&
+        !DOM.libMenu?.classList.contains('show') &&
+        !DOM.shareMenu?.classList.contains('show')) return;
+
+    const t = e.target;
+    if (DOM.aMenu?.classList.contains('is-open') && !DOM.aMenu.contains(t) && !t.closest('#a11y-fab, #a11y-fab-mob')) {
+      DOM.aMenu.classList.remove('is-open');
+      const langList = document.getElementById('a11y-lang-list');
+      if (langList) langList.style.display = 'none';
+      if (DOM.aTranslate) DOM.aTranslate.classList.remove('is-active');
+    }
+    if (DOM.sPop?.classList.contains('is-open') && !DOM.sPop.contains(t) && !t.closest('#search-fab, #search-fab-mob')) {
+      DOM.sPop.classList.remove('is-open');
+      const inputField = DOM.sPop.querySelector('input');
+      if (inputField) inputField.blur();
+    }
+    if (DOM.contactMenu?.classList.contains('show') && !DOM.contactMenu.contains(t) && !t.closest('#contact-master-fab, #contact-master-fab-mob')) DOM.contactMenu.classList.remove('show');
+    if (DOM.libMenu?.classList.contains('show') && !DOM.libMenu.contains(t) && !t.closest('#lib-fab, #lib-fab-mob')) DOM.libMenu.classList.remove('show');
+    if (DOM.shareMenu?.classList.contains('show') && !DOM.shareMenu.contains(t) && !t.closest('#share-master-fab, #share-master-fab-mob')) DOM.shareMenu.classList.remove('show');
+  };
+
+  document.addEventListener('pointerdown', handleGlobalOutsideClick, { passive: true });
+  let wakeMobileFab = null;
+
+ // ==========================================
+  // 7. Auto-hide στο Scroll (Έξυπνη Εμφάνιση / Απόκρυψη)
+  // ==========================================
+  const initMobileFabs = () => {
+    const speedDialWrapper = el('mobile-speed-dial');
+    if (!speedDialWrapper) return;
+
+    // Αν υπάρχει ποντίκι, σταματάμε εδώ και δεν εξαφανίζεται
+    if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
+      speedDialWrapper.classList.remove('fabs-hidden');
+      return;
+    }
+
+let hideTimeout = null;
+    let lastTimerReset = 0;
+    let isVisible = true;
+    let ticking = false;
+    let lastScrollY = Math.max(0, window.scrollY || document.documentElement.scrollTop);
+    let isHiddenByScrollDown = false;
+    const welcomeTipEl = el('fab-welcome-tooltip');
+
+    let cachedMaxScroll = 0;
+    let isFabDisplayed = true;
+    let maxScrollRaf = null;
+    const refreshMaxScroll = (checkDisp = false) => {
+      if (maxScrollRaf) return;
+      maxScrollRaf = window.requestAnimationFrame(() => {
+        maxScrollRaf = null;
+        if (checkDisp) isFabDisplayed = window.getComputedStyle(speedDialWrapper).display !== 'none';
+        if (isFabDisplayed) {
+          cachedMaxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+        }
+      });
+    };
+    refreshMaxScroll(true);
+    window.addEventListener('resize', () => refreshMaxScroll(true), { passive: true });
+    observeBodyResize(() => refreshMaxScroll(false));
+
+    const setVisibility = (show) => {
+      if (!show && DOM.speedDialBtn?.classList.contains('is-pressed')) return;
+
+      if (DOM.speedDialMenu?.classList.contains('is-open') ||
+          DOM.shareMenu?.classList.contains('show') || 
+          DOM.libMenu?.classList.contains('show') || 
+          DOM.contactMenu?.classList.contains('show') ||
+          DOM.sPop?.classList.contains('is-open') ||
+          DOM.aMenu?.classList.contains('is-open')) {
+          return; 
+      }
+
+      if (!show && welcomeTipEl && welcomeTipEl.classList.contains('show-tooltip')) return;
+
+      if (isVisible === show) return; 
+      isVisible = show;
+      speedDialWrapper.classList.toggle('fabs-hidden', !show);
+    };
+
+    const scheduleAutoHide = (force = false) => {
+      const now = performance.now();
+      if (!force && hideTimeout && (now - lastTimerReset < 400)) return;
+      lastTimerReset = now;
+      clearTimeout(hideTimeout);
+      hideTimeout = setTimeout(() => {
+        hideTimeout = null;
+        setVisibility(false);
+      }, CONFIG.FAB_HIDE_DELAY);
+    };
+
+    const handleActivity = (e) => {
+      if (!isFabDisplayed || window.innerWidth > CONFIG.BP_MOBILE_LARGE) return;
+      if (!ticking) {
+        window.requestAnimationFrame(() => {
+          if (e && e.type === 'scroll') {
+            const maxScroll = cachedMaxScroll;
+            const currentScrollY = Math.max(0, Math.min(window.scrollY || document.documentElement.scrollTop, maxScroll));
+            const delta = currentScrollY - lastScrollY;
+            
+            if (delta > 10) {
+              isHiddenByScrollDown = true; 
+              setVisibility(false);
+              if (hideTimeout) { clearTimeout(hideTimeout); hideTimeout = null; }
+              lastScrollY = currentScrollY;
+            } else if (delta < -10) {
+              isHiddenByScrollDown = false; 
+              setVisibility(true);
+              scheduleAutoHide(false);
+              lastScrollY = currentScrollY;
+            }
+
+            if (currentScrollY <= 10 || currentScrollY >= maxScroll - 10) {
+              isHiddenByScrollDown = false;
+              setVisibility(true);
+              scheduleAutoHide(false);
+            }
+          } else {
+            if (e && e.type === 'click') {
+              isHiddenByScrollDown = false; 
+            } else if (isHiddenByScrollDown) {
+              ticking = false;
+              return; 
+            }
+
+            setVisibility(true);
+            scheduleAutoHide(true);
+          }
+          ticking = false;
+        });
+        ticking = true;
+      }
+    };
+
+    const opts = { passive: true };
+    ['scroll', 'click'].forEach(evt => window.addEventListener(evt, handleActivity, opts));
+    wakeMobileFab = () => {
+      isHiddenByScrollDown = false;
+      setVisibility(true);
+      scheduleAutoHide(true);
+    };
+
+    scheduleAutoHide(true);
+  };
+  initMobileFabs();
+  // ==========================================
+  // ΝΕΟ: ΜΑΓΝΗΤΙΚΟ DRAGGABLE SPEED DIAL (AssistiveTouch) - ΔΙΟΡΘΩΜΕΝΟ
+  // ==========================================
+  const initDraggableDial = () => {
+    const dialWrapper = el('mobile-speed-dial');
+    const mainBtn = el('main-master-fab');
+    if (!dialWrapper || !mainBtn) return;
+
+    if (!window.matchMedia('(pointer: coarse)').matches) return;
+
+  let isDragging = false, hasMoved = false;
+    let startX = 0, startY = 0, initialLeft = 0, initialTop = 0;
+    let maxDragLeft = 0, maxDragTop = 0, dialDragRaf = null, pendingLeft = 0, pendingTop = 0;
+    let dragResetTimer;
+
+    mainBtn.addEventListener('touchstart', (e) => {
+      clearTimeout(dragResetTimer);
+      cancelAnimationFrame(dialDragRaf);
+      dialDragRaf = null;
+      mainBtn.classList.add('is-pressed'); 
+      wakeMobileFab?.();
+      
+      if (DOM.speedDialMenu?.classList.contains('is-open')) return;
+
+      const touch = e.touches[0];
+      startX = touch.clientX;
+      startY = touch.clientY;
+
+      const rect = dialWrapper.getBoundingClientRect();
+      initialLeft = rect.left;
+      initialTop = rect.top;
+      maxDragLeft = Math.max(10, window.innerWidth - dialWrapper.offsetWidth - 10);
+      maxDragTop = Math.max(10, window.innerHeight - dialWrapper.offsetHeight - 10);
+
+      hasMoved = false;
+      isDragging = false;
+    }, { passive: true });
+
+    // 2. Όσο το κουνάει το δάχτυλο
+    mainBtn.addEventListener('touchmove', (e) => {
+      if (DOM.speedDialMenu?.classList.contains('is-open')) return;
+
+      const touch = e.touches[0];
+      const dx = touch.clientX - startX;
+      const dy = touch.clientY - startY;
+      
+      if (!hasMoved && (Math.abs(dx) > 10 || Math.abs(dy) > 10)) {
+        hasMoved = true;
+        isDragging = true;
+        document.querySelectorAll('iframe').forEach(ifr => ifr.style.pointerEvents = 'none');
+        
+        dialWrapper.style.setProperty('transition', 'none', 'important'); 
+        dialWrapper.style.setProperty('bottom', 'auto', 'important');
+        dialWrapper.style.setProperty('right', 'auto', 'important');
+      }
+
+      if (e.cancelable) e.preventDefault(); 
+      
+      if (isDragging) {
+        pendingLeft = Math.max(10, Math.min(initialLeft + dx, maxDragLeft));
+        pendingTop = Math.max(10, Math.min(initialTop + dy, maxDragTop));
+        if (!dialDragRaf) {
+          dialDragRaf = window.requestAnimationFrame(() => {
+            dialDragRaf = null;
+            if (!isDragging) return;
+            dialWrapper.style.setProperty('left', `${pendingLeft}px`, 'important');
+            dialWrapper.style.setProperty('top', `${pendingTop}px`, 'important');
+          });
+        }
+      }
+    }, { passive: false });
+
+const handleDragEnd = () => {
+      cancelAnimationFrame(dialDragRaf);
+      dialDragRaf = null;
+      mainBtn.classList.remove('is-pressed');
+      wakeMobileFab?.();
+      if (!isDragging) {
+        dialWrapper.style.transition = ''; 
+        return;
+      }
+      document.querySelectorAll('iframe').forEach(ifr => ifr.style.pointerEvents = '');
+      dialWrapper.style.setProperty('transition', 'transform 0.8s ease, opacity 0.8s ease, left 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275), top 0.4s ease', 'important');
+
+      const rect = dialWrapper.getBoundingClientRect();
+      const screenW = window.innerWidth;
+      const screenH = window.innerHeight; // Μετράει το ύψος ΕΚΕΙΝΗ τη στιγμή, σταθερά
+      
+      const isMobile = window.innerWidth <= 768;
+      const paddingX = isMobile ? 9 : 15;
+      const paddingBottom = isMobile ? 12 : 55;
+
+      const centerX = rect.left + (rect.width / 2);
+      const isRight = centerX > screenW / 2;
+      
+      const snapX = isRight ? screenW - rect.width - paddingX : paddingX;
+      
+      // Υπολογίζουμε πού είναι το "πάτωμα"
+      const maxTop = screenH - rect.height - paddingBottom;
+      const snapY = Math.max(80, Math.min(rect.top, maxTop));
+
+      dialWrapper.style.setProperty('left', `${snapX}px`, 'important');
+      dialWrapper.style.setProperty('top', `${snapY}px`, 'important');
+
+      dialWrapper.classList.toggle('is-snapped-right', isRight);
+
+      // ΣΗΜΑΝΤΙΚΟ: Αποθηκεύουμε στη μνήμη αν το έριξε τέρμα κάτω (με 2px ανοχή)
+      const isSnappedToBottom = (snapY >= maxTop - 2);
+      
+      // Υπολογίζουμε το πραγματικό bottom με βάση το ΣΤΑΘΕΡΟ screenH (όχι αυτό μετά από 400ms)
+      const finalBottom = screenH - snapY - rect.height;
+
+   // Ενοποίηση των timers για να αποφευχθεί το race condition σε απανωτά αγγίγματα
+      dragResetTimer = setTimeout(() => {
+          isDragging = false; 
+          hasMoved = false;
+          
+          if (!isDragging) { // Ο έλεγχος παραμένει για ασφάλεια
+            dialWrapper.style.setProperty('transition', 'transform 0.8s ease, opacity 0.8s ease', 'important');
+            
+            // ΠΡΟΣΘΗΚΗ: Καθαρισμός του inline transition μετά το τέλος της κίνησης, 
+            // ώστε να μην καταστρέφονται μόνιμα τα μελλοντικά CSS animations του μενού
+            setTimeout(() => {
+                if (!isDragging) dialWrapper.style.removeProperty('transition');
+            }, 850);
+            
+            if (isSnappedToBottom) {
+                dialWrapper.style.removeProperty('top');
+                dialWrapper.style.removeProperty('bottom');
+            } else if (snapY > screenH / 2) {
+                // 2. Το άφησε κάπου στη μέση αλλά στο κάτω μισό; 
+                dialWrapper.style.setProperty('top', 'auto', 'important');
+                dialWrapper.style.setProperty('bottom', `${finalBottom}px`, 'important');
+            }
+          }
+      }, 400);
+    }; // Τέλος της handleDragEnd
+
+    // Εφαρμογή ΚΑΙ στη φυσιολογική λήξη (touchend) ΚΑΙ στη βίαιη διακοπή (touchcancel)!
+    mainBtn.addEventListener('touchend', handleDragEnd);
+    mainBtn.addEventListener('touchcancel', handleDragEnd);
+
+    mainBtn.addEventListener('click', (e) => {
+      if (hasMoved || isDragging) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+      }
+    }, true); 
+    
+  // ΔΙΟΡΘΩΣΗ: Αν ο χρήστης περιστρέψει τη συσκευή (ακόμα και σε Tablet με σταθερό viewport 1100px), σβήνουμε τα καρφωμένα pixels
+    let initialDeviceWidth = window.innerWidth;
+    let initialIsPortrait = window.matchMedia('(orientation: portrait)').matches;
+    const handleDeviceRotate = () => {
+      const nowPortrait = window.matchMedia('(orientation: portrait)').matches;
+      if (window.innerWidth === initialDeviceWidth && nowPortrait === initialIsPortrait) return;
+      initialDeviceWidth = window.innerWidth;
+      initialIsPortrait = nowPortrait;
+
+      if (!isDragging && dialWrapper.style.left) {
+        dialWrapper.style.removeProperty('left');
+        dialWrapper.style.removeProperty('top');
+        dialWrapper.style.removeProperty('bottom');
+        dialWrapper.style.removeProperty('right');
+        dialWrapper.classList.remove('is-snapped-right');
+      }
+    };
+    window.addEventListener('resize', handleDeviceRotate, { passive: true });
+    window.addEventListener('orientationchange', handleDeviceRotate, { passive: true });
+  };
+  initDraggableDial();
+// --- Έλεγχος και Εμφάνιση Tooltip ΜΙΑ ΦΟΡΑ (Αφού ολοκληρωθεί τυχόν Intro) ---
+  const tooltip = el('fab-welcome-tooltip');
+  const tooltipKey = 'has_seen_school_menu_tooltip';
+
+  if (tooltip && !localStorage.getItem(tooltipKey)) {
+    runAfterIntro(() => {
+      if (localStorage.getItem(tooltipKey)) return;
+      wakeMobileFab?.();
+
+      setTimeout(() => {
+        if (!DOM.speedDialMenu?.classList.contains('is-open') && !localStorage.getItem(tooltipKey)) {
+          wakeMobileFab?.();
+          tooltip.classList.add('show-tooltip');
+          localStorage.setItem(tooltipKey, 'true');
+        }
+      }, 2000);
+
+      setTimeout(() => {
+        tooltip.classList.remove('show-tooltip');
+        localStorage.setItem(tooltipKey, 'true');
+      }, 12000);
+    });
+  }
+// --- Χάρακας Ανάγνωσης (Mouse Tracker - Ενεργός ΜΟΝΟ όταν ανάβει ο Χάρακας) ---
+  const rulerMask = document.getElementById('reading-ruler-mask');
+  let tickingRuler = false;
+  let rulerBound = false;
+
+ const updateRuler = (e) => {
+    if (rulerMask && !tickingRuler) {
+      const y = e.touches ? e.touches[0].clientY : e.clientY;
+      window.requestAnimationFrame(() => {
+        rulerMask.style.transform = `translate3d(0, ${y}px, 0) translateY(-50%)`;
+        tickingRuler = false;
+      });
+      tickingRuler = true;
+    }
+  };
+  syncRulerListeners = () => {
+    const shouldBind = Boolean(rulerMask && DOM.html.classList.contains('a11y-ruler'));
+    if (shouldBind === rulerBound) return;
+    rulerBound = shouldBind;
+    if (shouldBind) {
+      document.addEventListener('mousemove', updateRuler, { passive: true });
+      document.addEventListener('touchmove', updateRuler, { passive: true });
+    } else {
+      document.removeEventListener('mousemove', updateRuler);
+      document.removeEventListener('touchmove', updateRuler);
+    }
+  };
+  syncRulerListeners();
+
+// ==========================================
+  // ΕΞΥΠΝΟ ΛΕΞΙΚΟ (WIKIPEDIA API & SMART SELECTION)
+  // ==========================================
+  let glossaryTooltip = document.getElementById('smart-glossary-tooltip');
+  
+  // ΠΡΟΣΘΗΚΗ: Δυναμική δημιουργία του δοχείου αν λείπει από το HTML, αποτρέποντας το "σκάσιμο" της Javascript
+  if (!glossaryTooltip) {
+      glossaryTooltip = document.createElement('div');
+      glossaryTooltip.id = 'smart-glossary-tooltip';
+      document.body.appendChild(glossaryTooltip);
+  }
+  
+  // ΦΙΛΤΡΟ ΑΚΑΤΑΛΛΗΛΩΝ ΛΕΞΕΩΝ (Μαύρη Λίστα - Ελέγχει ΜΟΝΟ τη Βικιπαίδεια)
+  const forbiddenWords = [
+   // --- 1. ΤΗΛΕΟΠΤΙΚΑ ΚΑΝΑΛΙΑ & REALITY SHOWS ---
+    "mega", "ant1", "skai", "alphatv", "starchannel", "opentv",
+    "survivor", "masterchef", "gntm", "my style rocks", "power of love",
+    "big brother", "the bachelor", "shopping star", "first dates",
+
+    // --- 2. POP CULTURE, SOCIAL MEDIA & TRAPPERS (Αποσπούν την προσοχή) ---
+    "tiktok", "instagram", "facebook", "trapper", "τραπερ",
+    "snik", "σνικ", "light", "λαιτ", "trannos", "τραννος", "fy", 
+    "ιλουμινατι", "μασον",
+
+    // --- 4. ΒΙΑ, ΕΓΚΛΗΜΑ, ΟΥΣΙΕΣ & ΤΖΟΓΟΣ (Ρίζες) ---
+    "ναρκωτικ", "κοκαι", "ηρωιν", "χασισ", "μαριχουαν",
+    "αυτοκτον", // πιάνει: αυτοκτονία
+    "δολοφον",  // πιάνει: δολοφόνος
+    
+
+    // --- 5. ΕΝΗΛΙΚΟ / ΣΕΞΟΥΑΛΙΚΟ ΠΕΡΙΕΧΟΜΕΝΟ & ΚΑΤΑΧΡΗΣΕΙΣ (Ρίζες) ---
+   "πορνο", "πορνε", "πορνη",     // πιάνει: πορνό, πορνογραφία
+    "ερωτικ",   // πιάνει: ερωτικός (μπλοκάρει "ερωτικές ταινίες" κλπ)
+
+    "στριπτ",   // πιάνει: στριπτίζ
+    "εσκορτ",   // πιάνει: escort
+  ];
+
+  // Βοηθητική: Αφαιρεί τόνους για σωστότερο έλεγχο
+  const removeAccents = (str) => {
+    return str.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  };
+
+ const closeGlossary = () => {
+    if (glossaryTooltip) glossaryTooltip.classList.remove('is-visible');
+    currentWordRequested = ''; // ΠΡΟΣΘΗΚΗ: Καθαρισμός της μνήμης ώστε να ακυρωθούν οι καθυστερημένες αναζητήσεις (fetch)
+  };
+
+ // Βοηθητική: Ελέγχει αν το κείμενο που έστειλε η Βικιπαίδεια είναι καθαρό
+  const textIsSafe = (text) => {
+    if (!text) return true;
+    const cleanText = removeAccents(text.toLowerCase());
+    return !forbiddenWords.some(badWord => {
+      // Χρήση ορίων λέξης (\b) για λατινικούς όρους ώστε να μην μπλοκάρονται π.χ. τα "Megabyte"
+      if (/^[a-z]+$/.test(badWord)) {
+        return new RegExp(`\\b${badWord}\\b`, 'i').test(cleanText);
+      }
+      return cleanText.includes(badWord);
+    });
+  };
+
+let currentWordRequested = '';
+  let glossaryTimeout; // ΠΡΟΣΘΗΚΗ: Κεντρική μεταβλητή για το χρονόμετρο
+
+  const fetchDefinition = async (word, x, y) => {
+    clearTimeout(glossaryTimeout); // ΠΡΟΣΘΗΚΗ: Ακύρωση του κλεισίματος από προηγούμενες αναζητήσεις
+
+    // ΔΙΟΡΘΩΣΗ 6: Καταγράφουμε ποια λέξη ζήτησε ο χρήστης ΤΩΡΑ
+    currentWordRequested = word;
+
+    // Έλεγχος οθόνης αφής (για να πάει 70px πιο πάνω)
+    const isTouch = window.matchMedia("(pointer: coarse)").matches;
+    const offset = isTouch ? 70 : 10;
+
+ // ΝΕΟΣ ΜΗΧΑΝΙΣΜΟΣ: Ενημερώνει το κείμενο ΚΑΙ υπολογίζει τα όρια της οθόνης
+    const updateTooltip = (htmlContent) => {
+      glossaryTooltip.innerHTML = htmlContent;
+      glossaryTooltip.classList.add('is-visible');
+
+      // 1. Μετράει πόσο χώρο πιάνει το συννεφάκι
+      const tWidth = glossaryTooltip.offsetWidth;
+      const minX = (tWidth / 2) + 15; 
+      const maxX = window.innerWidth - (tWidth / 2) - 15;
+      
+      const safeX = Math.max(minX, Math.min(x, maxX));
+
+      glossaryTooltip.style.left = `${safeX}px`;
+      glossaryTooltip.style.top = `${y - offset}px`; 
+      glossaryTooltip.style.transform = `translate(-50%, -100%)`;
+    };
+
+    // Ξεκινάει δείχνοντας την αναζήτηση...
+  // Μετατροπή ειδικών συμβόλων (όπως <, >) ώστε να μην εκληφθούν ως HTML κώδικας
+    const safeWord = word.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+    // Ξεκινάει δείχνοντας την αναζήτηση...
+    updateTooltip(`<span class="glossary-loading">⏳ Ψάχνω για "${safeWord}"...</span>`);
+
+    try {
+      // 1η προσπάθεια: Ακριβής εύρεση
+      const exactRes = await fetch(`https://el.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(word)}`);
+      
+      if (exactRes.ok) {
+        const data = await exactRes.json();
+        
+        // ΔΙΟΡΘΩΣΗ 6: Αν εν τω μεταξύ μάρκαρε άλλη λέξη, ακυρώνουμε την 1η απάντηση
+        if (currentWordRequested !== word) return;
+
+       if (data.extract) {
+          // ΔΙΟΡΘΩΣΗ: Προσθήκη προστασίας των συμβόλων ΚΑΙ στην πρώτη (βασική) απάντηση της Wikipedia
+          const safeTitleExact = data.title.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+          const safeExtractExact = data.extract.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+          if (!textIsSafe(data.extract) || !textIsSafe(data.title)) {
+             updateTooltip(`<span class="glossary-error">🛡️ Το περιεχόμενο αποκλείστηκε από το σχολικό φίλτρο.</span>`);
+             glossaryTimeout = setTimeout(closeGlossary, 4000);
+             return;
+          }
+          // Φορτώνει το κανονικό κείμενο και κεντράρει ξανά σωστά!
+          updateTooltip(`<span class="glossary-title">${safeTitleExact}</span>${safeExtractExact}`);
+          return;
+        }
+      }
+
+      // 2η προσπάθεια: Αναζήτηση
+      const searchRes = await fetch(`https://el.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(word)}&utf8=&format=json&origin=*`);
+      const searchData = await searchRes.json();
+      
+      // ΔΙΟΡΘΩΣΗ 6: Αν εν τω μεταξύ μάρκαρε άλλη λέξη, ακυρώνουμε τη 2η απάντηση
+      if (currentWordRequested !== word) return;
+
+   if (searchData.query && searchData.query.search.length > 0) {
+        const bestMatch = searchData.query.search[0];
+        // ΑΣΦΑΛΗΣ ΜΕΘΟΔΟΣ: Χρήση DOMParser για να μην εκτελεστεί τυχόν κακόβουλος κώδικας (XSS)
+        const parser = new DOMParser();
+        const doc = parser.parseFromString(bestMatch.snippet, 'text/html');
+        let cleanText = doc.body.textContent || doc.body.innerText || "";
+        
+        // ΔΙΟΡΘΩΣΗ: Επανα-μετατροπή των συμβόλων ΠΡΙΝ την εισαγωγή στο DOM για αποφυγή σφάλματος HTML/XSS
+        cleanText = cleanText.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        const safeTitle = bestMatch.title.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        
+        if (!textIsSafe(cleanText) || !textIsSafe(bestMatch.title)) {
+           updateTooltip(`<span class="glossary-error">🛡️ Το περιεχόμενο αποκλείστηκε από το σχολικό φίλτρο.</span>`);
+           glossaryTimeout = setTimeout(closeGlossary, 4000);
+           return;
+        }
+
+        updateTooltip(`<span class="glossary-title">${safeTitle}</span>${cleanText}...`);
+  } else {
+        updateTooltip(`<span class="glossary-error">❌ Δεν βρέθηκε εξήγηση για "${safeWord}".</span>`);
+        glossaryTimeout = setTimeout(closeGlossary, 3000);
+      }
+    } catch (err) {
+      // ΠΡΟΣΘΗΚΗ: Αν στο μεταξύ ο χρήστης ζήτησε άλλη λέξη, ακυρώνουμε το "ξεκάρφωτο" μήνυμα λάθους της προηγούμενης!
+      if (currentWordRequested !== word) return;
+      
+      updateTooltip(`<span class="glossary-error">⚠️ Σφάλμα σύνδεσης.</span>`);
+      glossaryTimeout = setTimeout(closeGlossary, 3000);
+    }
+  };
+
+const handleSelection = () => {
+    if (!document.documentElement.classList.contains('a11y-glossary')) return;
+
+    const activeEl = document.activeElement;
+    if (activeEl && (activeEl.tagName === 'INPUT' || activeEl.tagName === 'TEXTAREA' || activeEl.isContentEditable)) return;
+
+    const selection = window.getSelection();
+    
+    // ΔΙΟΡΘΩΣΗ: Αποτροπή αναζήτησης αν ο χρήστης μαρκάρει κείμενο ΜΕΣΑ στα λειτουργικά μενού του widget!
+    if (selection.rangeCount > 0 && selection.anchorNode) {
+      const targetNode = selection.anchorNode.nodeType === 3 ? selection.anchorNode.parentNode : selection.anchorNode;
+      if (targetNode.closest && targetNode.closest('#smart-toc-wrapper, #a11y-menu, #search-pop, #contact-options, #mobile-speed-dial, #share-options, #lib-options')) return;
+    }
+    
+    // Αποτροπή νέας αναζήτησης αν ο χρήστης μαρκάρει κείμενο ΜΕΣΑ στο ήδη ανοιχτό συννεφάκι!
+    if (selection.rangeCount > 0 && glossaryTooltip && glossaryTooltip.contains(selection.anchorNode)) return;
+ let word = selection.toString().trim();
+    // ΠΡΟΣΘΗΚΗ: Συμπερίληψη των τυπογραφικών εισαγωγικών (“ ” ‘ ’)
+    word = word.replace(/^[.,:;"'«»()!\?“”‘’]+|[.,:;"'«»()!\?“”‘’]+$/g, '');
+
+if (word.length >= 3 && word.length <= 30 && word.split(/\s+/).length <= 2) {
+      if (selection.rangeCount === 0) return; 
+    const range = selection.getRangeAt(0);
+      const rect = range.getBoundingClientRect();
+      const x = rect.left + (rect.width / 2);
+      const y = rect.top;
+
+      fetchDefinition(word, x, y);
+    } else if (word.length > 0) {
+      // ΠΡΟΣΘΗΚΗ: Κλείσιμο του Λεξικού αν ο χρήστης διευρύνει την επιλογή του δημιουργώντας μεγάλη/άκυρη φράση (Ghost Tooltip Fix)
+      closeGlossary();
+    }
+    // Η αποεπιλογή του κειμένου (word.length === 0) λόγω αγγίγματος ΜΕΣΑ στο συννεφάκι, 
+    // συνεχίζει εσκεμμένα να ΜΗΝ προκαλεί βίαιο κλείσιμο!
+  };
+
+ // Η ΛΥΣΗ ΓΙΑ ΤΑ ΚΙΝΗΤΑ: Ακούμε την αλλαγή επιλογής μόνο όταν το Λεξικό είναι ενεργό!
+  let selectionTimeout;
+  document.addEventListener('selectionchange', () => {
+    if (!DOM.html.classList.contains('a11y-glossary')) return;
+    clearTimeout(selectionTimeout);
+    selectionTimeout = setTimeout(handleSelection, 600); 
+  });
+
+ const handleCloseClick = (e) => {
+    if (!glossaryTooltip || !glossaryTooltip.classList.contains('is-visible')) return;
+    if (!glossaryTooltip.contains(e.target)) closeGlossary();
+  };
+  document.addEventListener('pointerdown', handleCloseClick, { passive: true });
+const applySliderPatch = (forceResume = false) => {
+    if (window.SliderManager) {
+      // ΔΙΟΡΘΩΣΗ: Έλεγχος αν η συνάρτηση resume υπάρχει πραγματικά πριν πειραχτεί (αποφυγή TypeError)
+      if (!window.SliderManager._a11yPatched && typeof window.SliderManager.resume === 'function') {
+        const originalResume = window.SliderManager.resume;
+        window.SliderManager.resume = function(force) {
+          if (document.documentElement.classList.contains('a11y-no-animations')) return;
+          originalResume.call(this, force);
+        };
+        window.SliderManager._a11yPatched = true;
+      }
+   // ΠΡΟΣΘΗΚΗ: Το resume() γίνεται ΜΟΝΟ αν το ζήτησε ρητά ο χρήστης. Αλλιώς ξεπαγώνει βίαια το Slider ενώ το παιδί το στοχεύει.
+      if (document.documentElement.classList.contains('a11y-no-animations')) {
+         // ΔΙΟΡΘΩΣΗ: Ασφαλής κλήση για να μην παγώσει όλη η σελίδα σε περίπτωση καθυστέρησης φόρτωσης του Slider
+         if (typeof window.SliderManager.pause === 'function') window.SliderManager.pause();
+      } else if (forceResume === true) {
+         if (typeof window.SliderManager.resume === 'function') window.SliderManager.resume(true);
+      }
+    }
+  };
+const syncPopularSlidersAnim = () => {
+    ['custom-post-slider-mobile', 'custom-post-slider-desktop'].forEach(id => {
+      document.getElementById(id)?.dispatchEvent(new Event('a11y-anim-sync'));
+    });
+  };
+
+  setTimeout(() => {
+    applySliderPatch(false);
+    if (document.documentElement.classList.contains('a11y-no-animations')) {
+      syncPopularSlidersAnim();
+      document.querySelectorAll('marquee').forEach(m => m.stop());
+    }
+  }, 1500);
+
+  document.addEventListener('click', (e) => {
+    const btn = e.target.closest('#smart-btn-animations');
+    if (btn) {
+      setTimeout(() => {
+        const isPaused = document.documentElement.classList.contains('a11y-no-animations');
+        applySliderPatch(true);
+        syncPopularSlidersAnim();
+        document.querySelectorAll('marquee').forEach(m => {
+          isPaused ? m.stop() : m.start();
+        });
+      }, 50);
+    }
+  });
+
+ // ==========================================
+  // ΝΕΟ: ΕΞΥΠΝΗ ΠΡΟΕΠΙΣΚΟΠΗΣΗ ΣΥΝΔΕΣΜΩΝ (Wikipedia Cards + Live Βιβλιοθήκη + Διαδραστικά)
+  // ==========================================
+const initLinkPreviews = () => {
+    // 1. Λειτουργεί ΜΟΝΟ σε συσκευές με ποντίκι (Desktop/Laptop)
+    if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+
+    let previewBox = null;
+    const ensurePreviewBox = () => {
+      if (previewBox) return previewBox;
+      if (!document.getElementById('smart-link-preview-styles')) {
+        const slpStyle = document.createElement('style');
+        slpStyle.id = 'smart-link-preview-styles';
+        slpStyle.textContent = `
+        #smart-link-preview {
+          width: 325px !important;
+          max-width: calc(100vw - 24px) !important;
+          height: auto !important;
+          min-height: 0 !important;
+          max-height: none !important;
+          padding: 0 !important;
+          background: #ffffff !important;
+          border-radius: 12px !important;
+          box-shadow: 0 12px 30px rgba(15, 23, 42, 0.18), 0 2px 6px rgba(15, 23, 42, 0.08) !important;
+          border: 1px solid rgba(15, 23, 42, 0.1) !important;
+          overflow: hidden !important;
+          box-sizing: border-box !important;
+          pointer-events: none !important;
+        }
+        .slp-media {
+          width: 100%;
+          height: 155px;
+          background: #f1f5f9;
+          overflow: hidden;
+          border-bottom: 1px solid rgba(15, 23, 42, 0.06);
+        }
+        .slp-media img {
+          width: 100%;
+          height: 100%;
+          object-fit: cover;
+          object-position: center top;
+          display: block;
+        }
+        /* Ειδική βιτρίνα 4 εξωφύλλων για τη Βιβλιοθήκη */
+        .slp-shelf {
+          display: flex;
+          justify-content: center;
+          align-items: flex-end;
+          gap: 10px;
+          padding: 16px 14px 10px;
+          background: linear-gradient(180deg, #faf5eb 0%, #efe4d2 100%);
+          border-bottom: 6px solid #7c4d2b;
+          box-shadow: inset 0 -4px 8px rgba(0, 0, 0, 0.08);
+        }
+        .slp-shelf img {
+          width: 58px;
+          height: 82px;
+          object-fit: cover;
+          border-radius: 3px 6px 6px 3px;
+          border-left: 3px solid #d6c7b2;
+          box-shadow: -3px 4px 8px rgba(0, 0, 0, 0.28);
+          background: #fff;
+          display: block;
+        }
+        /* Ειδική βιτρίνα Μεμονωμένου Βιβλίου (?book=...) */
+        .slp-book-showcase {
+          display: flex;
+          justify-content: center;
+          align-items: center;
+          height: 165px;
+          padding: 12px;
+          background: linear-gradient(135deg, #efe6d5 0%, #e0f2fe 100%);
+          border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+          box-sizing: border-box;
+        }
+        .slp-book-showcase img {
+          height: 140px;
+          width: auto;
+          max-width: 80%;
+          object-fit: contain;
+          border-radius: 3px 8px 8px 3px;
+          box-shadow: -4px 6px 14px rgba(0, 0, 0, 0.28);
+          background: #fff;
+        }
+        .slp-body {
+          padding: 12px 14px;
+          text-align: left;
+        }
+        .slp-badge {
+          display: inline-block;
+          margin-bottom: 5px;
+          padding: 2px 8px;
+          font-size: 11px;
+          font-weight: 700;
+          border-radius: 999px;
+          background: #eef2ff;
+          color: #4338ca;
+        }
+        .slp-title {
+          margin: 0 0 6px 0 !important;
+          font-size: 14.5px !important;
+          font-weight: 700 !important;
+          line-height: 1.35 !important;
+          color: #0f172a !important;
+          display: -webkit-box;
+          -webkit-line-clamp: 2;
+          -webkit-box-orient: vertical;
+          overflow: hidden;
+        }
+        .slp-excerpt {
+          margin: 0 !important;
+          font-size: 13px !important;
+          line-height: 1.45 !important;
+          color: #475569 !important;
+          display: -webkit-box;
+          -webkit-line-clamp: 3;
+          -webkit-box-orient: vertical;
+          overflow: hidden;
+        }
+        .slp-status {
+          padding: 12px 14px;
+          font-size: 13px;
+          color: #64748b;
+          text-align: center;
+        }
+    `;
+        document.head.appendChild(slpStyle);
+      }
+      previewBox = document.createElement('div');
+      previewBox.id = 'smart-link-preview';
+      document.body.appendChild(previewBox);
+      return previewBox;
+    };
+
+    const LIB_JSON_URL = "https://cdn.jsdelivr.net/gh/valantish-sys/pieria-map@main/vivliothiki2.json";
+    let libBooksMemory = null;
+
+    const previewCache = new Map();
+    let hoverTimer;
+    let hidePreviewTimer;
+    let currentLink = null;
+    let activeController = null;
+
+    const escapeHtml = (str) => (str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+
+    const createLibSlug = (text) => String(text || "")
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/[^\p{L}0-9]+/gu, '-')
+      .replace(/(^-|-$)+/g, '');
+
+   const getLibraryBooks = async () => {
+      if (libBooksMemory) return libBooksMemory;
+      try {
+        const data = await SharedBlogData.getBooksJson();
+        if (Array.isArray(data)) {
+          libBooksMemory = data.filter(b => b && b.title && b.book_url);
+          return libBooksMemory;
+        }
+      } catch (e) {}
+      return null;
+    };
+
+  const positionBox = (linkEl) => {
+      if (!linkEl || !previewBox) return;
+      const rect = linkEl.getBoundingClientRect();
+      const boxW = previewBox.offsetWidth || 325;
+      const boxH = previewBox.offsetHeight || 130;
+
+      let leftPos = rect.left + window.scrollX;
+      if (rect.left + boxW + 20 > window.innerWidth) {
+        leftPos = window.scrollX + window.innerWidth - boxW - 20;
+      }
+      leftPos = Math.max(window.scrollX + 10, leftPos);
+
+      let topPos = rect.bottom + window.scrollY + 10;
+      if (rect.bottom + boxH + 20 > window.innerHeight) {
+        topPos = rect.top + window.scrollY - boxH - 10;
+      }
+      topPos = Math.max(window.scrollY + 10, topPos);
+
+      previewBox.style.left = `${leftPos}px`;
+      previewBox.style.top = `${topPos}px`;
+    };
+
+    const extractPreviewData = async (htmlText, targetUrl, signal) => {
+      const parser = new DOMParser();
+      const doc = parser.parseFromString(htmlText, 'text/html');
+      const u = new URL(targetUrl, window.location.origin);
+
+      // 1. ΚΑΘΟΛΙΚΟΣ ΑΝΑΓΝΩΣΤΗΣ ΓΙΑ ΟΛΕΣ ΤΙΣ ΔΙΑΔΡΑΣΤΙΚΕΣ ΕΦΑΡΜΟΓΕΣ ([data-smart-preview])
+      const customMeta = doc.querySelector('[data-smart-preview]');
+      if (customMeta) {
+        const fallbackTitle = doc.querySelector('.post-title, .entry-title')?.textContent.trim() || doc.title;
+        return {
+          title: customMeta.getAttribute('data-title') || fallbackTitle,
+          image: customMeta.getAttribute('data-image') || '',
+          badge: customMeta.getAttribute('data-badge') || '✨ Διαδραστική Εφαρμογή',
+          excerpt: customMeta.getAttribute('data-desc') || 'Πατήστε για να ανοίξετε τη διαδραστική εφαρμογή.'
+        };
+      }
+
+      // 2. ΖΩΝΤΑΝΗ ΠΡΟΕΠΙΣΚΟΠΗΣΗ ΓΙΑ ΤΗ ΨΗΦΙΑΚΗ ΒΙΒΛΙΟΘΗΚΗ & ΜΕΜΟΝΩΜΕΝΑ ΒΙΒΛΙΑ (?book=...)
+      if (doc.getElementById('premium-lib-container')) {
+        const books = await getLibraryBooks(signal);
+        const bookSlug = u.searchParams.get('book');
+
+        // 2α. Σύνδεσμος προς συγκεκριμένο βιβλίο (?book=...)
+        if (bookSlug && books && books.length > 0) {
+          const foundBook = books.find(b => createLibSlug(b.title) === bookSlug);
+          if (foundBook) {
+            return {
+              title: foundBook.title,
+              singleBookCover: foundBook.image_url || '',
+              badge: '📖 Πρόταση Βιβλίου',
+              excerpt: 'Πατήστε για να ανοίξετε απευθείας το παραμύθι στη Ψηφιακή Βιβλιοθήκη του σχολείου μας.'
+            };
+          }
+        }
+
+        // 2β. Σύνδεσμος προς την κεντρική Ψηφιακή Βιβλιοθήκη (4 εξώφυλλα + καταμέτρηση)
+        const pageTitle = doc.querySelector('.post-title, .entry-title')?.textContent.trim() || 'Γωνιά Ανάγνωσης — Ψηφιακή Βιβλιοθήκη';
+        if (books && books.length > 0) {
+          const withCovers = books.filter(b => b.image_url && /^https?:\/\//i.test(b.image_url));
+          const pool = [...withCovers];
+          const shelfCovers = [];
+          const pickCount = Math.min(4, pool.length);
+          for (let i = 0; i < pickCount; i++) {
+            const j = i + Math.floor(Math.random() * (pool.length - i));
+            [pool[i], pool[j]] = [pool[j], pool[i]];
+            shelfCovers.push(pool[i].image_url);
+          }
+          return {
+            title: pageTitle,
+            shelfCovers,
+            badge: `📚 ${books.length} Παιδικά Βιβλία`,
+            excerpt: 'Εξερευνήστε τη συλλογή παραμυθιών του σχολείου μας σε 5 μαγικά περιβάλλοντα ανάγνωσης.'
+          };
+        }
+
+        return {
+          title: pageTitle,
+          image: '',
+          badge: '📚 Ψηφιακή Βιβλιοθήκη',
+          excerpt: 'Περιηγηθείτε στη συλλογή παιδικών βιβλίων και παραμυθιών του σχολείου μας σε 5 διαδραστικά περιβάλλοντα ανάγνωσης.'
+        };
+      }
+
+      // 3. ΣΕΛΙΔΑ ΚΑΤΗΓΟΡΙΑΣ / ΕΤΙΚΕΤΑΣ (/search/label/...)
+      const postBodies = doc.querySelectorAll('.post-body, .entry-content');
+      if (u.pathname.includes('/search/label/') || postBodies.length > 1) {
+        let labelName = '';
+        if (u.pathname.includes('/search/label/')) {
+          try {
+            labelName = decodeURIComponent(u.pathname.split('/search/label/')[1] || '').replace(/\+/g, ' ');
+          } catch (e) {}
+        }
+        const title = labelName ? `Κατηγορία: ${labelName}` : (doc.title || 'Αρχείο Άρθρων');
+        const postTitles = Array.from(doc.querySelectorAll('.post-title, .entry-title'))
+          .map(el => el.textContent.trim())
+          .filter(Boolean)
+          .slice(0, 3);
+
+        const excerpt = postTitles.length > 0
+          ? 'Περιλαμβάνει: • ' + postTitles.join(' • ')
+          : 'Πατήστε για να δείτε όλες τις αναρτήσεις αυτής της ενότητας.';
+
+        return { title, badge: '🏷️ Ενότητα Άρθρων', image: '', excerpt };
+      }
+
+      // 4. ΚΑΝΟΝΙΚΟ ΑΡΘΡΟ Ή ΣΤΑΤΙΚΗ ΣΕΛΙΔΑ
+      const postBody = postBodies[0];
+      const titleEl = doc.querySelector('.post-title, .entry-title, h1.post-title, h2.post-title, h3.post-title');
+      let title = titleEl
+        ? titleEl.textContent.trim()
+        : (doc.querySelector('meta[property="og:title"]')?.getAttribute('content')?.trim() || doc.title.trim());
+
+      let anchorSectionText = '';
+      if (u.hash && u.hash.length > 1) {
+        try {
+          const targetId = decodeURIComponent(u.hash.substring(1));
+          const headingEl = doc.getElementById(targetId);
+          if (headingEl) {
+            title = `${headingEl.textContent.trim()} — ${title}`;
+            let next = headingEl.nextElementSibling;
+            const chunks = [];
+            while (next && !/^H[1-3]$/.test(next.tagName) && chunks.join(' ').length < 180) {
+              chunks.push(next.textContent.trim());
+              next = next.nextElementSibling;
+            }
+            anchorSectionText = chunks.join(' ');
+          }
+        } catch (e) {}
+      }
+
+      let image = '';
+      if (postBody) {
+        const imgs = Array.from(postBody.querySelectorAll('img'));
+        const validImg = imgs.find(img => {
+          const src = img.getAttribute('data-src') || img.getAttribute('src') || '';
+          if (!src || src.startsWith('data:') || /emoji|icon|1x1|pixel/i.test(src)) return false;
+          const w = parseInt(img.getAttribute('width') || '999', 10);
+          const h = parseInt(img.getAttribute('height') || '999', 10);
+          return w > 60 && h > 60;
+        });
+
+        if (validImg) {
+          image = validImg.getAttribute('data-src') || validImg.getAttribute('src') || '';
+        } else {
+          const yt = postBody.querySelector('iframe[src*="youtube.com/embed/"], iframe[src*="youtube-nocookie.com/embed/"]');
+          if (yt) {
+            const m = yt.src.match(/\/embed\/([a-zA-Z0-9_-]{11})/);
+            if (m) image = `https://i.ytimg.com/vi/${m[1]}/hqdefault.jpg`;
+          }
+        }
+      }
+
+      let rawText = anchorSectionText;
+      if (!rawText && postBody) {
+        const clone = postBody.cloneNode(true);
+        clone.querySelectorAll('script, style, noscript, iframe, button, input, select, nav, aside, form, svg, canvas, .post-footer, [hidden], [style*="display: none"], [style*="display:none"]').forEach(n => n.remove());
+        rawText = clone.textContent || '';
+      }
+
+      let excerpt = rawText.replace(/\s+/g, ' ').trim();
+      if (excerpt.length > 165) {
+        excerpt = excerpt.slice(0, 165).replace(/\s+\S*$/, '') + '…';
+      }
+
+      if (!excerpt) {
+        if (postBody?.querySelector('iframe[src*="drive.google.com"], iframe[src*=".pdf"], embed, object')) {
+          excerpt = '📄 Περιέχει ενσωματωμένο έγγραφο ή ανακοίνωση.';
+        } else if (!image) {
+          excerpt = 'Πατήστε για προβολή της σελίδας.';
+        }
+      }
+
+      return { title: title || 'Προεπισκόπηση', image, excerpt };
+    };
+
+   // Αυτόματη μετατροπή βαριών εικόνων Blogger/Google σε ελαφριές μικρογραφίες (π.χ. w400)
+    const toBloggerThumb = (rawUrl, width = 400) => {
+      if (!rawUrl) return '';
+      try {
+        const u = new URL(rawUrl, window.location.origin);
+        if (window.location.protocol === 'https:' && u.protocol === 'http:') {
+          u.protocol = 'https:';
+        }
+        if (!/(^|\.)(blogspot\.com|blogger\.googleusercontent\.com|googleusercontent\.com|ggpht\.com)$/i.test(u.hostname)) {
+          return u.toString();
+        }
+        if (/=([swh]\d+[^/]*|d)$/i.test(u.pathname)) {
+          u.pathname = u.pathname.replace(/=([swh]\d+[^/]*|d)$/i, `=w${width}`);
+          return u.toString();
+        }
+        if (/\/img\/a\/[^/=]+$/i.test(u.pathname)) {
+          u.pathname = `${u.pathname}=w${width}`;
+          return u.toString();
+        }
+        if (/\/([swh]\d+(?:-[A-Za-z0-9_]+)*)\/([^/]+)$/i.test(u.pathname)) {
+          u.pathname = u.pathname.replace(/\/([swh]\d+(?:-[A-Za-z0-9_]+)*)\/([^/]+)$/i, `/w${width}/$2`);
+          return u.toString();
+        }
+        return u.toString();
+      } catch (e) {
+        return rawUrl;
+      }
+    };
+
+    const buildImgTag = (origUrl, width) => {
+      const thumbUrl = toBloggerThumb(origUrl, width);
+      const fbAttr = thumbUrl !== origUrl ? ` data-fallback="${escapeHtml(origUrl)}"` : '';
+      return `<img src="${escapeHtml(thumbUrl)}"${fbAttr} alt="" decoding="async">`;
+    };
+
+  const renderCard = (data, linkEl) => {
+      ensurePreviewBox();
+      const safeTitle = escapeHtml(data.title);
+      const safeExcerpt = escapeHtml(data.excerpt);
+      const safeBadge = data.badge ? `<span class="slp-badge">${escapeHtml(data.badge)}</span>` : '';
+
+      let topVisualHtml = '';
+
+      if (Array.isArray(data.shelfCovers) && data.shelfCovers.length > 0) {
+        const imgsHtml = data.shelfCovers
+          .filter(u => /^(https?:)?\/\//i.test(u))
+          .map(u => buildImgTag(u, 200))
+          .join('');
+        if (imgsHtml) topVisualHtml = `<div class="slp-shelf">${imgsHtml}</div>`;
+      } else if (data.singleBookCover && /^(https?:)?\/\//i.test(data.singleBookCover)) {
+        topVisualHtml = `<div class="slp-book-showcase">${buildImgTag(data.singleBookCover, 320)}</div>`;
+      } else if (data.image && /^(https?:)?\/\//i.test(data.image)) {
+        topVisualHtml = `<div class="slp-media">${buildImgTag(data.image, 400)}</div>`;
+      }
+
+      previewBox.innerHTML = `
+        ${topVisualHtml}
+        <div class="slp-body">
+          ${safeBadge}
+          <div class="slp-title">${safeTitle}</div>
+          ${safeExcerpt ? `<p class="slp-excerpt">${safeExcerpt}</p>` : ''}
+        </div>
+      `;
+
+      // Προστασία: Δοκιμάζει πρώτα το αρχικό URL αν αποτύχει η μικρογραφία, αλλιώς αφαιρεί την εικόνα
+      previewBox.querySelectorAll('img').forEach(imgEl => {
+        imgEl.addEventListener('error', () => {
+          if (imgEl.dataset.fallback) {
+            const fb = imgEl.dataset.fallback;
+            delete imgEl.dataset.fallback;
+            imgEl.src = fb;
+            return;
+          }
+          const parent = imgEl.parentElement;
+          imgEl.remove();
+          if (parent && parent.children.length === 0) parent.remove();
+          if (currentLink === linkEl) positionBox(linkEl);
+        });
+      });
+
+    positionBox(linkEl);
+      previewBox.classList.add('is-visible');
+      bindSlpScroll(true);
+    };
+
+    let slpScrollBound = false;
+    const hidePreview = () => {
+      clearTimeout(hoverTimer);
+      clearTimeout(hidePreviewTimer);
+    if (activeController) {
+        activeController.abort();
+        activeController = null;
+      }
+      if (previewBox) previewBox.classList.remove('is-visible');
+      bindSlpScroll(false);
+    };
+    function bindSlpScroll(active) {
+      if (active === slpScrollBound) return;
+      slpScrollBound = active;
+      window[active ? 'addEventListener' : 'removeEventListener']('scroll', hidePreview, { passive: true });
+    }
+
+    document.addEventListener('mouseover', (e) => {
+      const link = e.target.closest('.post-body a, .entry-content a');
+      if (!link) return;
+      // Εξαίρεση της Βιβλιοθήκης και κάθε μελλοντικής εφαρμογής με [data-no-preview]
+      if (link.closest('#lib-sanctuary-bar, #premium-lib-container, #lib-app-rail, [data-no-preview]')) return;
+      if (e.relatedTarget && link.contains(e.relatedTarget)) return;
+
+      const url = link.href;
+      if (typeof url !== 'string' || !url) return;
+
+      let isSamePageAnchor = false;
+      try {
+        const cUrl = new URL(window.location.href);
+        const lUrl = new URL(url);
+        isSamePageAnchor = cUrl.pathname === lUrl.pathname && cUrl.search === lUrl.search && cUrl.origin === lUrl.origin;
+      } catch (err) {
+        isSamePageAnchor = url.split('#')[0].split('?')[0] === window.location.href.split('#')[0].split('?')[0];
+      }
+
+      const isOnlyImage = link.children.length > 0 && link.textContent.trim() === '';
+
+      if (
+        link.hostname !== window.location.hostname ||
+        isSamePageAnchor ||
+        isOnlyImage ||
+        url.match(/\.(jpeg|jpg|gif|png|webp|svg|pdf|zip|rar|doc|docx|xls|xlsx|ppt|pptx|mp3|mp4)(?:[\?#].*)?$/i)
+      ) {
+        return;
+      }
+
+      if (currentLink && currentLink !== link) {
+        hidePreview();
+      }
+
+      currentLink = link;
+      clearTimeout(hoverTimer);
+      clearTimeout(hidePreviewTimer);
+
+      hoverTimer = setTimeout(async () => {
+        if (currentLink !== link) return;
+
+        if (previewCache.has(url)) {
+          renderCard(previewCache.get(url), link);
+          return;
+        }
+
+    ensurePreviewBox();
+        previewBox.innerHTML = `<div class="slp-status">⏳ Φόρτωση προεπισκόπησης...</div>`;
+        positionBox(link);
+        previewBox.classList.add('is-visible');
+        bindSlpScroll(true);
+
+        try {
+          if (activeController) activeController.abort();
+          activeController = new AbortController();
+
+          const fetchUrl = new URL(url, window.location.origin);
+          if (window.location.protocol === 'https:' && fetchUrl.protocol === 'http:') {
+            fetchUrl.protocol = 'https:';
+          }
+
+          const res = await fetch(fetchUrl.toString(), { signal: activeController.signal });
+          if (!res.ok) throw new Error('Fetch failed');
+
+          const htmlText = await res.text();
+          if (currentLink !== link) return;
+
+          const data = await extractPreviewData(htmlText, url, activeController.signal);
+          if (currentLink !== link) return;
+
+          previewCache.set(url, data);
+          renderCard(data, link);
+        } catch (err) {
+          if (err.name !== 'AbortError' && previewBox) {
+            previewBox.classList.remove('is-visible');
+          }
+        }
+      }, 500);
+    });
+
+    document.addEventListener('click', (e) => {
+      if (e.target.closest('.post-body a, .entry-content a')) hidePreview();
+    }, { passive: true });
+
+    document.addEventListener('mouseout', (e) => {
+      const link = e.target.closest('.post-body a, .entry-content a');
+      if (!link) return;
+      if (e.relatedTarget && link.contains(e.relatedTarget)) return;
+
+      clearTimeout(hoverTimer);
+      hidePreviewTimer = setTimeout(() => {
+        currentLink = null;
+        hidePreview();
+      }, 150);
+    });
+  };
+
+  initLinkPreviews();
+  // ΝΕΟ: ΕΞΥΠΝΟΣ ΔΥΝΑΜΙΚΟΣ ΧΑΡΤΗΣ ΑΡΘΡΟΥ (Auto-ToC με ScrollSpy)
+  // ==========================================
+const initAutoToC = () => {
+    if (!window.location.pathname.endsWith('.html')) return;
+    // ΕΞΑΙΡΕΣΕΙΣ: Σελίδες στις οποίες ΔΕΝ θα εμφανίζονται τα Περιεχόμενα
+    const excludedPages = [
+      '/p/blog-page_93.html',
+      // Πρόσθεσε εδώ και άλλες σελίδες, μία σε κάθε γραμμή, π.χ.:
+      // '/p/blog-page_12.html',
+      // '/2026/05/kapoio-arthro.html',
+    ];
+    let currentUrl = window.location.href;
+    try { currentUrl = decodeURIComponent(currentUrl); } catch (e) {}
+    if (excludedPages.some(page => currentUrl.includes(page))) return;
+
+    // ΠΡΟΣΘΗΚΗ: Αποτροπή δημιουργίας Χάρτη αν υπάρχουν πολλαπλά άρθρα (π.χ. στην Αρχική Σελίδα ή στις Ετικέτες)
+    if (document.querySelectorAll('.post-body, .entry-content').length > 1) return;
+
+    // 1. Βρίσκουμε το κυρίως άρθρο (Το .post-body στον Blogger)
+    const article = document.querySelector('.post-body, .entry-content');
+    if (!article) return;
+  const rawHeadings = Array.from(article.querySelectorAll('h2, h3'));
+    
+    // Αφαιρέθηκε ο περιορισμός "offsetParent !== null". Επιτρέπει στο widget να εντοπίζει τίτλους 
+    // ακόμα κι αν το Blogger template καθυστερεί να δομήσει το layout ή αν υπάρχουν "Διαβάστε Περισσότερα".
+    const headings = rawHeadings.filter(h => h.textContent.trim().length > 1);
+    
+    // 3. Ο ΚΑΝΟΝΑΣ ΤΗΣ ΣΙΩΠΗΣ: Κάτω από 3 τίτλους = Μικρό Άρθρο = Καμία ενέργεια!
+    if (headings.length < 3) return;
+
+    // 4. Δημιουργία DOM (Κουμπί & Πάνελ στα Δεξιά)
+    const tocWrapper = document.createElement('div');
+    tocWrapper.id = 'smart-toc-wrapper';
+    tocWrapper.innerHTML = `
+      <button id="smart-toc-trigger" title="Χάρτης Άρθρου">
+        <span class="toc-icon">📑</span>
+        <span class="toc-label">Περιεχόμενα</span>
+      </button>
+      <nav id="smart-toc-panel">
+        <div class="toc-header">
+          <span>Περιεχόμενα</span>
+          <button id="smart-toc-close" title="Κλείσιμο">&times;</button>
+        </div>
+        <ul id="smart-toc-list"></ul>
+      </nav>
+    `;
+    document.body.appendChild(tocWrapper);
+
+    const tocList = document.getElementById('smart-toc-list');
+    const panel = document.getElementById('smart-toc-panel');
+    const trigger = document.getElementById('smart-toc-trigger');
+    const closeBtn = document.getElementById('smart-toc-close');
+    const tocLinks = [];
+
+    // 5. Φτιάχνουμε τα links και βάζουμε "Άγκυρες" (IDs)
+    headings.forEach((heading, index) => {
+   if (!heading.id) {
+
+        const safeName = heading.textContent.trim().toLowerCase().replace(/[^a-z0-9α-ωάέήίόύώϊϋΐΰ]+/g, '-').replace(/^-|-$/g, '');
+        heading.id = safeName ? 'toc-' + safeName + '-' + index : 'smart-toc-heading-' + index;
+      }
+
+      const li = document.createElement('li');
+      // Ξεχωρίζουμε τα h3 (Υποκεφάλαια) βάζοντας κλάση για css εσοχή
+      if (heading.tagName.toLowerCase() === 'h3') {
+        li.classList.add('toc-subitem');
+      }
+
+      const a = document.createElement('a');
+      a.href = '#' + heading.id;
+      a.textContent = heading.textContent.trim();
+      
+    // Ομαλό Σύρσιμο (Smooth Scroll)
+      a.addEventListener('click', (e) => {
+        e.preventDefault();
+     // Ενημερώνουμε το URL hash αθόρυβα (ReplaceState), ώστε αν ο χρήστης κάνει 
+        // Αντιγραφή του Link από την μπάρα, να σταλεί σωστά το συγκεκριμένο κεφάλαιο!
+        if (window.history && window.history.replaceState) {
+          // Αντικατάσταση με replaceState για να μην γεμίζει άσκοπα το ιστορικό του κουμπιού "Πίσω"
+          try {
+            window.history.replaceState(null, null, '#' + heading.id);
+          } catch (err) { /* Ασπίδα Προστασίας από Fatal Error σε cross-origin iframes (e-class) */ }
+        }
+
+        // Υπολογισμός θέσης αφήνοντας 80px "αέρα" από πάνω
+        const targetPos = heading.getBoundingClientRect().top + window.scrollY - 80;
+        window.scrollTo({ top: targetPos, behavior: 'smooth' });
+        
+     // Στα κινητά & τάμπλετ κλείνουμε το μενού αμέσως μετά το κλικ για να φανεί το άρθρο
+        if (window.innerWidth <= 868 || window.matchMedia('(pointer: coarse)').matches) {
+           panel.classList.remove('is-open');
+           tocWrapper.classList.remove('is-open');
+        }
+      });
+
+      li.appendChild(a);
+      tocList.appendChild(li);
+      tocLinks.push({ link: a, heading: heading });
+    });
+
+ // 6. Λειτουργίες Ανοίγματος / Κλεισίματος
+    const toggleToC = () => {
+      closeAllMenus(panel);
+      if ((window.innerWidth <= 868 || window.matchMedia('(pointer: coarse)').matches) && typeof window.toggleSpeedDial === 'function') {
+         window.toggleSpeedDial(true);
+      }
+      panel.classList.toggle('is-open');
+      tocWrapper.classList.toggle('is-open');
+    };
+    trigger.addEventListener('click', toggleToC);
+    closeBtn.addEventListener('click', toggleToC);
+
+  const handleTocOutsideClick = (e) => {
+      if (panel.classList.contains('is-open') && !tocWrapper.contains(e.target)) {
+        panel.classList.remove('is-open');
+        tocWrapper.classList.remove('is-open');
+      }
+    };
+    document.addEventListener('pointerdown', handleTocOutsideClick, { passive: true });
+
+const observerOptions = {
+      // ΔΙΟΡΘΩΣΗ: Πολύ αυστηρότερο κάτω όριο (-70%). Η ενεργή ζώνη ανάγνωσης περιορίζεται 
+      // αποκλειστικά στο πάνω 30% της οθόνης. Αποτρέπει τη λανθασμένη επισήμανση (κλοπή) αν 
+      // υπάρχουν πολλά μικρά κεφάλαια/ασκήσεις ορατά ταυτόχρονα.
+      rootMargin: '-79px 0px -70% 0px', 
+      threshold: 0
+    };
+
+ let visibleHeadings = new Set();
+   const headingObserver = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        entry.isIntersecting ? visibleHeadings.add(entry.target.id) : visibleHeadings.delete(entry.target.id);
+      });
+
+      if (visibleHeadings.size > 0) {
+        // ΔΙΟΡΘΩΣΗ: Επιλογή ΠΑΝΤΑ του πρώτου ορατού τίτλου (ορθή ιεραρχική σειρά ανάγνωσης από πάνω προς τα κάτω)
+        const activeItem = tocLinks.find(item => visibleHeadings.has(item.heading.id));
+        if (activeItem) {
+          tocLinks.forEach(item => item.link.classList.remove('toc-active'));
+          activeItem.link.classList.add('toc-active');
+        }
+    } else {
+        entries.forEach(entry => {
+          if (!entry.isIntersecting && entry.boundingClientRect.top > 80) {
+            const index = tocLinks.findIndex(item => item.heading.id === entry.target.id);
+            if (index > 0) {
+              tocLinks.forEach(item => item.link.classList.remove('toc-active'));
+              tocLinks[index - 1].link.classList.add('toc-active');
+            }
+          }
+        });
+      }
+    }, observerOptions);
+
+  // Βάζουμε τον Κατάσκοπο να παρακολουθεί όλους τους τίτλους
+    headings.forEach(h => headingObserver.observe(h));
+
+if (window.location.hash) {
+      // Αποκωδικοποίηση (decode) του URL ώστε τα Ελληνικά IDs να αναγνωρίζονται σωστά
+      let targetId = '';
+      try {
+        targetId = decodeURIComponent(window.location.hash.substring(1));
+      } catch (e) {
+        // Fallback: Αν το URL έχει μολυνθεί από μη έγκυρους χαρακτήρες/trackers, αποφεύγουμε το crash
+        targetId = window.location.hash.substring(1);
+      }
+      const targetHeading = document.getElementById(targetId);
+      if (targetHeading && headings.includes(targetHeading)) {
+        const doScroll = () => {
+          const targetPos = targetHeading.getBoundingClientRect().top + window.scrollY - 80;
+          window.scrollTo({ top: targetPos, behavior: 'smooth' });
+        };
+        // ΠΡΟΣΘΗΚΗ: Αναμονή εγγυημένης φόρτωσης (εικόνες/γραμματοσειρές) αλλιώς η θέση υπολογίζεται λάθος
+      if (document.readyState === 'complete') {
+          setTimeout(doScroll, 100);
+        } else {
+          window.addEventListener('load', () => setTimeout(doScroll, 100));
+        }
+      }
+    }
+  };
+
+ const initInstantSearch = () => {
+    const INPUT_SEL = 'input[type="search"], input[type="text"], input:not([type="hidden"]):not([type="submit"]):not([type="button"])';
+    const sPop = DOM.sPop || el('search-pop');
+    const rawTargets = [];
+
+    if (sPop) {
+      const popInput = sPop.querySelector(INPUT_SEL);
+      if (popInput) rawTargets.push({ rootEl: sPop, inputEl: popInput, isPopup: true });
+    }
+
+   document.querySelectorAll('form.wiki-glass-search').forEach(formEl => {
+      if (sPop && sPop.contains(formEl)) return;
+      const actionUrl = (formEl.getAttribute('action') || '').toLowerCase();
+      if (actionUrl.includes('wikipedia.org') || (actionUrl.startsWith('http') && !actionUrl.includes(window.location.hostname))) return;
+      const fInput = formEl.querySelector(INPUT_SEL);
+      if (fInput) rawTargets.push({ rootEl: formEl, inputEl: fInput, isPopup: false });
+    });
+
+  if (!rawTargets.length) return;
+
+    let sisBooted = false;
+    let openModalApi = null;
+    const bootInstantSearchCore = () => {
+      if (sisBooted) return;
+      sisBooted = true;
+
+    if (!document.getElementById('smart-instant-search-styles')) {
+      const sisStyle = document.createElement('style');
+      sisStyle.id = 'smart-instant-search-styles';
+      sisStyle.textContent = `
+        #search-pop.is-open {
+          overflow: visible !important;
+        }
+        #search-pop:not(.is-open) .sis-results-box {
+          display: none !important;
+          pointer-events: none !important;
+        }
+        .sis-results-box {
+          display: none;
+          position: absolute;
+          top: calc(100% + 8px);
+          left: 0;
+          z-index: 99999;
+          background: #ffffff !important;
+          border-radius: 12px !important;
+          box-shadow: 0 14px 34px rgba(15, 23, 42, 0.22), 0 2px 8px rgba(15, 23, 42, 0.1) !important;
+          border: 1px solid rgba(15, 23, 42, 0.12) !important;
+          overflow-x: hidden !important;
+          overflow-y: auto !important;
+          -webkit-overflow-scrolling: touch;
+          overscroll-behavior: contain;
+          box-sizing: border-box !important;
+          text-align: left !important;
+          padding: 6px !important;
+        }
+        .sis-results-box.sis-inline-results {
+          position: absolute !important;
+          margin: 0 !important;
+        }
+        .sis-results-box.is-visible {
+          display: block !important;
+        }
+        .sis-results-box a.sis-item {
+          display: flex !important;
+          align-items: center !important;
+          justify-content: space-between !important;
+          gap: 10px !important;
+          padding: 9px 10px !important;
+          margin: 0 !important;
+          border-radius: 8px !important;
+          text-decoration: none !important;
+          background: transparent !important;
+          border: none !important;
+          transition: background 0.15s ease !important;
+          box-sizing: border-box !important;
+          width: 100% !important;
+        }
+        .sis-results-box a.sis-item:hover,
+        .sis-results-box a.sis-item.is-active {
+          background: #f1f5f9 !important;
+        }
+        .sis-results-box .sis-title {
+          flex: 1 1 auto !important;
+          min-width: 0 !important;
+          font-size: 13.5px !important;
+          font-weight: 600 !important;
+          line-height: 1.35 !important;
+          color: #0f172a !important;
+          display: -webkit-box !important;
+          -webkit-line-clamp: 2 !important;
+          -webkit-box-orient: vertical !important;
+          overflow: hidden !important;
+          word-break: break-word !important;
+        }
+        .sis-results-box mark.sis-hl {
+          background: #fef08a !important;
+          color: #0f172a !important;
+          padding: 0 2px !important;
+          border-radius: 3px !important;
+          font-weight: 700 !important;
+        }
+        .sis-results-box .sis-badge {
+          flex: 0 0 auto !important;
+          font-size: 11px !important;
+          font-weight: 700 !important;
+          padding: 3px 7px !important;
+          border-radius: 999px !important;
+          white-space: nowrap !important;
+          line-height: 1.2 !important;
+        }
+        .sis-results-box .sis-badge-page {
+          background: #eef2ff !important;
+          color: #4338ca !important;
+        }
+        .sis-results-box .sis-badge-book {
+          background: #fef3c7 !important;
+          color: #b45309 !important;
+        }
+        .sis-results-box .sis-badge-post {
+          background: #f1f5f9 !important;
+          color: #475569 !important;
+        }
+        .sis-results-box button.sis-more {
+          display: block !important;
+          width: 100% !important;
+          margin-top: 4px !important;
+          padding: 9px 10px !important;
+          border: none !important;
+          border-top: 1px solid rgba(15, 23, 42, 0.08) !important;
+          border-radius: 0 0 8px 8px !important;
+          font-family: inherit !important;
+          font-size: 12.5px !important;
+          font-weight: 700 !important;
+          color: #2563eb !important;
+          text-align: center !important;
+          background: transparent !important;
+          cursor: pointer !important;
+          box-sizing: border-box !important;
+        }
+        .sis-results-box button.sis-more:hover,
+        .sis-results-box button.sis-more.is-active {
+          background: #eff6ff !important;
+        }
+        .sis-results-box .sis-status {
+          padding: 12px 10px !important;
+          font-size: 13px !important;
+          color: #64748b !important;
+          text-align: center !important;
+        }
+        /* Αναδυόμενο Παράθυρο Όλων των Αποτελεσμάτων με Φίλτρα */
+        #sis-modal-overlay {
+          position: fixed !important;
+          inset: 0 !important;
+          z-index: 100050 !important;
+          background: rgba(15, 23, 42, 0.58) !important;
+          backdrop-filter: blur(3px);
+          -webkit-backdrop-filter: blur(3px);
+          display: none;
+          align-items: flex-start;
+          justify-content: center;
+          padding: 5vh 14px 20px !important;
+          box-sizing: border-box !important;
+        }
+        #sis-modal-overlay.is-open {
+          display: flex !important;
+        }
+        #sis-modal-overlay .sis-modal-card {
+          width: 100% !important;
+          max-width: 650px !important;
+          max-height: 86vh !important;
+          max-height: 86dvh !important;
+          background: #ffffff !important;
+          border-radius: 16px !important;
+          box-shadow: 0 24px 50px rgba(15, 23, 42, 0.3) !important;
+          border: 1px solid rgba(15, 23, 42, 0.12) !important;
+          display: flex !important;
+          flex-direction: column !important;
+          overflow: hidden !important;
+          box-sizing: border-box !important;
+          text-align: left !important;
+        }
+        #sis-modal-overlay .sis-modal-head {
+          display: flex !important;
+          align-items: center !important;
+          gap: 10px !important;
+          padding: 12px 14px !important;
+          border-bottom: 1px solid rgba(15, 23, 42, 0.08) !important;
+          background: #ffffff !important;
+          flex-shrink: 0 !important;
+        }
+        #sis-modal-overlay .sis-modal-icon {
+          font-size: 16px !important;
+          flex: 0 0 auto !important;
+          line-height: 1 !important;
+        }
+        #sis-modal-overlay input.sis-modal-input {
+          flex: 1 1 auto !important;
+          min-width: 0 !important;
+          border: 1px solid #cbd5e1 !important;
+          border-radius: 10px !important;
+          padding: 8px 12px !important;
+          font-family: inherit !important;
+          font-size: 16px !important; /* 16px: Αποτρέπει το αυτόματο zoom στο iOS Safari */
+          font-weight: 600 !important;
+          color: #0f172a !important;
+          background: #f8fafc !important;
+          outline: none !important;
+          box-sizing: border-box !important;
+        }
+        #sis-modal-overlay input.sis-modal-input:focus {
+          border-color: #2563eb !important;
+          background: #ffffff !important;
+        }
+        #sis-modal-overlay button.sis-modal-close {
+          flex: 0 0 auto !important;
+          width: 36px !important;
+          height: 36px !important;
+          border: none !important;
+          border-radius: 50% !important;
+          background: #f1f5f9 !important;
+          color: #334155 !important;
+          font-size: 22px !important;
+          line-height: 1 !important;
+          cursor: pointer !important;
+          display: flex !important;
+          align-items: center !important;
+          justify-content: center !important;
+          padding: 0 !important;
+        }
+        #sis-modal-overlay button.sis-modal-close:hover {
+          background: #e2e8f0 !important;
+          color: #0f172a !important;
+        }
+        #sis-modal-overlay .sis-modal-tabs {
+          display: flex !important;
+          align-items: center !important;
+          gap: 6px !important;
+          padding: 10px 14px !important;
+          background: #f8fafc !important;
+          border-bottom: 1px solid rgba(15, 23, 42, 0.08) !important;
+          overflow-x: auto !important;
+          -webkit-overflow-scrolling: touch;
+          scrollbar-width: none;
+          flex-shrink: 0 !important;
+          user-select: none;
+        }
+        #sis-modal-overlay .sis-modal-tabs::-webkit-scrollbar {
+          display: none;
+        }
+        #sis-modal-overlay button.sis-tab {
+          flex: 0 0 auto !important;
+          padding: 6px 12px !important;
+          border-radius: 999px !important;
+          border: 1px solid rgba(15, 23, 42, 0.12) !important;
+          background: #ffffff !important;
+          color: #475569 !important;
+          font-family: inherit !important;
+          font-size: 12.5px !important;
+          font-weight: 700 !important;
+          cursor: pointer !important;
+          white-space: nowrap !important;
+          transition: background 0.15s ease, color 0.15s ease !important;
+        }
+        #sis-modal-overlay button.sis-tab:hover {
+          background: #f1f5f9 !important;
+        }
+        #sis-modal-overlay button.sis-tab.is-active {
+          background: #2563eb !important;
+          border-color: #2563eb !important;
+          color: #ffffff !important;
+        }
+        #sis-modal-overlay .sis-modal-body {
+          flex: 1 1 auto !important;
+          overflow-y: auto !important;
+          overflow-x: hidden !important;
+          -webkit-overflow-scrolling: touch;
+          overscroll-behavior: contain;
+          padding: 8px 10px 12px !important;
+        }
+        #sis-modal-overlay a.sis-modal-item {
+          display: flex !important;
+          align-items: center !important;
+          justify-content: space-between !important;
+          gap: 12px !important;
+          padding: 11px 12px !important;
+          margin: 0 !important;
+          border-radius: 10px !important;
+          border-bottom: 1px solid rgba(15, 23, 42, 0.05) !important;
+          text-decoration: none !important;
+          background: transparent !important;
+          box-sizing: border-box !important;
+          width: 100% !important;
+        }
+       .sis-results-box a.sis-item,
+        .sis-results-box button.sis-more,
+        #sis-modal-overlay a.sis-modal-item,
+        #sis-modal-overlay button.sis-tab,
+        #sis-modal-overlay button.sis-modal-close,
+        #sis-modal-overlay button.sis-modal-loadmore {
+          touch-action: manipulation;
+          -webkit-tap-highlight-color: transparent;
+        }
+        #sis-modal-overlay a.sis-modal-item:hover,
+        #sis-modal-overlay a.sis-modal-item.is-active {
+          background: #f1f5f9 !important;
+        }
+        #sis-modal-overlay .sis-modal-item .sis-title {
+          flex: 1 1 auto !important;
+          min-width: 0 !important;
+          font-size: 14px !important;
+          font-weight: 600 !important;
+          line-height: 1.4 !important;
+          color: #0f172a !important;
+          word-break: break-word !important;
+        }
+        #sis-modal-overlay mark.sis-hl {
+          background: #fef08a !important;
+          color: #0f172a !important;
+          padding: 0 2px !important;
+          border-radius: 3px !important;
+          font-weight: 700 !important;
+        }
+        #sis-modal-overlay .sis-badge {
+          flex: 0 0 auto !important;
+          font-size: 11px !important;
+          font-weight: 700 !important;
+          padding: 3px 8px !important;
+          border-radius: 999px !important;
+          white-space: nowrap !important;
+          line-height: 1.2 !important;
+        }
+        #sis-modal-overlay .sis-badge-page { background: #eef2ff !important; color: #4338ca !important; }
+        #sis-modal-overlay .sis-badge-book { background: #fef3c7 !important; color: #b45309 !important; }
+        #sis-modal-overlay .sis-badge-post { background: #f1f5f9 !important; color: #475569 !important; }
+        #sis-modal-overlay .sis-modal-empty {
+          padding: 28px 14px !important;
+          text-align: center !important;
+          font-size: 14px !important;
+          color: #64748b !important;
+        }
+        #sis-modal-overlay button.sis-modal-loadmore {
+          display: block !important;
+          width: 100% !important;
+          margin-top: 8px !important;
+          padding: 10px 12px !important;
+          border: 1px solid rgba(37, 99, 235, 0.25) !important;
+          border-radius: 10px !important;
+          background: #eff6ff !important;
+          color: #1d4ed8 !important;
+          font-family: inherit !important;
+          font-size: 13px !important;
+          font-weight: 700 !important;
+          cursor: pointer !important;
+        }
+        @media (max-width: 600px) {
+          #sis-modal-overlay { padding: 12px 10px !important; }
+          #sis-modal-overlay .sis-modal-card {
+            max-height: 90vh !important;
+            max-height: 90dvh !important;
+            border-radius: 14px !important;
+          }
+        }
+        html body #search-pop.mobile-pos {
+          max-width: calc(100vw - 32px) !important;
+          box-sizing: border-box !important;
+        }
+        html body #search-pop.mobile-pos .wiki-search-input {
+          min-width: 0 !important;
+        }
+        @media (min-width: 769px) and (max-width: 1024px) and (pointer: fine) {
+          html body #search-pop.mobile-pos {
+            bottom: 145px !important;
+          }
+        }
+        @media (min-width: 768px) and (max-width: 1500px) and (pointer: coarse) {
+          html body #search-pop.mobile-pos {
+            bottom: 165px !important;
+            transform: translateY(20px) !important;
+          }
+          html body #search-pop.mobile-pos.is-open {
+            transform: translateY(0) !important;
+          }
+        }
+        @media screen and (min-width: 900px) and (max-width: 1500px) and (pointer: coarse) and (orientation: portrait) {
+          .sis-results-box .sis-title { font-size: 17px !important; }
+          .sis-results-box .sis-badge { font-size: 13px !important; }
+          .sis-results-box button.sis-more, .sis-results-box .sis-status { font-size: 15px !important; }
+          #sis-modal-overlay .sis-modal-item .sis-title { font-size: 17px !important; }
+          #sis-modal-overlay .sis-badge { font-size: 13px !important; }
+          #sis-modal-overlay button.sis-tab { font-size: 14.5px !important; padding: 8px 14px !important; }
+        }
+       html.sis-modal-lock, body.sis-modal-lock {
+          overflow: hidden !important;
+        }
+        @media print {
+          #smart-instant-results, .sis-results-box, #sis-modal-overlay { display: none !important; }
+        }
+      `;
+      document.head.appendChild(sisStyle);
+    }
+
+    const searchInstances = [];
+    const refreshActiveSearches = () => {
+      searchInstances.forEach(inst => inst.refresh());
+    };
+
+    const CACHE_KEY = 'smart_blog_search_v3';
+    try {
+      localStorage.removeItem('smart_blog_search_v1');
+      localStorage.removeItem('smart_blog_search_v2');
+    } catch (e) {}
+
+   const LIB_JSON_URL = 'https://cdn.jsdelivr.net/gh/valantish-sys/pieria-map@main/vivliothiki2.json';
+    const FRESH_CHECK_MS = 5 * 60 * 1000;
+    const BATCH_SIZE = 150;
+    const MAX_POSTS_CAP = 2500;
+    const MAX_SHOW = 6;
+    const MONTHS_EL = ['Ιαν', 'Φεβ', 'Μαρ', 'Απρ', 'Μαΐ', 'Ιουν', 'Ιουλ', 'Αυγ', 'Σεπ', 'Οκτ', 'Νοέ', 'Δεκ'];
+
+    let indexItems = [];
+    let isIndexing = false;
+    let loadPromise = null;
+    let lastFreshCheck = 0;
+    let cachedMetaMem = null;
+
+    const escapeHtml = (str) => String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+
+    const normGreek = (str) => (str
+      ? String(str).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ς/g, 'σ')
+      : '');
+
+    // ΒΕΛΤΙΣΤΟΠΟΙΗΣΗ: Άμεση έξοδος σε κενά πεδία & εκτέλεση βαριού regex μόνο όταν όντως υπάρχει παύλα/απόστροφο
+    const buildSearchable = (str) => {
+      if (!str) return '';
+      const g = normGreek(str);
+      const fused = /[-'’ʼ‐‑‒–—]/.test(g)
+        ? g.match(/[\p{L}\p{N}]+(?:[-'’ʼ‐‑‒–—][\p{L}\p{N}]+)+/gu)
+        : null;
+      const spaced = g.replace(/[^\p{L}\p{N}\s]+/gu, ' ').replace(/\s+/g, ' ').trim();
+      if (!fused) return spaced;
+      const compactExtra = fused.map(w => w.replace(/[-'’ʼ‐‑‒–—]+/g, '')).join(' ');
+      return `${spaced} ${compactExtra}`;
+    };
+
+    const createLibSlug = (text) => String(text || '')
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^\p{L}0-9]+/gu, '-')
+      .replace(/(^-|-$)+/g, '');
+
+    const stripHtml = (raw) => {
+      if (!raw) return '';
+      return String(raw)
+        .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+        .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+        .replace(/<[^>]+>/g, ' ')
+        .replace(/&nbsp;/gi, ' ')
+        .replace(/&amp;/gi, '&')
+        .replace(/&quot;/gi, '"')
+        .replace(/&#39;|&apos;/gi, "'")
+        .replace(/&lt;/gi, '<')
+        .replace(/&gt;/gi, '>')
+        .replace(/\s+/g, ' ')
+        .trim();
+    };
+
+    const toRelativeHref = (rawUrl) => {
+      if (!rawUrl) return '';
+      try {
+        const u = new URL(rawUrl, window.location.origin);
+        u.searchParams.delete('m');
+        return u.hostname === window.location.hostname
+          ? (u.pathname + u.search + u.hash)
+          : u.toString();
+      } catch (e) {
+        return rawUrl;
+      }
+    };
+
+    const formatPostDate = (isoStr) => {
+      if (!isoStr) return { badge: 'Άρθρο', day: 0 };
+      const d = new Date(isoStr);
+      if (isNaN(d.getTime())) return { badge: 'Άρθρο', day: 0 };
+      return {
+        badge: `${MONTHS_EL[d.getMonth()]} ${d.getFullYear()}`,
+        day: Math.floor(d.getTime() / 86400000)
+      };
+    };
+
+    const computeBooksSig = (booksArr) => {
+      if (!Array.isArray(booksArr) || !booksArr.length) return '0';
+      const valid = booksArr.filter(b => b && b.title && b.book_url);
+      if (!valid.length) return '0';
+      return `${valid.length}:${valid[0].title}:${valid[valid.length - 1].title}`;
+    };
+
+   // Αποθηκεύει μόνο μοναδικές, προ-κανονικοποιημένες λέξεις κειμένου (~45% οικονομία στο localStorage)
+    const compactBodyWords = (rawStr, nTitle, nLabels) => {
+      const s = buildSearchable(rawStr);
+      if (!s) return '';
+      const skip = new Set(`${nTitle} ${nLabels}`.split(' ').filter(Boolean));
+      const uniq = new Set();
+      const words = s.split(' ');
+      for (let i = 0; i < words.length; i++) {
+        if (words[i] && !skip.has(words[i])) uniq.add(words[i]);
+      }
+      return Array.from(uniq).join(' ');
+    };
+
+    // Tuple v3: [type, title, href, badge, nTitle, nLabels, nBody, day] — μηδενικό κόστος CPU στο άνοιγμα!
+    const hydrateTuples = (tuples) => tuples.map(t => {
+      const nTitle = t[4] || '';
+      const nLabels = t[5] || '';
+      const nBody = t[6] || '';
+      return {
+        type: t[0],
+        title: t[1],
+        href: t[2],
+        badge: t[3],
+        day: t[7] || 0,
+        nTitle,
+        nLabels,
+        nAll: `${nTitle} ${nLabels} ${nBody}`.trim(),
+        rawTuple: t
+      };
+    });
+
+    const parsePostEntry = (entry) => {
+      const linkObj = Array.isArray(entry?.link) ? entry.link.find(l => l.rel === 'alternate') : null;
+      const title = (entry?.title?.$t || '').trim();
+      if (!linkObj?.href || !title) return null;
+      const href = toRelativeHref(linkObj.href);
+      const { badge, day } = formatPostDate(entry.published?.$t);
+      const labels = Array.isArray(entry.category) ? entry.category.map(c => c.term).filter(Boolean).join(' ') : '';
+      const rawBody = entry.summary?.$t || entry.content?.$t || '';
+      const nTitle = buildSearchable(title);
+      const nLabels = buildSearchable(labels);
+      const nBody = compactBodyWords(stripHtml(rawBody).slice(0, 180), nTitle, nLabels);
+      return [3, title, href, badge, nTitle, nLabels, nBody, day];
+    };
+
+    const detectLibraryPageFallback = (pageTuples) => {
+      if (document.getElementById('premium-lib-container')) {
+        return window.location.pathname;
+      }
+      const matchPage = pageTuples.find(p => {
+        const nt = p[4] || '';
+        return nt.includes('βιβλιοθηκ') || nt.includes('γωνια αναγνωση') || nt.includes('library');
+      });
+      if (matchPage) {
+        return matchPage[2].split('?')[0].split('#')[0];
+      }
+      const domLibLinks = Array.from(document.querySelectorAll('#lib-options a[href*="/p/"]'));
+      const preferredDomLink = domLibLinks.find(a => {
+        const txt = normGreek(`${a.textContent} ${a.getAttribute('href') || ''}`);
+        return txt.includes('βιβλιοθηκ') || txt.includes('γωνια') || txt.includes('lib');
+      }) || domLibLinks[0];
+
+      return preferredDomLink?.href ? toRelativeHref(preferredDomLink.href).split('?')[0].split('#')[0] : '';
+    };
+
+    let buildPromise = null;
+
+    const buildFullIndex = () => {
+      if (buildPromise) return buildPromise;
+      isIndexing = true;
+
+      buildPromise = (async () => {
+        try {
+          const prevPages = indexItems.filter(x => x.type === 1).map(x => x.rawTuple);
+          const prevBooks = indexItems.filter(x => x.type === 2).map(x => x.rawTuple);
+          const prevPosts = indexItems.filter(x => x.type === 3).map(x => x.rawTuple);
+
+        const pagesTask = fetch(`/feeds/pages/summary?alt=json&max-results=150`)
+            .then(r => (r.ok ? r.json().then(data => ({ ok: true, data })) : { ok: false, data: null }))
+            .catch(() => ({ ok: false, data: null }));
+       const booksTask = SharedBlogData.getBooksJson()
+            .then(data => ({ ok: true, data }))
+            .catch(() => ({ ok: false, data: null }));
+
+          const postsTask = SharedBlogData.getAllPostsSummary()
+            .then(items => ({ ok: true, items }))
+            .catch(() => ({ ok: false, items: null }));
+
+          const [pagesRes, booksRes, postsRes] = await Promise.all([pagesTask, booksTask, postsTask]);
+
+          if (!pagesRes.ok && !booksRes.ok && !postsRes.ok && indexItems.length > 0) {
+            return;
+          }
+          let detectedLibPath = '';
+          let pageTuples = [];
+          const pagesUpdated = pagesRes.data?.feed?.updated?.$t || cachedMetaMem?.gUpd || '';
+
+          if (pagesRes.ok) {
+            (pagesRes.data?.feed?.entry || []).forEach(entry => {
+              const linkObj = Array.isArray(entry?.link) ? entry.link.find(l => l.rel === 'alternate') : null;
+              const title = (entry?.title?.$t || '').trim();
+              if (!linkObj?.href || !title) return;
+              const href = toRelativeHref(linkObj.href);
+              const rawHtml = entry.content?.$t || entry.summary?.$t || '';
+            if (!detectedLibPath && (href.includes('/p/blog-page_22.html') || rawHtml.includes('premium-lib-container') || rawHtml.includes('vivliothiki2.json'))) {
+                detectedLibPath = href.split('?')[0].split('#')[0];
+              }
+              const nTitle = buildSearchable(title);
+              const nBody = compactBodyWords(stripHtml(rawHtml).slice(0, 1200), nTitle, '');
+              pageTuples.push([1, title, href, '📌 Σελίδα', nTitle, '', nBody, 0]);
+            });
+          } else {
+            pageTuples = prevPages;
+          }
+
+          if (!detectedLibPath) {
+            detectedLibPath = detectLibraryPageFallback(pageTuples);
+          }
+
+          let bookTuples = [];
+          let booksSig = cachedMetaMem?.bSig || '0';
+          if (booksRes.ok && Array.isArray(booksRes.data)) {
+            booksSig = computeBooksSig(booksRes.data);
+            booksRes.data.forEach(b => {
+              if (!b || !b.title || !b.book_url) return;
+              const title = String(b.title).trim();
+              const slug = createLibSlug(title);
+              const sep = detectedLibPath.includes('?') ? '&' : '?';
+              const href = detectedLibPath ? `${detectedLibPath}${sep}book=${slug}` : b.book_url;
+              const nTitle = buildSearchable(title);
+              const nLabels = buildSearchable([b.author, b.category].filter(Boolean).join(' '));
+              bookTuples.push([2, title, href, '📖 Βιβλίο', nTitle, nLabels, '', 0]);
+            });
+          } else {
+            bookTuples = prevBooks;
+          }
+
+       const postsMap = new Map();
+          const postsUpdated = SharedBlogData.getLastPostsUpdated() || cachedMetaMem?.pUpd || '';
+          const allWavesOk = postsRes.ok;
+
+          if (postsRes.ok && Array.isArray(postsRes.items)) {
+            postsRes.items.forEach(tup => {
+              const rawTitle = tup[1] || '';
+              const href = toRelativeHref(tup[2] || '');
+              if (!rawTitle || !href || href === '#' || postsMap.has(href)) return;
+              const { badge, day } = formatPostDate(tup[0]);
+              const nTitle = buildSearchable(rawTitle);
+              const nLabels = buildSearchable((tup[4] || '').replace(/\|/g, ' '));
+              const nBody = compactBodyWords(tup[5] || '', nTitle, nLabels);
+              postsMap.set(href, [3, rawTitle, href, badge, nTitle, nLabels, nBody, day]);
+            });
+          } else {
+            prevPosts.forEach(pt => postsMap.set(pt[2], pt));
+          }
+
+          const allTuples = [...pageTuples, ...bookTuples, ...postsMap.values()];
+          if (!allTuples.length && indexItems.length > 0) return;
+
+          indexItems = hydrateTuples(allTuples);
+          lastFreshCheck = Date.now();
+
+          const isCompleteBuild = pagesRes.ok && booksRes.ok && postsRes.ok && allWavesOk;
+          cachedMetaMem = {
+            ts: isCompleteBuild ? lastFreshCheck : 0,
+            pUpd: postsRes.ok && allWavesOk ? postsUpdated : '',
+            gUpd: pagesRes.ok ? pagesUpdated : '',
+            bSig: booksRes.ok ? booksSig : '0'
+          };
+
+          if (allTuples.length > 0) {
+            try {
+              localStorage.setItem(CACHE_KEY, JSON.stringify({
+                ...cachedMetaMem,
+                pCnt: postsMap.size,
+                items: allTuples
+              }));
+            } catch (e) {}
+          }
+        } finally {
+          isIndexing = false;
+          buildPromise = null;
+          refreshActiveSearches();
+        }
+      })();
+
+      return buildPromise;
+    };
+
+    // ΔΙΟΡΘΩΣΗ: Έλεγχος φρεσκάδας αποκλειστικά μέσω μνήμης RAM χωρίς ανάγνωση localStorage σε κάθε γράμμα
+    const checkFreshnessInBackground = async (meta) => {
+      if (!meta || isIndexing || Date.now() - lastFreshCheck < FRESH_CHECK_MS) return;
+      lastFreshCheck = Date.now();
+     try {
+        const [pRes, gRes, bRes] = await Promise.all([
+          fetch('/feeds/posts/summary?alt=json&max-results=1').then(r => (r.ok ? r.json() : null)).catch(() => null),
+          fetch('/feeds/pages/summary?alt=json&max-results=1').then(r => (r.ok ? r.json() : null)).catch(() => null),
+          SharedBlogData.getBooksJson().catch(() => null)
+        ]);
+        const latestPostUpd = pRes?.feed?.updated?.$t || '';
+        const latestPageUpd = gRes?.feed?.updated?.$t || '';
+        const latestBooksSig = bRes ? computeBooksSig(bRes) : meta.bSig;
+        const ageHours = (Date.now() - (meta.ts || 0)) / 3600000;
+
+        if (
+          !isIndexing && (
+            (latestPostUpd && latestPostUpd !== meta.pUpd) ||
+            (latestPageUpd && latestPageUpd !== meta.gUpd) ||
+            (bRes && latestBooksSig !== meta.bSig) ||
+            ageHours > 12
+          )
+        ) {
+         SharedBlogData.invalidatePosts();
+          await buildFullIndex();
+        }
+      } catch (e) {}
+    };
+
+    const ensureIndexLoaded = () => {
+      if (indexItems.length > 0) {
+        if (cachedMetaMem && Date.now() - lastFreshCheck >= FRESH_CHECK_MS) {
+          checkFreshnessInBackground(cachedMetaMem);
+        }
+        return Promise.resolve();
+      }
+      if (loadPromise) return loadPromise;
+
+      loadPromise = (async () => {
+        try {
+          const raw = localStorage.getItem(CACHE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && Array.isArray(parsed.items) && parsed.items.length > 0) {
+              indexItems = hydrateTuples(parsed.items);
+              lastFreshCheck = parsed.ts || 0;
+              cachedMetaMem = {
+                ts: parsed.ts || 0,
+                pUpd: parsed.pUpd || '',
+                gUpd: parsed.gUpd || '',
+                bSig: parsed.bSig || '0'
+              };
+              checkFreshnessInBackground(cachedMetaMem);
+              return;
+            }
+          }
+        } catch (e) {}
+        await buildFullIndex();
+      })().finally(() => {
+        loadPromise = null;
+      });
+
+      return loadPromise;
+    };
+
+   const highlightTitle = (title, tokens) => {
+      const chars = Array.from(String(title || ''));
+      if (!chars.length || !tokens.length) return escapeHtml(title);
+
+      let normStr = '';
+      const normToOrig = [];
+      chars.forEach((ch, idx) => {
+        const n = ch.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ς/g, 'σ');
+        for (let k = 0; k < n.length; k++) {
+          normStr += n[k];
+          normToOrig.push(idx);
+        }
+      });
+
+      // Συμπυκνωμένος χάρτης για φωτισμό όρων όπως "e-class" ακόμα κι αν ο χρήστης γράψει "eclass"
+      let compactStr = '';
+      const compactToOrig = [];
+      for (let i = 0; i < normStr.length; i++) {
+        const c = normStr[i];
+        const isJoiner = /[-'’ʼ‐‑‒–—]/.test(c);
+        if (isJoiner && i > 0 && i < normStr.length - 1 && /[\p{L}\p{N}]/u.test(normStr[i - 1]) && /[\p{L}\p{N}]/u.test(normStr[i + 1])) {
+          continue;
+        }
+        compactStr += c;
+        compactToOrig.push(normToOrig[i]);
+      }
+
+      const hit = new Uint8Array(chars.length);
+      tokens.forEach(tok => {
+        if (!tok) return;
+        let from = 0;
+        let matchedDirect = false;
+        while (from <= normStr.length - tok.length) {
+          const pos = normStr.indexOf(tok, from);
+          if (pos === -1) break;
+          const validSingle = tok.length > 1 || pos === 0 || !/[\p{L}\p{N}]/u.test(normStr[pos - 1]);
+          if (validSingle) {
+            matchedDirect = true;
+            for (let p = pos; p < pos + tok.length; p++) {
+              hit[normToOrig[p]] = 1;
+            }
+          }
+          from = pos + 1;
+        }
+
+        if (!matchedDirect && tok.length >= 2) {
+          let cFrom = 0;
+          while (cFrom <= compactStr.length - tok.length) {
+            const cPos = compactStr.indexOf(tok, cFrom);
+            if (cPos === -1) break;
+            const startOrig = compactToOrig[cPos];
+            const endOrig = compactToOrig[cPos + tok.length - 1];
+            for (let origIdx = startOrig; origIdx <= endOrig; origIdx++) {
+              hit[origIdx] = 1;
+            }
+            cFrom = cPos + 1;
+          }
+        }
+      });
+
+      let out = '';
+      let i = 0;
+      while (i < chars.length) {
+        const isHit = hit[i];
+        let j = i + 1;
+        while (j < chars.length && hit[j] === isHit) j++;
+        const slice = escapeHtml(chars.slice(i, j).join(''));
+        out += isHit ? `<mark class="sis-hl">${slice}</mark>` : slice;
+        i = j;
+      }
+      return out;
+    };
+
+  // Εγγενής έλεγχος αρχής λέξης χωρίς regex (τα nTitle/nAll περιέχουν ήδη μόνο γράμματα, αριθμούς και μονά κενά)
+    const hasWordStart = (haystack, needle) => (
+      Boolean(haystack && needle) && (haystack.startsWith(needle) || haystack.includes(' ' + needle))
+    );
+
+    const matchToken = (haystack, tok) => (
+      tok.length === 1 ? hasWordStart(haystack, tok) : haystack.includes(tok)
+    );
+
+    const getBadgeCls = (type) => (
+      type === 1 ? 'sis-badge-page' : (type === 2 ? 'sis-badge-book' : 'sis-badge-post')
+    );
+
+    // Κοινή μηχανή ταύτισης & βαθμολόγησης (Στατικές Σελίδες πρώτες + έξυπνο ταίριασμα Β-1/Β1 & e-class/eclass)
+    const computeSearchMatches = (rawVal) => {
+      const trimmed = String(rawVal || '').trim();
+      const normRaw = normGreek(trimmed);
+      const cleanQ = normRaw.replace(/[^\p{L}\p{N}\s]+/gu, ' ').replace(/\s+/g, ' ').trim();
+      const compactQ = normRaw.replace(/[-'’ʼ‐‑‒–—]+/g, '').replace(/[^\p{L}\p{N}\s]+/gu, ' ').replace(/\s+/g, ' ').trim();
+
+     const rawChunks = normRaw
+        .replace(/[^\p{L}\p{N}\s'’ʼ‐‑‒–—-]+/gu, ' ')
+        .trim()
+        .split(/\s+/)
+        .filter(Boolean);
+
+      const groups = [];
+      const tokens = [];
+
+      for (let c = 0; c < rawChunks.length; c++) {
+        const parts = rawChunks[c].split(/[-'’ʼ‐‑‒–—]+/).filter(Boolean);
+        if (!parts.length) continue;
+        const fused = parts.join('');
+        groups.push({ fused, parts: parts.length > 1 ? parts : null });
+        tokens.push(fused);
+        if (parts.length > 1) {
+          parts.forEach(p => { if (p.length >= 2) tokens.push(p); });
+        }
+      }
+
+      if (!groups.length) {
+        return { trimmed, tokens: [], all: [], pages: [], books: [], posts: [] };
+      }
+
+      const todayDays = Math.floor(Date.now() / 86400000);
+      const matches = [];
+
+      for (let i = 0; i < indexItems.length; i++) {
+        const it = indexItems[i];
+        let allMatched = true;
+        for (let gIdx = 0; gIdx < groups.length; gIdx++) {
+          const g = groups[gIdx];
+          const ok = g.parts
+            ? (matchToken(it.nAll, g.fused) || g.parts.every(p => matchToken(it.nAll, p)))
+            : matchToken(it.nAll, g.fused);
+          if (!ok) {
+            allMatched = false;
+            break;
+          }
+        }
+        if (!allMatched) continue;
+
+        let score = 10;
+        let titleHit = false;
+
+        if ((cleanQ && it.nTitle.includes(cleanQ)) || (compactQ && it.nTitle.includes(compactQ))) {
+          score += 120;
+          titleHit = true;
+          if ((cleanQ && it.nTitle.startsWith(cleanQ)) || (compactQ && it.nTitle.startsWith(compactQ))) {
+            score += 60;
+          }
+        }
+
+        for (let gIdx = 0; gIdx < groups.length; gIdx++) {
+          const tok = groups[gIdx].fused;
+          const parts = groups[gIdx].parts;
+          if (hasWordStart(it.nTitle, tok) || (parts && parts.every(p => hasWordStart(it.nTitle, p)))) {
+            score += 50;
+            titleHit = true;
+          } else if (it.nTitle.includes(tok) || (parts && parts.every(p => matchToken(it.nTitle, p)))) {
+            score += 30;
+            titleHit = true;
+          } else if (it.nLabels.includes(tok) || (parts && parts.every(p => matchToken(it.nLabels, p)))) {
+            score += 20;
+          } else {
+            score += 5;
+          }
+        }
+
+        if (it.type === 3 && it.day > 0) {
+          const ageDays = Math.max(0, todayDays - it.day);
+          score += Math.max(0, 18 - Math.floor(ageDays / 60));
+        }
+
+        matches.push({ item: it, score, titleHit });
+      }
+
+      matches.sort((a, b) => {
+        if (b.score !== a.score) return b.score - a.score;
+        return (b.item.day || 0) - (a.item.day || 0);
+      });
+
+      const titlePages = [];
+      const bodyPagesLead = [];
+      const bodyPagesRest = [];
+      const otherItems = [];
+      const books = [];
+      const posts = [];
+
+      for (let i = 0; i < matches.length; i++) {
+        const m = matches[i];
+        if (m.item.type === 1) {
+          if (m.titleHit) titlePages.push(m);
+          else if (bodyPagesLead.length < 2) bodyPagesLead.push(m);
+          else bodyPagesRest.push(m);
+        } else {
+          otherItems.push(m);
+          if (m.item.type === 2) books.push(m);
+          else posts.push(m);
+        }
+      }
+
+      return {
+        trimmed,
+        tokens,
+        all: [...titlePages, ...bodyPagesLead, ...otherItems, ...bodyPagesRest],
+        pages: [...titlePages, ...bodyPagesLead, ...bodyPagesRest],
+        books,
+        posts
+      };
+    };
+
+    // --- ΑΝΑΔΥΟΜΕΝΟ ΠΑΡΑΘΥΡΟ ΟΛΩΝ ΤΩΝ ΑΠΟΤΕΛΕΣΜΑΤΩΝ ΜΕ ΦΙΛΤΡΑ (Λύση 2) ---
+    // --- ΑΝΑΔΥΟΜΕΝΟ ΠΑΡΑΘΥΡΟ ΟΛΩΝ ΤΩΝ ΑΠΟΤΕΛΕΣΜΑΤΩΝ ΜΕ ΦΙΛΤΡΑ (Λύση 2) ---
+    const modalOverlay = document.createElement('div');
+    modalOverlay.id = 'sis-modal-overlay';
+    modalOverlay.setAttribute('data-no-preview', 'true');
+    modalOverlay.innerHTML = `
+      <div class="sis-modal-card" role="dialog" aria-modal="true" aria-label="Αποτελέσματα Αναζήτησης">
+        <div class="sis-modal-head">
+          <span class="sis-modal-icon">🔎</span>
+          <input type="search" class="sis-modal-input" placeholder="Αναζήτηση σε σελίδες, βιβλία & άρθρα..." autocomplete="off" spellcheck="false" />
+          <button type="button" class="sis-modal-close" title="Κλείσιμο">&times;</button>
+        </div>
+        <div class="sis-modal-tabs">
+          <button type="button" class="sis-tab is-active" data-tab="all">Όλα (0)</button>
+          <button type="button" class="sis-tab" data-tab="pages">📌 Σελίδες (0)</button>
+          <button type="button" class="sis-tab" data-tab="books">📖 Βιβλία (0)</button>
+          <button type="button" class="sis-tab" data-tab="posts">📰 Άρθρα (0)</button>
+        </div>
+        <div class="sis-modal-body"></div>
+      </div>
+    `;
+    document.body.appendChild(modalOverlay);
+
+    const modalCard = modalOverlay.querySelector('.sis-modal-card');
+    const modalInput = modalOverlay.querySelector('.sis-modal-input');
+    const modalCloseBtn = modalOverlay.querySelector('.sis-modal-close');
+    const modalTabsWrap = modalOverlay.querySelector('.sis-modal-tabs');
+    const modalTabs = Array.from(modalOverlay.querySelectorAll('button.sis-tab'));
+    const modalBody = modalOverlay.querySelector('.sis-modal-body');
+
+   const MODAL_CHUNK = 100;
+    let activeTab = 'all';
+    let visibleLimit = MODAL_CHUNK;
+    let modalActiveIdx = -1;
+    let modalVpTicking = false;
+    let lastSourceInput = null;
+
+    // ΔΙΟΡΘΩΣΗ iOS Safari & Android: Προσαρμόζει δυναμικά το Modal πάνω από το εικονικό πληκτρολόγιο
+    const syncModalViewport = () => {
+      if (!modalOverlay.classList.contains('is-open')) return;
+      const vv = window.visualViewport;
+      if (!vv) return;
+      modalOverlay.style.setProperty('top', `${Math.round(vv.offsetTop)}px`, 'important');
+      modalOverlay.style.setProperty('height', `${Math.round(vv.height)}px`, 'important');
+      modalOverlay.style.setProperty('bottom', 'auto', 'important');
+
+      const isCompactH = vv.height < 520;
+      if (isCompactH) {
+        modalOverlay.style.setProperty('padding-top', '8px', 'important');
+        modalOverlay.style.setProperty('padding-bottom', '8px', 'important');
+      } else {
+        modalOverlay.style.removeProperty('padding-top');
+        modalOverlay.style.removeProperty('padding-bottom');
+      }
+      const availH = Math.max(160, Math.round(vv.height - (isCompactH ? 16 : 40)));
+      modalCard.style.setProperty('max-height', `${availH}px`, 'important');
+    };
+
+    // Αποτροπή κύλισης της πίσω σελίδας στο iOS Safari όταν ο χρήστης σέρνει το δάχτυλο εκτός της λίστας
+    modalOverlay.addEventListener('touchmove', (e) => {
+      if (!e.target.closest('.sis-modal-body, .sis-modal-tabs')) {
+        if (e.cancelable) e.preventDefault();
+      }
+    }, { passive: false });
+
+    const resetModalTabCounts = () => {
+      modalTabs.forEach(btn => {
+        const t = btn.dataset.tab;
+        const labelBase = t === 'all' ? 'Όλα' : (t === 'pages' ? '📌 Σελίδες' : (t === 'books' ? '📖 Βιβλία' : '📰 Άρθρα'));
+        btn.textContent = `${labelBase} (0)`;
+        btn.classList.toggle('is-active', t === activeTab);
+      });
+    };
+
+    const renderModalResults = (resetScroll = true) => {
+      const trimmed = String(modalInput.value || '').trim();
+      modalActiveIdx = -1;
+
+      if (indexItems.length === 0 && isIndexing) {
+        modalBody.innerHTML = `<div class="sis-modal-empty">⏳ Προετοιμασία πλήρους καταλόγου...</div>`;
+        return;
+      }
+
+      if (trimmed.length < 2) {
+        resetModalTabCounts();
+        const promptMsg = trimmed.length === 1
+          ? 'Πληκτρολογήστε τουλάχιστον 2 χαρακτήρες για αναζήτηση.'
+          : 'Πληκτρολογήστε μια λέξη για αναζήτηση.';
+        modalBody.innerHTML = `<div class="sis-modal-empty">${promptMsg}</div>`;
+        return;
+      }
+
+      const res = computeSearchMatches(trimmed);
+      if (!res.tokens.length) {
+        resetModalTabCounts();
+        modalBody.innerHTML = `<div class="sis-modal-empty">Πληκτρολογήστε μια λέξη για αναζήτηση.</div>`;
+        return;
+      }
+
+      const counts = {
+        all: res.all.length,
+        pages: res.pages.length,
+        books: res.books.length,
+        posts: res.posts.length
+      };
+
+      modalTabs.forEach(btn => {
+        const t = btn.dataset.tab;
+        const labelBase = t === 'all' ? 'Όλα' : (t === 'pages' ? '📌 Σελίδες' : (t === 'books' ? '📖 Βιβλία' : '📰 Άρθρα'));
+        btn.textContent = `${labelBase} (${counts[t] || 0})`;
+        btn.classList.toggle('is-active', t === activeTab);
+      });
+
+      const currentList = res[activeTab] || res.all;
+
+      if (currentList.length === 0) {
+        const msg = res.all.length > 0
+          ? 'Δεν υπάρχουν αποτελέσματα σε αυτή την κατηγορία — επιλέξτε άλλη καρτέλα πιο πάνω.'
+          : `Δεν βρέθηκαν αποτελέσματα για «${escapeHtml(trimmed)}».`;
+        modalBody.innerHTML = `<div class="sis-modal-empty">${msg}</div>`;
+        return;
+      }
+
+      const slice = currentList.slice(0, visibleLimit);
+      const rowsHtml = slice.map(({ item }) => `
+        <a class="sis-modal-item" href="${escapeHtml(item.href)}">
+          <span class="sis-title">${highlightTitle(item.title, res.tokens)}</span>
+          <span class="sis-badge ${getBadgeCls(item.type)}">${escapeHtml(item.badge)}</span>
+        </a>
+      `).join('');
+
+      const remaining = currentList.length - slice.length;
+      const loadMoreHtml = remaining > 0
+        ? `<button type="button" class="sis-modal-loadmore">Εμφάνιση υπολοίπων (${remaining}) &darr;</button>`
+        : '';
+
+      modalBody.innerHTML = rowsHtml + loadMoreHtml;
+      if (resetScroll) modalBody.scrollTop = 0;
+    };
+
+  let modalVpBound = false;
+    const scheduleModalViewport = () => {
+      if (!modalOverlay.classList.contains('is-open') || modalVpTicking) return;
+      modalVpTicking = true;
+      window.requestAnimationFrame(() => {
+        modalVpTicking = false;
+        syncModalViewport();
+      });
+    };
+    const bindModalVp = (active) => {
+      if (active === modalVpBound) return;
+      modalVpBound = active;
+      const fn = active ? 'addEventListener' : 'removeEventListener';
+      const opt = active ? { passive: true } : undefined;
+      window[fn]('resize', scheduleModalViewport, opt);
+      window.visualViewport?.[fn]('resize', scheduleModalViewport, opt);
+      window.visualViewport?.[fn]('scroll', scheduleModalViewport, opt);
+    };
+
+ const closeResultsModal = (fromPop) => {
+      if (!modalOverlay.classList.contains('is-open')) return;
+      if (fromPop !== true) window._modalBackGuard?.close('sis-modal');
+      modalOverlay.classList.remove('is-open');
+      bindModalVp(false);
+      modalInput.blur();
+      DOM.html.classList.remove('sis-modal-lock');
+      DOM.body.classList.remove('sis-modal-lock');
+      modalOverlay.style.removeProperty('top');
+      modalOverlay.style.removeProperty('height');
+      modalOverlay.style.removeProperty('bottom');
+      modalOverlay.style.removeProperty('padding-top');
+      modalOverlay.style.removeProperty('padding-bottom');
+      modalCard.style.removeProperty('max-height');
+      modalActiveIdx = -1;
+    };
+
+    const openResultsModal = (initialQuery, srcInput = null) => {
+      const q = String(initialQuery ?? '').trim();
+      lastSourceInput = srcInput;
+      srcInput?.blur();
+      searchInstances.forEach(inst => inst.close());
+      if (sPop) sPop.classList.remove('is-open');
+
+      DOM.html.classList.add('sis-modal-lock');
+      DOM.body.classList.add('sis-modal-lock');
+
+      activeTab = 'all';
+      visibleLimit = MODAL_CHUNK;
+      modalInput.value = q;
+      modalOverlay.classList.add('is-open');
+      window._modalBackGuard?.open('sis-modal', () => closeResultsModal(true), modalOverlay);
+      bindModalVp(true);
+      syncModalViewport();
+      const p = ensureIndexLoaded();
+      renderModalResults(true);
+      p.then(() => {
+        if (modalOverlay.classList.contains('is-open')) renderModalResults(false);
+      });
+
+     if (!window.matchMedia('(pointer: coarse)').matches) {
+        setTimeout(() => {
+          modalInput.focus({ preventScroll: true });
+          const len = modalInput.value.length;
+          try { modalInput.setSelectionRange(len, len); } catch (e) {}
+        }, 40);
+      }
+    };
+    openModalApi = openResultsModal;
+
+    searchInstances.push({
+      refresh: () => {
+        if (modalOverlay.classList.contains('is-open')) renderModalResults(false);
+      },
+      close: () => {}
+    });
+
+    modalCloseBtn.addEventListener('click', closeResultsModal);
+    modalOverlay.addEventListener('click', (e) => {
+      if (e.target === modalOverlay) closeResultsModal();
+    });
+
+    modalTabsWrap.addEventListener('click', (e) => {
+      const tabBtn = e.target.closest('button.sis-tab');
+      if (!tabBtn) return;
+      activeTab = tabBtn.dataset.tab || 'all';
+      visibleLimit = MODAL_CHUNK;
+      renderModalResults(true);
+    });
+
+    let modalInputTimer;
+    modalInput.addEventListener('input', () => {
+      clearTimeout(modalInputTimer);
+      visibleLimit = MODAL_CHUNK;
+      if (lastSourceInput) lastSourceInput.value = modalInput.value;
+      modalInputTimer = setTimeout(() => renderModalResults(true), 60);
+    });
+
+    modalInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        closeResultsModal();
+        return;
+      }
+
+      const modalItems = Array.from(modalBody.querySelectorAll('a.sis-modal-item, button.sis-modal-loadmore'));
+      if (e.key === 'ArrowDown' && modalItems.length) {
+        e.preventDefault();
+        modalActiveIdx = (modalActiveIdx + 1) % modalItems.length;
+        modalItems.forEach((elIt, idx) => elIt.classList.toggle('is-active', idx === modalActiveIdx));
+        modalItems[modalActiveIdx].scrollIntoView({ block: 'nearest' });
+        return;
+      }
+      if (e.key === 'ArrowUp' && modalItems.length) {
+        e.preventDefault();
+        modalActiveIdx = modalActiveIdx <= 0 ? modalItems.length - 1 : modalActiveIdx - 1;
+        modalItems.forEach((elIt, idx) => elIt.classList.toggle('is-active', idx === modalActiveIdx));
+        modalItems[modalActiveIdx].scrollIntoView({ block: 'nearest' });
+        return;
+      }
+
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        if (modalActiveIdx >= 0 && modalItems[modalActiveIdx]) {
+          if (modalItems[modalActiveIdx].tagName === 'BUTTON') {
+            visibleLimit += MODAL_CHUNK;
+            renderModalResults(false);
+         } else {
+            const targetHref = modalItems[modalActiveIdx].href;
+            if (window._modalBackGuard?.navigateTo) {
+              window._modalBackGuard.navigateTo('sis-modal', targetHref);
+            } else {
+              closeResultsModal(true);
+              window.location.href = targetHref;
+            }
+          }
+        } else if (window.matchMedia('(pointer: coarse)').matches) {
+          modalInput.blur();
+        }
+      }
+    });
+
+    modalBody.addEventListener('click', (e) => {
+      const moreBtn = e.target.closest('button.sis-modal-loadmore');
+      if (moreBtn) {
+        e.preventDefault();
+        visibleLimit += MODAL_CHUNK;
+        renderModalResults(false);
+        return;
+      }
+      if (e.target.closest('a.sis-modal-item') && !e.metaKey && !e.ctrlKey && !e.shiftKey) {
+        closeResultsModal(true);
+      }
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && modalOverlay.classList.contains('is-open')) {
+        closeResultsModal();
+      }
+    });
+
+    window.addEventListener('pagehide', () => closeResultsModal(true));
+    window.addEventListener('pageshow', (e) => {
+      if (e.persisted) closeResultsModal(true);
+    });
+
+    // Ενιαίος ελεγκτής τόσο για το #search-pop όσο και για τη μόνιμη μπάρα .wiki-glass-search (HTML26)
+    const setupSearchInstance = ({ rootEl, inputEl, isPopup }) => {
+      inputEl.setAttribute('autocomplete', 'off');
+      inputEl.setAttribute('spellcheck', 'false');
+
+      const resultsBox = document.createElement('div');
+      if (isPopup) resultsBox.id = 'smart-instant-results';
+      resultsBox.className = isPopup ? 'sis-results-box' : 'sis-results-box sis-inline-results';
+      resultsBox.setAttribute('role', 'listbox');
+      (isPopup ? rootEl : document.body).appendChild(resultsBox);
+
+     let localActiveIdx = -1;
+      let localAnimTimer;
+      let isInlineOpen = false;
+      let posTicking = false;
+      let touchInteractionUntil = 0;
+
+      // Αποτρέπει το πρόωρο blur μόνο πάνω σε αποτελέσματα/κουμπιά ώστε να σέρνεται ελεύθερα το scrollbar!
+      resultsBox.addEventListener('mousedown', (e) => {
+        if (e.target.closest('a, button')) e.preventDefault();
+      });
+      resultsBox.addEventListener('touchstart', () => {
+        touchInteractionUntil = Date.now() + 450;
+      }, { passive: true });
+
+      const isOpenNow = () => (isPopup ? rootEl.classList.contains('is-open') : isInlineOpen);
+
+    let dropVpBound = false;
+      const bindDropdownVp = (active) => {
+        if (active === dropVpBound) return;
+        dropVpBound = active;
+        const fn = active ? 'addEventListener' : 'removeEventListener';
+        const opt = active ? { passive: true } : undefined;
+        window[fn]('resize', scheduleDropdownPosition, opt);
+        window[fn]('scroll', scheduleDropdownPosition, opt);
+        window.visualViewport?.[fn]('resize', scheduleDropdownPosition, opt);
+        window.visualViewport?.[fn]('scroll', scheduleDropdownPosition, opt);
+      };
+
+      const hideResults = () => {
+        resultsBox.classList.remove('is-visible');
+        bindDropdownVp(false);
+        localActiveIdx = -1;
+      };
+
+      const closeInstance = () => {
+        isInlineOpen = false;
+        hideResults();
+      };
+
+      const updateDropdownPosition = () => {
+        if (!isOpenNow() || !resultsBox.classList.contains('is-visible')) return;
+        if (Date.now() < touchInteractionUntil) return;
+
+        const rect = rootEl.getBoundingClientRect();
+        if (rect.width === 0 && rect.height === 0) {
+          closeInstance();
+          return;
+        }
+
+        const vw = document.documentElement.clientWidth || window.innerWidth;
+        const vv = window.visualViewport;
+        const viewTop = vv ? vv.offsetTop : 0;
+        const viewBottom = vv ? (vv.offsetTop + vv.height) : window.innerHeight;
+        const spaceBelow = viewBottom - rect.bottom - 12;
+        const spaceAbove = rect.top - viewTop - 12;
+
+        if (isPopup) {
+          const popW = rootEl.offsetWidth || rect.width;
+          const isMobLayout = rootEl.classList.contains('mobile-pos');
+
+          if (isMobLayout && popW >= 240) {
+            resultsBox.style.width = '100%';
+            resultsBox.style.left = '0px';
+            resultsBox.style.right = 'auto';
+          } else {
+            const targetW = Math.max(popW, Math.min(360, vw - 20));
+            resultsBox.style.width = `${targetW}px`;
+            let offsetLeft = 0;
+            if (rect.left + targetW > vw - 10) {
+              offsetLeft = (vw - 10) - (rect.left + targetW);
+            }
+            if (rect.left + offsetLeft < 10) {
+              offsetLeft = 10 - rect.left;
+            }
+            resultsBox.style.left = `${offsetLeft}px`;
+            resultsBox.style.right = 'auto';
+          }
+
+          if (spaceBelow >= 170 || spaceBelow >= spaceAbove) {
+            resultsBox.style.top = 'calc(100% + 8px)';
+            resultsBox.style.bottom = 'auto';
+            resultsBox.style.maxHeight = `${Math.max(95, Math.min(340, Math.floor(spaceBelow)))}px`;
+          } else {
+            resultsBox.style.bottom = 'calc(100% + 8px)';
+            resultsBox.style.top = 'auto';
+            resultsBox.style.maxHeight = `${Math.max(95, Math.min(340, Math.floor(spaceAbove)))}px`;
+          }
+        } else {
+          // Στα κινητά δεν κλείνουμε οριστικά το inline search αν ο browser σκρολάρει ενώ γράφουμε!
+          if (rect.bottom < viewTop || rect.top > viewBottom) {
+            if (document.activeElement !== inputEl) closeInstance();
+            return;
+          }
+          const targetW = Math.min(vw - 20, Math.max(rect.width, 320));
+          let leftPos = rect.left + window.scrollX;
+          leftPos = Math.max(window.scrollX + 10, Math.min(leftPos, window.scrollX + vw - 10 - targetW));
+
+          resultsBox.style.width = `${targetW}px`;
+          resultsBox.style.left = `${Math.round(leftPos)}px`;
+          resultsBox.style.right = 'auto';
+          resultsBox.style.bottom = 'auto';
+
+        if (spaceBelow >= 170 || spaceBelow >= spaceAbove) {
+            resultsBox.style.maxHeight = `${Math.max(120, Math.min(340, Math.floor(spaceBelow)))}px`;
+            resultsBox.style.top = `${Math.round(rect.bottom + window.scrollY + 8)}px`;
+            resultsBox.style.transform = 'none';
+          } else {
+            resultsBox.style.maxHeight = `${Math.max(120, Math.min(340, Math.floor(spaceAbove)))}px`;
+            resultsBox.style.top = `${Math.round(rect.top + window.scrollY - 8)}px`;
+            resultsBox.style.transform = 'translateY(-100%)';
+          }
+        }
+      };
+
+      const scheduleDropdownPosition = () => {
+        if (!isOpenNow() || !resultsBox.classList.contains('is-visible') || posTicking) return;
+        posTicking = true;
+        window.requestAnimationFrame(() => {
+          posTicking = false;
+          updateDropdownPosition();
+        });
+      };
+
+      const renderSearch = (rawVal) => {
+        const trimmed = String(rawVal || '').trim();
+        if (!isOpenNow() || trimmed.length < 2) {
+          hideResults();
+          return;
+        }
+
+      if (indexItems.length === 0 && isIndexing) {
+          resultsBox.innerHTML = `<div class="sis-status">⏳ Προετοιμασία αναζήτησης...</div>`;
+          resultsBox.classList.add('is-visible');
+          bindDropdownVp(true);
+          updateDropdownPosition();
+          return;
+        }
+
+        const res = computeSearchMatches(trimmed);
+        if (!res.tokens.length) {
+          hideResults();
+          return;
+        }
+
+        const orderedMatches = res.all;
+        const topMatches = orderedMatches.slice(0, MAX_SHOW);
+        const safeRaw = escapeHtml(trimmed);
+
+        if (topMatches.length === 0) {
+          resultsBox.innerHTML = `<div class="sis-status">Δεν βρέθηκαν αποτελέσματα για «${safeRaw}»</div>`;
+        } else {
+          const rowsHtml = topMatches.map(({ item }) => `
+            <a class="sis-item" role="option" href="${escapeHtml(item.href)}">
+              <span class="sis-title">${highlightTitle(item.title, res.tokens)}</span>
+              <span class="sis-badge ${getBadgeCls(item.type)}">${escapeHtml(item.badge)}</span>
+            </a>
+          `).join('');
+
+          const btnLabel = orderedMatches.length > MAX_SHOW
+            ? `Δείτε όλα τα αποτελέσματα (${orderedMatches.length}) &rarr;`
+            : `Προβολή με φίλτρα κατηγορίας (${orderedMatches.length}) &rarr;`;
+
+          resultsBox.innerHTML = `${rowsHtml}<button type="button" class="sis-more">${btnLabel}</button>`;
+        }
+
+       localActiveIdx = -1;
+        resultsBox.classList.add('is-visible');
+        bindDropdownVp(true);
+        updateDropdownPosition();
+      };
+
+      const handleTriggerFullModal = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (inputEl.value.trim().length >= 2) {
+          openResultsModal(inputEl.value, inputEl);
+        } else {
+          inputEl.focus();
+        }
+      };
+
+      const searchForm = rootEl.tagName === 'FORM' ? rootEl : rootEl.querySelector('form');
+      if (searchForm) {
+        searchForm.addEventListener('submit', handleTriggerFullModal);
+      } else {
+        rootEl.querySelectorAll('button[type="submit"], input[type="submit"]').forEach(subBtn => {
+          subBtn.addEventListener('click', handleTriggerFullModal);
+        });
+      }
+
+      const instanceApi = {
+        refresh: () => {
+          if (isOpenNow() && inputEl.value.trim().length >= 2) renderSearch(inputEl.value);
+        },
+        close: closeInstance
+      };
+      searchInstances.push(instanceApi);
+
+      let inputTimer;
+      inputEl.addEventListener('input', () => {
+        clearTimeout(inputTimer);
+        searchInstances.forEach(other => { if (other !== instanceApi) other.close(); });
+        if (!isPopup) {
+          isInlineOpen = true;
+          closeAllMenus();
+        }
+        ensureIndexLoaded();
+        inputTimer = setTimeout(() => renderSearch(inputEl.value), 60);
+      });
+
+      inputEl.addEventListener('focus', () => {
+        searchInstances.forEach(other => { if (other !== instanceApi) other.close(); });
+        if (!isPopup) {
+          isInlineOpen = true;
+          closeAllMenus();
+        }
+        ensureIndexLoaded();
+        if (inputEl.value.trim().length >= 2) renderSearch(inputEl.value);
+      });
+
+      inputEl.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          closeInstance();
+          if (isPopup) closeAllMenus();
+          inputEl.blur();
+          return;
+        }
+
+        if (e.key === 'Enter') {
+          const navEls = resultsBox.classList.contains('is-visible')
+            ? Array.from(resultsBox.querySelectorAll('a.sis-item, button.sis-more'))
+            : [];
+
+          e.preventDefault();
+          e.stopPropagation();
+
+          if (localActiveIdx >= 0 && navEls[localActiveIdx]) {
+            if (navEls[localActiveIdx].tagName === 'BUTTON') {
+              openResultsModal(inputEl.value, inputEl);
+            } else {
+              window.location.href = navEls[localActiveIdx].href;
+            }
+          } else if (inputEl.value.trim().length >= 2) {
+            openResultsModal(inputEl.value, inputEl);
+          }
+          return;
+        }
+
+        if (!resultsBox.classList.contains('is-visible')) return;
+        const navEls = Array.from(resultsBox.querySelectorAll('a.sis-item, button.sis-more'));
+        if (!navEls.length) return;
+
+        if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          localActiveIdx = (localActiveIdx + 1) % navEls.length;
+          navEls.forEach((elItem, idx) => elItem.classList.toggle('is-active', idx === localActiveIdx));
+          navEls[localActiveIdx].scrollIntoView({ block: 'nearest' });
+        } else if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          localActiveIdx = localActiveIdx <= 0 ? navEls.length - 1 : localActiveIdx - 1;
+          navEls.forEach((elItem, idx) => elItem.classList.toggle('is-active', idx === localActiveIdx));
+          navEls[localActiveIdx].scrollIntoView({ block: 'nearest' });
+        }
+      });
+
+      resultsBox.addEventListener('click', (e) => {
+        const moreBtn = e.target.closest('button.sis-more');
+        if (moreBtn) {
+          e.preventDefault();
+          e.stopPropagation();
+          openResultsModal(inputEl.value, inputEl);
+          return;
+        }
+       const clickedLink = e.target.closest('a.sis-item');
+        if (clickedLink && !e.metaKey && !e.ctrlKey && !e.shiftKey) {
+          if (isPopup) rootEl.classList.remove('is-open');
+          closeInstance();
+        }
+      });
+
+      if (isPopup) {
+        rootEl.addEventListener('transitionend', updateDropdownPosition);
+
+        const popObserver = new MutationObserver(() => {
+          clearTimeout(localAnimTimer);
+          if (rootEl.classList.contains('is-open')) {
+            searchInstances.forEach(other => { if (other !== instanceApi) other.close(); });
+            window.requestAnimationFrame(updateDropdownPosition);
+            localAnimTimer = setTimeout(updateDropdownPosition, 260);
+            ensureIndexLoaded().then(() => {
+              if (rootEl.classList.contains('is-open') && inputEl.value.trim().length >= 2) {
+                renderSearch(inputEl.value);
+              }
+            });
+          } else {
+            hideResults();
+          }
+        });
+        popObserver.observe(rootEl, { attributes: true, attributeFilter: ['class'] });
+
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape' && !modalOverlay.classList.contains('is-open') && rootEl.classList.contains('is-open')) {
+            closeInstance();
+            closeAllMenus();
+          }
+        });
+      } else {
+        const handleOutsideInline = (e) => {
+          if (!isInlineOpen) return;
+          const t = e.target;
+          if (!rootEl.contains(t) && !resultsBox.contains(t)) {
+            closeInstance();
+          }
+        };
+        document.addEventListener('mousedown', handleOutsideInline, true);
+        document.addEventListener('touchstart', handleOutsideInline, { capture: true, passive: true });
+      }
+
+if (document.activeElement === inputEl) {
+        if (!isPopup) isInlineOpen = true;
+        ensureIndexLoaded();
+      }
+    };
+
+      rawTargets.forEach(setupSearchInstance);
+    };
+
+    window._ensureInstantSearch = bootInstantSearchCore;
+
+    ['search-fab', 'search-fab-mob', 'search-trigger-lib'].forEach(id => {
+      const btn = el(id);
+      if (btn) {
+        btn.addEventListener('pointerenter', bootInstantSearchCore, { once: true, passive: true });
+        btn.addEventListener('touchstart', bootInstantSearchCore, { once: true, passive: true });
+      }
+    });
+
+    rawTargets.forEach(({ rootEl, inputEl, isPopup }) => {
+      if (!isPopup) {
+        ['pointerenter', 'touchstart', 'focusin'].forEach(evt => {
+          rootEl.addEventListener(evt, bootInstantSearchCore, { once: true, passive: true });
+        });
+        rootEl.addEventListener('submit', (e) => {
+          if (!sisBooted) {
+            bootInstantSearchCore();
+            if (inputEl.value.trim().length >= 2 && openModalApi) {
+              e.preventDefault();
+              e.stopPropagation();
+              openModalApi(inputEl.value, inputEl);
+            }
+          }
+        });
+      } else {
+        inputEl.addEventListener('focus', bootInstantSearchCore, { once: true, passive: true });
+      }
+    });
+  };
+
+// Απευθείας κλήση, αφού το initWidget τρέχει πλέον με ασφάλεια μετά το DOM
+    initInstantSearch();
+    initAutoToC();
+  };
+
+  // Εγγυημένη σύνδεση των κουμπιών αφού φορτώσει πλήρως η σελίδα
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initWidget);
+  } else {
+    initWidget();
+  }
+})();
+
+// ==========================================
+// 8. Global Συναρτήσεις HTML onclick
+// ==========================================
+window.toggleContactMenu = (e, isMobile) => {
+  e?.stopPropagation();
+document.getElementById('lib-options')?.classList.remove('show');
+  
+ const sPop = document.getElementById('search-pop');
+  if (sPop && sPop.classList.contains('is-open')) {
+      sPop.classList.remove('is-open');
+      const inputField = sPop.querySelector('input');
+      if (inputField) inputField.blur();
+  }
+document.getElementById('a11y-menu')?.classList.remove('is-open');
+  document.getElementById('share-options')?.classList.remove('show');
+  
+  // ΠΡΟΣΘΗΚΗ: Άμεσο κλείσιμο του Χάρτη Άρθρου για αποφυγή επικάλυψης (overlap) στα κινητά
+  document.getElementById('smart-toc-panel')?.classList.remove('is-open');
+  document.getElementById('smart-toc-wrapper')?.classList.remove('is-open');
+
+  if(isMobile && typeof window.toggleSpeedDial === 'function') window.toggleSpeedDial(true);
+
+  const contactMenu = document.getElementById('contact-options');
+  contactMenu?.classList.toggle('mobile-pos', isMobile);
+  contactMenu?.classList.toggle('show');
+};
+
+
+window.handleSearchFromLib = (e) => {
+  e?.preventDefault();
+  e?.stopPropagation();
+  document.getElementById('lib-options')?.classList.remove('show');
+  document.getElementById('contact-options')?.classList.remove('show');
+  document.getElementById('a11y-menu')?.classList.remove('is-open');
+  document.getElementById('share-options')?.classList.remove('show');
+  
+  // ΠΡΟΣΘΗΚΗ: Άμεσο κλείσιμο του Χάρτη Άρθρου για αποφυγή επικάλυψης (overlap) στα κινητά
+  document.getElementById('smart-toc-panel')?.classList.remove('is-open');
+  document.getElementById('smart-toc-wrapper')?.classList.remove('is-open');
+
+const sPop = document.getElementById('search-pop');
+  if (sPop) {
+    window._ensureInstantSearch?.();
+    const isMobile = true;
+    sPop.classList.toggle('mobile-pos', isMobile);
+    sPop.classList.add('is-open');
+    
+    // ΠΡΟΣΘΗΚΗ: Ίδια λογική Auto-Focus
+    const inputField = sPop.querySelector('input[type="text"], input[type="search"]');
+   if (inputField) {
+            // ΔΙΟΡΘΩΣΗ: Ακύρωση Auto-Focus στα κινητά (iOS) για αποφυγή βίαιου Zoom
+            if (!window.matchMedia('(pointer: coarse)').matches) {
+                inputField.focus({ preventScroll: true }); 
+                setTimeout(() => inputField.focus({ preventScroll: true }), 100); 
+            }
+        }
+    
+    if(isMobile && typeof window.toggleSpeedDial === 'function') window.toggleSpeedDial(true);
+  }
+};
+window.triggerContactMenu = (e) => {
+  e?.preventDefault();
+
+  const isMobile = true;
+  
+  window.toggleContactMenu(e, isMobile);
+};
+
+;(() => {
+  'use strict';
+  // stoixia
+const initStoixiaModule = () => {
+  if (!document.querySelector('.school-stats-wrapper') && !document.getElementById('glassModal')) return;
+  const modalData = {
+    "Τμήματα": { 
+      icon: "🏫✨", 
+      text: "Καλώς ήρθατε! Περιηγηθείτε στα μονοπάτια της ιστορίας του σχολείου, του χωριού μας και της Πιερίας μέσα από τους χάρτες και όχι μόνο! Πατήστε τον παρακάτω σύνδεσμο για να ξεκινήσετε την εξερεύνηση!",
+      primaryBtn: "Δείτε εδώ 🚀",
+      themeColor: "#3b82f6" // Ακαδημαϊκό Μπλε
+    },
+    "Μαθητές/τριες": { 
+      icon: "👧👦🌟", 
+      text: "Εδώ θα ανακαλύψετε όλες τις δράσεις, γιορτές και δραστηριότητες των παιδιών. Δείτε τις δημιουργίες τους!",
+      primaryBtn: "Δείτε εδώ 🚀",
+      themeColor: "#f97316" // Χαρούμενο Πορτοκαλί
+    },
+    "Εκπαιδευτικοί": { 
+      icon: "👩‍🏫👨‍🏫💡", 
+      text: "Γνωρίστε το προσωπικό του σχολείου και διαβάστε χρήσιμα άρθρα για το σχολείο, την υγεία, την ψυχολογία και το παιχνίδι.",
+      primaryBtn: "Εκπαιδευτικοί 👩‍🏫",
+      secondaryBtn: { text: "Άρθρα 📖", url: "https://dimperist.blogspot.com/p/blog-page_89.html" },
+      themeColor: "#10b981" // Πράσινο της Γνώσης
+    },
+    "Βιβλιοθήκη": { 
+      icon: "📚🪄", 
+      text: "Ταξιδέψτε στον μαγικό κόσμο των βιβλίων! Επισκεφθείτε τη σχολική βιβλιοθήκη, βρείτε νέους θησαυρούς και αγαπήστε το διάβασμα.",
+      primaryBtn: "Δείτε εδώ 🚀",
+      themeColor: "#8b5cf6" // Μαγικό Μωβ
+    },
+    "Υλικό": { 
+      icon: "📝🦉", 
+      text: "Ένας θησαυρός γνώσης! Βρείτε χρήσιμο εκπαιδευτικό υλικό, σημειώσεις και βοηθήματα για όλες τις τάξεις. Εξερευνήστε το υλικό μας!",
+      primaryBtn: "Δείτε εδώ 🚀",
+      themeColor: "#0ea5e9" // Φρέσκο Γαλάζιο
+    }
+  };
+
+const initCounters = () => {
+    const counters = document.querySelectorAll('.stat-number');
+    if (!counters.length) return;
+
+    counters.forEach(c => { c.textContent = "0"; });
+    const easeOutSeptic = t => 1 - Math.pow(1 - t, 7);
+    const activeItems = [];
+    let rafRunning = false;
+
+    const tickAll = (now) => {
+      for (let i = activeItems.length - 1; i >= 0; i--) {
+        const it = activeItems[i];
+        if (!it.start) it.start = now;
+        const progress = Math.min((now - it.start) / it.duration, 1);
+        const val = progress < 1 ? Math.round(it.target * easeOutSeptic(progress)) : it.target;
+        if (val !== it.lastVal) {
+          it.lastVal = val;
+          it.el.textContent = val;
+        }
+        if (progress >= 1) activeItems.splice(i, 1);
+      }
+      if (activeItems.length > 0) {
+        requestAnimationFrame(tickAll);
+      } else {
+        rafRunning = false;
+      }
+    };
+
+    const observer = new IntersectionObserver((entries, obs) => {
+      entries.forEach(entry => {
+        if (!entry.isIntersecting) return;
+        const el = entry.target;
+        obs.unobserve(el);
+        const target = parseInt(el.getAttribute('data-target'), 10) || 0;
+        const speed = parseInt(el.getAttribute('data-speed'), 10) || 50;
+        if (target > 0) {
+          const duration = Math.max(1000, Math.min((target * (1000 / speed)) * 1.5, 3000));
+          activeItems.push({ el, target, duration, start: 0, lastVal: 0 });
+          if (!rafRunning) {
+            rafRunning = true;
+            requestAnimationFrame(tickAll);
+          }
+        }
+      });
+    }, { threshold: 0 });
+
+runAfterIntro(() => {
+      counters.forEach(counter => observer.observe(counter));
+    });
+  };
+
+  /* ========================================================================
+     3. MODAL (UI, UX, ACCESSIBILITY & BULLETPROOFING)
+     ======================================================================== */
+  const initModal = () => {
+    const modalOverlay = document.getElementById('glassModal');
+    if (!modalOverlay) return; // Fail-safe: Αν λείπει το Modal από μια σελίδα, ο κώδικας δεν κρασάρει ποτέ!
+
+    // Η ΛΥΣΗ ΓΙΑ ΤΟ Z-INDEX: Μεταφορά στο <body>
+    document.body.appendChild(modalOverlay);
+
+    // Caching: Βρίσκουμε τα στοιχεία 1 φορά (ο παλιός κώδικας έψαχνε το modalBtn2 σε κάθε κλικ!)
+    const modalIcon = document.getElementById('modalIcon');
+    const modalText = document.getElementById('modalText');
+    const modalBtn = document.getElementById('modalBtn');
+    const modalBtn2 = document.getElementById('modalBtn2');
+    
+    let lastFocusedElement = null; // Για Προσβασιμότητα (Accessibility)
+
+  const openModal = (label, url, triggerElement) => {
+      const data = modalData[label];
+      if (!data) return;
+
+      // ΔΙΟΡΘΩΣΗ: Αποτροπή δεύτερης εκτέλεσης σε διπλό κλικ (προστασία από Layout Shift)
+      if (modalOverlay.classList.contains('active')) return;
+
+      lastFocusedElement = triggerElement;
+
+  // Εισαγωγή Δεδομένων με textContent (Αποτρέπει κακόβουλες επιθέσεις XSS και σπάσιμο κειμένου)
+      // ΔΙΟΡΘΩΣΗ: Αντικατάσταση του innerHTML με textContent
+      if (modalIcon) modalIcon.textContent = data.icon; 
+      if (modalText) modalText.textContent = data.text;
+
+// Ρύθμιση 1ου Κουμπιού
+      if (modalBtn) {
+        if (url && url !== '#') {
+          modalBtn.setAttribute('href', url);
+          modalBtn.textContent = data.primaryBtn || "Δείτε εδώ 🚀";
+          modalBtn.style.display = 'inline-block';
+        } else {
+          // ΔΙΟΡΘΩΣΗ: Αν δεν υπάρχει πραγματικό link, το κουμπί κρύβεται εντελώς 
+          // για να μην παγιδευτεί ο επισκέπτης πατώντας ένα "νεκρό" κουμπί.
+          modalBtn.removeAttribute('href');
+          modalBtn.style.display = 'none';
+        }
+      }
+      // Ρύθμιση 2ου Κουμπιού (Δυναμικά)
+      if (modalBtn2) {
+        if (data.secondaryBtn) {
+          modalBtn2.setAttribute('href', data.secondaryBtn.url);
+       modalBtn2.textContent = data.secondaryBtn.text;
+          modalBtn2.style.display = 'inline-block';
+        } else {
+          modalBtn2.style.display = 'none';
+        }
+      }
+
+  // Υπολογισμός πάχους scrollbar για αποφυγή βίαιου τινάγματος (Layout Shift)
+      // ΔΙΟΡΘΩΣΗ: Αποτροπή Race Condition στα γρήγορα απανωτά κλικ
+      if (document.body.style.overflow !== 'hidden') {
+        const scrollbarWidth = window.innerWidth - document.documentElement.clientWidth;
+        document.body.style.paddingRight = `${scrollbarWidth}px`;
+        document.body.style.overflow = 'hidden'; // [Premium UX]: Κλειδώνει το scroll της πίσω σελίδας (Τέλειο για κινητά)
+      }
+
+    modalOverlay.classList.add('active');
+      modalOverlay.style.setProperty('--theme-color', data.themeColor || '#a90e0e');
+      window._modalBackGuard?.open('glass-modal', () => closeModal(true), modalOverlay);
+  
+      setTimeout(() => {
+        if (modalBtn && modalBtn.style.display !== 'none') {
+          modalBtn.focus({ preventScroll: true });
+        } else if (modalBtn2 && modalBtn2.style.display !== 'none') {
+          modalBtn2.focus({ preventScroll: true });
+        } else {
+          modalOverlay.setAttribute('tabindex', '-1');
+          modalOverlay.focus({ preventScroll: true });
+        }
+      }, 50);
+    };
+
+    const closeModal = (fromPop) => {
+      if (!modalOverlay.classList.contains('active')) return;
+      if (fromPop !== true) window._modalBackGuard?.close('glass-modal');
+      modalOverlay.classList.remove('active');
+      // ΔΙΟΡΘΩΣΗ: Προσθήκη preventScroll ώστε η εστίαση να επιστρέψει αθόρυβα, χωρίς να προκαλέσει αναπήδηση!
+      if (lastFocusedElement) lastFocusedElement.focus({ preventScroll: true }); 
+      
+      // Καθυστέρηση ξεκλειδώματος για να μην τραντάζεται η σελίδα όσο το Modal σβήνει (CSS fade-out)
+      setTimeout(() => {
+        if (!modalOverlay.classList.contains('active')) {
+          document.body.style.overflow = ''; 
+          document.body.style.paddingRight = ''; 
+        }
+      }, 300); // 300ms είναι ο standard χρόνος για CSS transitions
+    };
+
+    // Εξαγωγή για inline onclick="..." (αν υπάρχει στο HTML σου)
+    window.closeGlassModal = closeModal;
+
+  // Αποτροπή κλεισίματος όταν ο χρήστης μαρκάρει κείμενο
+  // Αποτροπή κλεισίματος όταν ο χρήστης μαρκάρει κείμενο
+  let isPointerDownOnOverlay = false;
+
+  modalOverlay.addEventListener('pointerdown', (e) => {
+    isPointerDownOnOverlay = (e.target === modalOverlay);
+  });
+
+  modalOverlay.addEventListener('pointerup', (e) => {
+    // Κλείνει ΜΟΝΟ αν το κλικ ξεκίνησε ΚΑΙ τελείωσε στο σκοτεινό φόντο
+    if (isPointerDownOnOverlay && e.target === modalOverlay) {
+      closeModal();
+    }
+    isPointerDownOnOverlay = false; // Επαναφορά
+  });
+
+    // ΔΙΟΡΘΩΣΗ: Πλήρης αποτροπή παρασκηνιακού scroll (scroll bleed) στα iPhones/iPads
+    modalOverlay.addEventListener('touchmove', (e) => {
+      if (e.target === modalOverlay && e.cancelable) {
+        e.preventDefault();
+      }
+    }, { passive: false });
+
+    // ΣΗΜΕΙΩΣΗ: Το παλιό event 'click' έχει πλέον αντικατασταθεί πλήρως.
+    document.addEventListener('keydown', (e) => {
+      if (e.key === "Escape" && modalOverlay.classList.contains('active')) closeModal();
+    });
+
+    // --- NATIVE SWIPE-TO-DISMISS (ΓΙΑ ΚΙΝΗΤΑ) ---
+    const modalBox = modalOverlay.querySelector('.glass-modal-box');
+    let touchStartY = 0;
+    let currentY = 0;
+    let isDragging = false;
+
+  if (modalBox) {
+      let modalDragRaf = null;
+      modalBox.addEventListener('touchstart', (e) => {
+        cancelAnimationFrame(modalDragRaf);
+        modalDragRaf = null;
+        touchStartY = e.touches[0].clientY;
+        currentY = touchStartY;
+        isDragging = true;
+        modalBox.style.transition = 'none'; 
+      }, { passive: true });
+
+      modalBox.addEventListener('touchmove', (e) => {
+        if (!isDragging) return;
+        currentY = e.touches[0].clientY;
+
+        let target = e.target;
+        let isScrolled = false;
+        while (target && target !== modalOverlay) {
+          if (target.scrollTop > 0) { isScrolled = true; break; }
+          target = target.parentElement;
+        }
+        
+        if (isScrolled) {
+          touchStartY = currentY; 
+          return;
+        }
+
+        const diffY = currentY - touchStartY;
+        if (diffY > 0 && e.cancelable) {
+          e.preventDefault(); 
+        }
+
+        if (!modalDragRaf) {
+          modalDragRaf = window.requestAnimationFrame(() => {
+            modalDragRaf = null;
+            if (!isDragging) return;
+            const dy = currentY - touchStartY;
+            if (dy > 0) {
+              modalBox.style.transform = `translate3d(0, calc(-15vh + ${dy}px), 0) scale(1)`;
+            } else {
+              modalBox.style.transform = '';
+            }
+          });
+        }
+      }, { passive: false });
+
+      modalBox.addEventListener('touchend', () => {
+        cancelAnimationFrame(modalDragRaf);
+        modalDragRaf = null;
+        if (!isDragging) return;
+        isDragging = false;
+        const diffY = currentY - touchStartY;
+
+        modalBox.style.transition = ''; 
+        modalBox.style.transform = '';
+        if (diffY > 80) { 
+          closeModal();
+        }
+      });
+
+      modalBox.addEventListener('touchcancel', () => {
+        cancelAnimationFrame(modalDragRaf);
+        modalDragRaf = null;
+        if (!isDragging) return;
+        isDragging = false;
+        modalBox.style.transition = '';
+        modalBox.style.transform = '';
+      });
+    }
+
+    // EVENT DELEGATION: Ένας ακροατής (listener) στο document, αντί για πολλούς (Μέγιστη ταχύτητα)
+    document.addEventListener('click', (e) => {
+      const card = e.target.closest('.stat-glass-card, .stat-link');
+      if (!card) return;
+
+    const url = card.getAttribute('href');
+      const label = card.querySelector('.stat-label')?.textContent.trim() || "";
+
+      // 1. Αν η κάρτα υπάρχει στο σύστημα του Modal, αναλαμβάνει η Javascript:
+     // 1. Αν η κάρτα υπάρχει στο σύστημα του Modal, αναλαμβάνει η Javascript:
+      if (modalData[label]) {
+        // Επιτρέπουμε το κανονικό άνοιγμα σε νέα καρτέλα αν ο χρήστης κρατάει πατημένο το Ctrl/Cmd/Shift ή κάνει Μεσαίο Κλικ
+        if (e.ctrlKey || e.metaKey || e.shiftKey || e.button === 1) return;
+
+        e.preventDefault(); 
+        if (navigator.vibrate) navigator.vibrate(15);
+        openModal(label, url, card);
+        return;
+      }
+
+      // 2. Αν δεν ανήκει σε Modal, αλλά έχει href="#", αποτρέπουμε το "πήδημα" στην κορυφή.
+      if (!url || url === '#') {
+        e.preventDefault();
+      }
+      
+    });
+  };
+/* --- ΕΞΥΠΝΟΣ ΧΑΙΡΕΤΙΣΜΟΣ --- */
+  const initDynamicGreeting = () => {
+    const noticeEl = document.querySelector('.stats-notice');
+    if (!noticeEl) return;
+    
+    const hour = new Date().getHours();
+    let greeting = "Γεια σας"; let emoji = "👋";
+
+    if (hour >= 5 && hour < 12) { greeting = "Καλημέρα"; emoji = "☀️"; }
+    else if (hour >= 12 && hour < 17) { greeting = "Καλό μεσημέρι"; emoji = "🍎"; }
+    else if (hour >= 17 && hour < 21) { greeting = "Καλό απόγευμα"; emoji = "☕"; }
+    else { greeting = "Καλό βράδυ"; emoji = "🌙"; }
+
+    noticeEl.innerHTML = `👉 <strong>${greeting} ${emoji}</strong> Εξερευνήστε το σχολείο πατώντας στις κάρτες!`;
+  };
+ 
+  const init3DTilt = () => {
+    // ΔΙΟΡΘΩΣΗ 1: Αλλάξαμε σε "hover: none" για να δουλεύει 100% και σε Laptops με αφή!
+    if (window.matchMedia("(hover: none)").matches) return;
+
+    const cards = document.querySelectorAll('.stat-glass-card');
+    
+  cards.forEach(card => {
+      // Όταν το ποντίκι ΜΠΑΙΝΕΙ στην κάρτα
+    let rect, absLeft, absTop, rAfId; // ΝΕΟ: Μεταβλητή μνήμης για την ακύρωση καρέ
+      
+card.addEventListener('pointerenter', (e) => {
+        if (e.pointerType === 'touch') return; // Προστασία από "κόλλημα" κάρτας σε οθόνες αφής Laptops
+        
+        // ΔΙΟΡΘΩΣΗ: Διαγράφηκε ο βίαιος μηδενισμός του transform που προκαλούσε 
+        // ενοχλητικό τρεμόπαιγμα (flicker) στις γρήγορες κινήσεις του ποντικιού.
+        card.style.transition = 'none';
+
+        rect = card.getBoundingClientRect();
+        absLeft = rect.left + window.scrollX;
+        absTop = rect.top + window.scrollY;
+
+        card.style.animation = 'none'; 
+        card.style.opacity = '1';
+      });
+
+      card.addEventListener('pointermove', (e) => {
+        if (e.pointerType === 'touch' || !rect) return;
+        
+        // ΔΙΟΡΘΩΣΗ: Χρήση pageX/pageY (περιέχουν το scroll) για να μη σπάει η κλίση αν ο χρήστης ρολάρει!
+        const x = e.pageX - absLeft; 
+        const y = e.pageY - absTop;
+        
+        // Κέντρο της κάρτας
+        const centerX = rect.width / 2;
+        const centerY = rect.height / 2;
+        
+        // Υπολογισμός Κλίσης (Max 12 μοίρες). Αντιστρέφουμε για αίσθηση "μαγνήτη".
+        const rotateX = ((y - centerY) / centerY) * -12; 
+        const rotateY = ((x - centerX) / centerX) * 12;
+        
+        // Πού θα πέφτει το φως (%)
+        const glareX = (x / rect.width) * 100;
+        const glareY = (y / rect.height) * 100;
+        
+      if (rAfId) cancelAnimationFrame(rAfId); // Ακύρωση προηγούμενου καρέ (Σώζει CPU)
+
+        // Χρησιμοποιούμε requestAnimationFrame για απόλυτη ομαλότητα
+        rAfId = requestAnimationFrame(() => {
+          // Εφαρμόζουμε την τρισδιάστατη περιστροφή + το σήκωμα προς τα πάνω (-8px)
+          card.style.transform = `perspective(1000px) translateY(-8px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) scale3d(1.02, 1.02, 1.02)`;
+          
+          // Στέλνουμε τις συντεταγμένες στο CSS για το φως!
+          card.style.setProperty('--glare-x', `${glareX}%`);
+          card.style.setProperty('--glare-y', `${glareY}%`);
+        });
+      });
+      
+     card.addEventListener('pointerleave', (e) => {
+        if (e.pointerType === 'touch') return;
+        
+        if (rAfId) cancelAnimationFrame(rAfId); // Προστασία Race Condition: Ακυρώνει την τελευταία κλίση ώστε η κάρτα να μην μείνει στραβή!
+
+        // Επιστρέφουμε την ελαστικότητα (σαν ελατήριο)
+        card.style.transition = 'transform 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94)';
+        // Μηδενίζουμε τις γωνίες
+        card.style.transform = 'perspective(1000px) translateY(0px) rotateX(0deg) rotateY(0deg) scale3d(1, 1, 1)';
+        
+        // Κεντράρουμε ξανά το φως
+        card.style.setProperty('--glare-x', '50%');
+        card.style.setProperty('--glare-y', '50%');
+      });
+    });
+  };
+
+  const initButtonFX = () => {
+    const modalButtons = document.querySelectorAll('.glass-modal-btn');
+    const isTouchDevice = window.matchMedia("(hover: none)").matches;
+
+    modalButtons.forEach(btn => {
+      /* --- 1. MAGNETIC CURSOR PULL (Μαγνήτης - ΜΟΝΟ για ποντίκι) --- */
+   if (!isTouchDevice) {
+      let btnRect, absCenterX, absCenterY, btnRafId;
+        
+  btn.addEventListener('pointerenter', (e) => {
+          if (e.pointerType === 'touch') return; // Ακύρωση μαγνήτη στην αφή για να επιτραπεί το καθαρό κλικ
+          
+          // ΔΙΟΡΘΩΣΗ: Ακύρωση της προηγούμενης προγραμματισμένης επαναφοράς για αποφυγή οπτικού glitch
+          if (btnRafId) cancelAnimationFrame(btnRafId);
+
+          // ΔΙΟΡΘΩΣΗ: Ακαριαία αφαίρεση του animation πριν τη μέτρηση για να μη "δραπετεύει" το κουμπί
+          btn.style.transition = 'none';
+          btn.style.transform = 'none';
+
+          btnRect = btn.getBoundingClientRect();
+          // ΔΙΟΡΘΩΣΗ: Κλείδωμα κέντρου στο συνολικό έγγραφο (για να μην "εκσφενδονιστεί" στο scroll)
+          absCenterX = btnRect.left + window.scrollX + (btnRect.width / 2);
+          absCenterY = btnRect.top + window.scrollY + (btnRect.height / 2);
+        });
+
+        btn.addEventListener('pointermove', (e) => {
+          if (e.pointerType === 'touch' || !btnRect) return;
+
+          // ΔΙΟΡΘΩΣΗ: Απόλυτη σταθερότητα με το pageX/pageY
+          const distanceX = e.pageX - absCenterX;
+          const distanceY = e.pageY - absCenterY;
+          
+          // Δύναμη Μαγνήτη (0.2 = Το κουμπί ακολουθεί τον κέρσορα κατά 20%)
+          const pullX = distanceX * 0.2;
+          const pullY = distanceY * 0.2;
+
+        if (btnRafId) cancelAnimationFrame(btnRafId); // Σταματάει το προηγούμενο καρέ
+
+          btnRafId = requestAnimationFrame(() => {
+            // Μετακινούμε το κουμπί ομαλά προς το ποντίκι!
+            btn.style.transform = `translate(${pullX}px, ${pullY}px) scale(1.02)`;
+            btn.style.transition = 'transform 0.1s ease-out'; // Ακαριαία κίνηση
+          });
+        });
+
+      // Όταν το ποντίκι φεύγει, το κουμπί κάνει "snap" πίσω στη θέση του
+        btn.addEventListener('pointerleave', (e) => {
+          if (e.pointerType === 'touch') return;
+          if (btnRafId) cancelAnimationFrame(btnRafId); // Καθαρισμός μνήμης
+
+          btnRafId = requestAnimationFrame(() => {
+            btn.style.transform = '';
+            btn.style.transition = 'transform 0.4s cubic-bezier(0.25, 1, 0.5, 1)';
+          });
+        });
+      }
+
+   btn.addEventListener('pointerdown', function(e) {
+        const rect = btn.getBoundingClientRect();
+        
+        // Αφαιρέθηκε η βίαιη διαγραφή. Επιτρέπουμε στα κύματα (ripples) να 
+        // αλληλεπικαλύπτονται ομαλά σε περίπτωση που ο χρήστης κάνει απανωτά κλικ.
+        
+        const circle = document.createElement('span');
+        circle.classList.add('ripple');
+        
+       // ΔΙΟΡΘΩΣΗ 1: Η *ακτίνα* πρέπει να είναι η μέγιστη διάσταση. 
+        // Διαφορετικά το κύμα θα κόβεται στη μέση σε πλατιά κουμπιά!
+        const radius = Math.max(btn.clientWidth, btn.clientHeight);
+        const diameter = radius * 2;
+        
+        // Βρίσκουμε το ΑΚΡΙΒΕΣ pixel που ακούμπησε το δάχτυλο/ποντίκι
+        const clickX = e.clientX - rect.left;
+        const clickY = e.clientY - rect.top;
+        
+        circle.style.width = circle.style.height = `${diameter}px`;
+        circle.style.left = `${clickX - radius}px`;
+        circle.style.top = `${clickY - radius}px`;
+        
+        // ΔΙΟΡΘΩΣΗ 2: Κάνουμε τη "σταγόνα" αόρατη στα κλικ για να μην μπλοκάρει τα γρήγορα απανωτά πατήματα!
+        circle.style.pointerEvents = 'none';
+
+        btn.appendChild(circle);
+
+        // Την εξαφανίζουμε από τη μνήμη όταν τελειώσει το animation (600ms)
+        setTimeout(() => circle.remove(), 600); 
+      });
+    });
+  };
+ // Εκκίνηση Εφαρμογής (Οργάνωση σε Functions για καθαρότερη μνήμη)
+  initDynamicGreeting();
+  initCounters();
+  initModal();
+  init3DTilt();
+  initButtonFX();
+};
+
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", initStoixiaModule);
+} else {
+  initStoixiaModule();
+}
+
+ })();
+
+
+
+;(() => {
+  "use strict";
+ // RADIO
+    const radioFirebaseConfig = {
+    apiKey: "AIzaSyBgMaOIrweK1TEbftuqRxe4MR5vnQ8YSwE",
+    authDomain: "radio-a01e3.firebaseapp.com",
+    projectId: "radio-a01e3",
+    storageBucket: "radio-a01e3.firebasestorage.app",
+    messagingSenderId: "60074075391",
+    appId: "1:60074075391:web:c3da8f4de9e770022618ca",
+    measurementId: "G-SVR0SLHGWJ",
+    databaseURL: "https://radio-a01e3-default-rtdb.europe-west1.firebasedatabase.app"
+  };
+
+
+  let radioApp;
+  let radioDb;
+
+  // --- CONFIGURATION ---
+  const CONFIG = Object.freeze({
+    loopModes: ['Κλειστή', 'Όλη η λίστα', 'Ένα τραγούδι'],
+    loopClasses: ['loop-btn', 'loop-btn active-loop-all', 'loop-btn active-loop-one'],
+    icons: ['🔁', '🔁', '🔂'], // <--- Μπήκε το κόμμα!
+    visualizerClass: 'is-playing'
+  });
+
+  const STATE = {
+    loopModeIndex: 1,
+    fadeInterval: null,
+    targetVolume: 1,
+    isFading: false,
+    playToken: 0
+  };
+
+  // --- JUKEBOX MANAGER ---
+  const JukeboxManager = {
+    // 1. Δημιουργούμε ένα άδειο αντικείμενο για το DOM
+    dom: {},
+    // --- 0. ΚΟΥΜΠΙ ΕΠΑΝΑΛΗΨΗΣ (LOOP TOGGLE) ---
+    toggleLoop: () => {
+      if (navigator.vibrate) navigator.vibrate(10); 
+      
+      // Κυκλική εναλλαγή (0 -> 1 -> 2 -> 0)
+      STATE.loopModeIndex = (STATE.loopModeIndex + 1) % 3;
+      const idx = STATE.loopModeIndex;
+      const els = JukeboxManager.dom;
+      
+     if (els.loopBtn) {
+        els.loopBtn.innerHTML = `${CONFIG.icons[idx]} Επανάληψη: ${CONFIG.loopModes[idx]}`;
+        els.loopBtn.className = CONFIG.loopClasses[idx];
+      }
+      
+      // ΝΕΟ: Ενεργοποιούμε το εγγενές (native) gapless loop του browser 
+      // ΜΟΝΟ όταν επιλέγεται το "Ένα τραγούδι" (idx === 2)
+      if (els.player) {
+          els.player.loop = (idx === 2);
+      }
+    },
+// --- 1. ΟΜΑΛΗ ΜΕΤΑΒΑΣΗ (FADE IN/OUT) - BULLETPROOF ---
+    fadeAudio: (targetVolume, duration) => {
+      return new Promise((resolve) => {
+        const player = JukeboxManager.dom.player;
+        if (!player) return resolve();
+        
+        clearInterval(STATE.fadeInterval);
+        
+        // ΝΕΟ: Αν το tab/οθόνη είναι στο παρασκήνιο, ακυρώνουμε το fade 
+        // για να αποφύγουμε σιγή 15 δευτερολέπτων λόγω throttling του browser!
+        if (document.hidden) {
+            STATE.isFading = false;
+            try { player.volume = targetVolume; } catch(e) {}
+            return resolve();
+        }
+
+        STATE.isFading = true; // Κλειδώνουμε: Τον ήχο τον αλλάζει ο υπολογιστής!
+        
+        try { player.volume = player.volume; } catch(e) {
+           STATE.isFading = false;
+           return resolve(); 
+        }
+        
+        const steps = 15; // Πιο γρήγορα βήματα (Για να προλαβαίνει τα γρήγορα Swipes)
+        const stepTime = duration / steps;
+        const volumeStep = (targetVolume - player.volume) / steps;
+        let currentStep = 0;
+
+       STATE.fadeInterval = setInterval(() => {
+          // ΝΕΟ: Αν το tab πάει στο background ΚΑΤΑ ΤΗ ΔΙΑΡΚΕΙΑ του fade, ολοκλήρωσε το ακαριαία
+          // για να αποτρέψεις το background throttling του browser (σιγή 15 δευτερολέπτων).
+          if (document.hidden) {
+              clearInterval(STATE.fadeInterval);
+              try { player.volume = targetVolume; } catch(e) {}
+              STATE.isFading = false;
+              return resolve();
+          }
+
+          currentStep++;
+          let newVol = player.volume + volumeStep;
+          if (newVol > 1) newVol = 1;
+          if (newVol < 0) newVol = 0;
+          
+          player.volume = newVol;
+
+          if (currentStep >= steps || (volumeStep > 0 && newVol >= targetVolume) || (volumeStep < 0 && newVol <= targetVolume)) {
+            clearInterval(STATE.fadeInterval);
+            player.volume = targetVolume;
+            STATE.isFading = false; // Ξεκλειδώνουμε!
+            resolve();
+          }
+        }, stepTime);
+      });
+    },
+
+    // --- 2. ΟΘΟΝΗ ΚΛΕΙΔΩΜΑΤΟΣ (MEDIA SESSION) ---
+    setupMediaSession: (title) => {
+      if ('mediaSession' in navigator) {
+        navigator.mediaSession.metadata = new MediaMetadata({
+          title: title,
+          artist: 'Δ.Σ. Περίστασης',
+          album: 'Radio & Podcast',
+          artwork: [
+            // Βάλε το URL ενός λογοτύπου (π.χ. .png 512x512) για να φαίνεται στην οθόνη του κινητού!
+            { src: 'https://cdn-icons-png.flaticon.com/512/1256/1256083.png', sizes: '512x512', type: 'image/png' }
+          ]
+        });
+     navigator.mediaSession.setActionHandler('play', () => JukeboxManager.dom.player.play().catch(()=>{}));
+        navigator.mediaSession.setActionHandler('pause', () => JukeboxManager.dom.player.pause());
+        navigator.mediaSession.setActionHandler('nexttrack', () => JukeboxManager.playNextOrPrev(1));
+        navigator.mediaSession.setActionHandler('previoustrack', () => JukeboxManager.playNextOrPrev(-1));
+      }
+    },
+    // --- 3. ΑΙΣΘΗΤΗΡΕΣ (ΜΑΓΝΗΤΙΚΑ ΚΟΥΜΠΙΑ & ΓΥΡΟΣΚΟΠΙΟ) ---
+   // ΜΕΤΑ:
+   // ΜΕΤΑ:
+   setupSensors: () => {
+      // Α. ΜΑΓΝΗΤΙΚΑ ΚΟΥΜΠΙΑ (Desktop)
+      const buttons = document.querySelectorAll('.playlist-btn, .extra-track-btn');
+      
+      // ΑΛΛΑΓΗ: Τα εφαρμόζουμε αυστηρά μόνο σε συσκευές που υποστηρίζουν hover (ποντίκι). 
+      // Αλλιώς, στις οθόνες αφής τα κουμπιά θα κολλήσουν μετατοπισμένα!
+    if (window.matchMedia("(hover: hover)").matches) {
+          buttons.forEach(btn => {
+            let magnetTimeout;
+            let cachedRect = null; // ΝΕΟ: Αποθήκευση διαστάσεων στη μνήμη
+
+            // Υπολογίζουμε τις διαστάσεις ΜΟΝΟ μια φορά, όταν το ποντίκι μπαίνει στο κουμπί
+          let cachedCenterX, cachedCenterY;
+
+            // Υπολογίζουμε τις διαστάσεις ΜΟΝΟ μια φορά, όταν το ποντίκι μπαίνει στο κουμπί
+            btn.addEventListener('mouseenter', () => {
+                const currentTransform = btn.style.transform;
+                btn.style.transform = 'none';
+                const rect = btn.getBoundingClientRect();
+                
+                // Υπολογίζουμε το απόλυτο κέντρο σε σχέση με όλο το έγγραφο (προσθέτοντας το scroll)
+                cachedCenterX = rect.left + window.scrollX + rect.width / 2;
+                cachedCenterY = rect.top + window.scrollY + rect.height / 2;
+                
+                btn.style.transform = currentTransform;
+            });
+
+            btn.addEventListener('mousemove', (e) => {
+              clearTimeout(magnetTimeout);
+              if (!cachedCenterX) return; // Fallback ασφαλείας
+         
+              // Χρησιμοποιούμε τα pageX/pageY για τέλεια ακρίβεια ανεξάρτητα από το scroll του χρήστη!
+              const x = e.pageX - cachedCenterX;
+              const y = e.pageY - cachedCenterY;
+          
+          btn.dataset.tx = x * 0.3;
+          btn.dataset.ty = y * 0.3;
+          
+          btn.style.transition = 'transform 0.1s ease-out';
+          btn.style.transform = `translate(${btn.dataset.tx}px, ${btn.dataset.ty}px)`;
+        });
+
+        btn.addEventListener('mouseleave', () => {
+          btn.dataset.tx = 0;
+          btn.dataset.ty = 0;
+          // Ελαστική αναπήδηση (Bouncy Effect) όταν το ποντίκι φεύγει
+          btn.style.transition = 'transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1)';
+          btn.style.transform = 'translate(0px, 0px)';
+          
+          // Καθαρίζουμε το inline CSS μετά από 0.5s για να μην χαλάσει τα hover χρώματα του CSS σου
+       magnetTimeout = setTimeout(() => { 
+            btn.style.transition = ''; 
+            btn.style.transform = ''; 
+          }, 500);
+        });
+      });
+        }
+    },
+
+    // --- 4. ΖΩΝΤΑΝΟΣ ΠΑΛΜΟΣ (ΑΛΗΘΙΝΟ FIREBASE PRESENCE) ---
+    setupPulse: () => {
+      const header = document.querySelector('.juke-header');
+      if (!header) return;
+      
+      const pulseDiv = document.createElement('div');
+      pulseDiv.style.cssText = 'font-size: 13px; color: #e74c3c; font-weight: 600; text-align: center; margin-bottom: 12px; margin-top: -5px;';
+      header.parentNode.insertBefore(pulseDiv, header.nextSibling);
+
+   // Το @keyframes pulseAnim φορτώνει από το ola214.min.css
+
+      // --- 1. ΑΣΠΙΔΑ BOTS (Λύση για PageSpeed / Ghost Listeners) ---
+      const isBot = navigator.webdriver || /bot|crawler|spider|lighthouse|pagespeed|gtmetrix|ptst|headless|chrome-lighthouse/i.test(navigator.userAgent);
+      
+      if (isBot) {
+          pulseDiv.innerHTML = `<span style="display: inline-block;">🤖</span> Αναμονή... (Ανίχνευση Bot)`;
+          return; // Σταματάει την εκτέλεση! Το ρομπότ δεν εγγράφεται ΠΟΤΕ στο Firebase.
+      }
+      // --------------------------------------------------------------
+
+      pulseDiv.innerHTML = `<span style="display: inline-block;">⏳</span> Σύνδεση με Live Server...`;
+// Η συνάρτηση που κάνει την πραγματική σύνδεση
+      const connectFirebase = () => {
+        try {
+          // ΑΡΧΙΚΟΠΟΙΗΣΗ ΜΕ ΑΣΦΑΛΕΙΑ ΕΔΩ:
+          radioApp = !firebase.apps.find(app => app.name === 'radioApp')
+            ? firebase.initializeApp(radioFirebaseConfig, 'radioApp')
+            : firebase.app('radioApp');
+          
+          radioDb = firebase.database(radioApp);
+          const db = radioDb;
+          
+        const listenersRef = db.ref('jukebox_active_listeners');
+          const connectedRef = db.ref('.info/connected'); 
+
+          // ΝΕΟ: Timeout προστασίας αν το Firewall του σχολείου μπλοκάρει τη ζωντανή σύνδεση
+          let connectionTimeout = setTimeout(() => {
+              if (pulseDiv) pulseDiv.innerHTML = `<span style="display: inline-block;">📻</span> Live Ραδιόφωνο`;
+          }, 8000);
+
+     let myConnectionRef = null;
+          let forceDisconnect = () => { if (myConnectionRef) try { myConnectionRef.remove(); } catch(e){} };
+
+          connectedRef.on('value', (snap) => {
+             if (snap.val() === true) {
+               clearTimeout(connectionTimeout); // Η σύνδεση πέτυχε, ακυρώνουμε το timeoutconst listenersRef = db.ref('jukebox_active_listeners');
+               if (myConnectionRef) { forceDisconnect(); } // Καθαρισμός προηγούμενης (νεκρής) σύνδεσης
+
+               myConnectionRef = listenersRef.push(); 
+               myConnectionRef.onDisconnect().remove();
+               myConnectionRef.set(true);
+
+             window.removeEventListener('beforeunload', forceDisconnect);
+               window.addEventListener('beforeunload', forceDisconnect);
+               
+               // ΔΙΑΓΡΑΦΗΚΑΝ τα pagehide / pageshow. 
+               // Όσο το audio παίζει με κλειδωμένη οθόνη, η σύνδεση παραμένει ζωντανή.
+               // Το .onDisconnect() του Firebase θα αναλάβει μόνο του τη σωστή διαγραφή όταν κλείσει εντελώς το tab/browser.
+             }
+          });
+
+          // 2. Ακούμε ζωντανά τις αλλαγές
+          listenersRef.on('value', (snapshot) => {
+             const total = snapshot.numChildren() || 0; 
+             const word = total === 1 ? 'ακούει τώρα' : 'ακούνε τώρα';
+             pulseDiv.innerHTML = `<span style="animation: pulseAnim 2s infinite; display: inline-block;">🔴</span> ${total} ${word}`;
+          });
+
+        } catch(e) {
+          console.error("Σφάλμα Firebase:", e);
+          pulseDiv.innerHTML = `<span style="animation: pulseAnim 2s infinite; display: inline-block;">🔴</span> Live Ραδιόφωνο`;
+        }
+      };
+
+ let attempts = 0;
+      let liveConnected = false;
+      const checkAndConnect = () => {
+          if (typeof firebase !== 'undefined' && typeof firebase.database === 'function') {
+              connectFirebase();
+          } else if (attempts < 20) {
+              attempts++;
+              setTimeout(checkAndConnect, 500);
+          } else {
+              pulseDiv.innerHTML = `<span style="display: inline-block;">📻</span> Live Ραδιόφωνο`;
+          }
+      };
+
+      const startLivePresence = () => {
+          if (liveConnected) return;
+          liveConnected = true;
+          window.ensureFirebaseLoaded().then(checkAndConnect);
+      };
+
+      const playerEl = JukeboxManager.dom.player;
+      if (playerEl && !playerEl.paused) {
+          startLivePresence();
+          return;
+      }
+      playerEl?.addEventListener('play', startLivePresence, { once: true });
+
+      const ctrl = new AbortController();
+      const restTimer = setTimeout(() => ctrl.abort(), 4000);
+      fetch(`${radioFirebaseConfig.databaseURL}/jukebox_active_listeners.json`, { signal: ctrl.signal })
+          .then(r => (r.ok ? r.json() : null))
+          .then(data => {
+              clearTimeout(restTimer);
+              if (liveConnected) return;
+              const total = (data && typeof data === 'object' && !data.error) ? Object.keys(data).length : 0;
+              const word = total === 1 ? 'ακούει τώρα' : 'ακούνε τώρα';
+              pulseDiv.innerHTML = `<span style="animation: pulseAnim 2s infinite; display: inline-block;">🔴</span> ${total} ${word}`;
+          })
+          .catch(() => {
+              clearTimeout(restTimer);
+              if (!liveConnected) pulseDiv.innerHTML = `<span style="display: inline-block;">📻</span> Live Ραδιόφωνο`;
+          });
+    },
+
+   
+    // --- 6. PICTURE-IN-PICTURE (Mini Player) ---
+   // --- 6. PICTURE-IN-PICTURE (Mini Player - Lazy GPU Allocation) ---
+    setupPiP: () => {
+        if (!document.pictureInPictureEnabled || typeof HTMLCanvasElement === 'undefined' || !HTMLCanvasElement.prototype.captureStream) return;
+
+        const loopBtn = document.getElementById('loop-btn');
+        if (!loopBtn) return;
+
+        const pipBtn = document.createElement('button');
+        pipBtn.innerHTML = '📺 Mini Player';
+        pipBtn.className = 'loop-btn';
+        pipBtn.style.marginRight = '8px';
+        loopBtn.parentNode.insertBefore(pipBtn, loopBtn);
+
+        let canvas = null, ctx = null, video = null, drawInterval = null, isPipOpening = false;
+
+        const drawFrame = () => {
+           if (!ctx) return;
+           ctx.fillStyle = '#1e272e'; ctx.fillRect(0, 0, 400, 200);
+           ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center';
+           ctx.font = '22px Arial'; ctx.fillText('📻 Radio Δ.Σ. Περίστασης', 200, 50);
+           const els = JukeboxManager.dom;
+           const trackName = els.textTarget ? els.textTarget.textContent : '';
+           ctx.font = 'bold 24px Arial'; ctx.fillStyle = '#e74c3c';
+           ctx.fillText(trackName, 200, 110, 380);
+           const isPlaying = els.visualizer && els.visualizer.classList.contains(CONFIG.visualizerClass);
+           if (isPlaying && els.player && !els.player.ended) {
+               ctx.fillStyle = '#ffffff';
+               for (let i = 0; i < 6; i++) { const h = 10 + Math.random() * 25; ctx.fillRect(145 + (i * 20), 180 - h, 10, h); }
+           }
+        };
+
+        const ensurePipMedia = () => {
+           if (video) return;
+           canvas = document.createElement('canvas');
+           canvas.width = 400; canvas.height = 200;
+           ctx = canvas.getContext('2d');
+           video = document.createElement('video');
+           video.muted = true;
+           video.playsInline = true;
+           video.setAttribute('playsinline', '');
+
+           video.addEventListener('play', () => {
+               if (!isPipOpening && JukeboxManager.dom.player.paused) JukeboxManager.dom.player.play().catch(() => {});
+           });
+           video.addEventListener('pause', () => {
+               setTimeout(() => {
+                   if (document.pictureInPictureElement === video && !JukeboxManager.dom.player.paused) {
+                       JukeboxManager.dom.player.pause();
+                   }
+               }, 30);
+           });
+           JukeboxManager.dom.player.addEventListener('play', () => {
+               if (document.pictureInPictureElement === video && video.paused) video.play().catch(() => {});
+           });
+           JukeboxManager.dom.player.addEventListener('pause', () => {
+               if (document.pictureInPictureElement === video && !video.paused) video.pause();
+           });
+           video.addEventListener('leavepictureinpicture', () => {
+               clearInterval(drawInterval);
+               video.pause();
+           });
+        };
+
+        pipBtn.addEventListener('click', async () => {
+           if (isPipOpening) return;
+           ensurePipMedia();
+           if (document.pictureInPictureElement === video) {
+               await document.exitPictureInPicture();
+               return;
+           }
+           drawFrame();
+           if (!video.srcObject) video.srcObject = canvas.captureStream(15);
+           clearInterval(drawInterval);
+           drawInterval = setInterval(drawFrame, 100);
+
+           isPipOpening = true;
+           try {
+               await video.play();
+               if (JukeboxManager.dom.player.paused) video.pause();
+               await video.requestPictureInPicture();
+           } catch (e) {
+               clearInterval(drawInterval);
+               video.pause();
+               console.warn("PiP blocked by browser", e);
+           } finally {
+               setTimeout(() => { isPipOpening = false; }, 100);
+           }
+        });
+    },
+    // --- 7. TINDER-STYLE SWIPE NAVIGATION ---
+    setupSwipeSupport: () => {
+      const container = document.querySelector('.jukebox-container');
+      if (!container) return;
+
+      // Απαγορεύει στον browser να αλλάξει σελίδα (History Back/Forward) όταν κάνουμε Swipe!
+      container.style.touchAction = 'pan-y';
+
+      let startX = 0;
+      let startY = 0; // ΝΕΟ
+      let currentX = 0;
+      let isDragging = false;
+    let isVerticalScrolling = false; 
+      let isHorizontalSwiping = false; // ΝΕΟ: Ασπίδα για τα "στραβά" swipes
+      let isAnimatingSwipe = false; 
+      let snapBackTimeout = null; 
+      const SWIPE_THRESHOLD = 90;
+
+  const handleDragStart = (e) => {
+        if (isAnimatingSwipe) return;
+        clearTimeout(snapBackTimeout); 
+        
+        // ΝΕΟ: Επαναφέρουμε την ασπίδα ΠΡΙΝ τον έλεγχο εξαιρέσεων! Αλλιώς, αν ο 
+        // χρήστης είχε κάνει scroll νωρίτερα, το επόμενο κλικ στα "Επιπλέον Τραγούδια" θα μπλοκαριστεί.
+        container.dataset.hasMoved = 'false'; 
+        
+        if (e.target.closest('.loop-btn, #toggle-more-btn, audio, .extra-tracks-wrapper, input')) return;
+        
+        container.dataset.isSwiping = 'true';
+        
+        startX = e.touches ? e.touches[0].clientX : e.clientX;
+        startY = e.touches ? e.touches[0].clientY : e.clientY; 
+        isDragging = true;
+      isVerticalScrolling = false; 
+        isHorizontalSwiping = false;
+        if (!e.touches) bindMouseDrag(true);
+        
+        container.style.setProperty('transition', 'none', 'important');
+      };
+     let swipeRaf = null;
+      const handleDragMove = (e) => {
+        if (!isDragging || isVerticalScrolling) return;
+        
+        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+        const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+        currentX = clientX - startX;
+        const currentY = clientY - startY;
+  
+        if (Math.abs(currentX) < 10 && Math.abs(currentY) < 10) return;
+        container.dataset.hasMoved = 'true';
+
+        if (!isHorizontalSwiping && !isVerticalScrolling && Math.abs(currentX) > Math.abs(currentY)) {
+            isHorizontalSwiping = true;
+        }
+  
+        if (!isHorizontalSwiping && !isVerticalScrolling && Math.abs(currentY) > Math.abs(currentX) && Math.abs(currentY) > 10) {
+            cancelAnimationFrame(swipeRaf);
+            swipeRaf = null;
+            isVerticalScrolling = true;
+            container.style.transition = '';
+            container.style.transform = '';
+            container.style.opacity = '1';
+            return;
+        }
+        
+        if (!swipeRaf) {
+          swipeRaf = window.requestAnimationFrame(() => {
+            swipeRaf = null;
+            if (!isDragging || isVerticalScrolling) return;
+            const resistance = currentX * 0.4;
+            const tilt = currentX * 0.05;
+            const opacity = Math.max(0.5, 1 - Math.abs(currentX) / 300);
+            container.style.setProperty('transform', `translate3d(${resistance}px, 0, 0) rotate(${tilt}deg)`, 'important');
+            container.style.opacity = opacity.toString();
+          });
+        }
+      };
+
+   const handleDragEnd = () => {
+        bindMouseDrag(false);
+        cancelAnimationFrame(swipeRaf);
+        swipeRaf = null;
+        if (!isDragging) return;
+        isDragging = false;
+        
+        if (isVerticalScrolling) {
+            currentX = 0;
+            container.style.opacity = '1';
+            container.dataset.isSwiping = 'false'; // Απελευθερώνουμε ΕΔΩ μόνο αν ακυρώθηκε το swipe λόγω scroll
+            return;
+        }
+
+        container.style.setProperty('transition', 'transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.4s ease', 'important');
+
+    if (currentX < -SWIPE_THRESHOLD) {
+          JukeboxManager.playNextOrPrev(1);
+          animateSwipeOut('left');
+        } else if (currentX > SWIPE_THRESHOLD) {
+          JukeboxManager.playNextOrPrev(-1);
+          animateSwipeOut('right');
+      } else {
+          container.style.setProperty('transform', 'translate3d(0px, 0, 0) rotate(0deg)', 'important');
+          container.style.opacity = '1';
+          
+          snapBackTimeout = setTimeout(() => {
+              container.style.transition = '';
+              container.style.transform = '';
+              container.dataset.isSwiping = 'false';
+          }, 400);
+        }
+        
+        currentX = 0; 
+      };
+
+  const animateSwipeOut = (direction) => {
+         isAnimatingSwipe = true; 
+         
+         const originalOverflow = document.body.style.overflowX;
+         document.body.style.overflowX = 'hidden';
+
+         const moveOut = direction === 'right' ? window.innerWidth : -window.innerWidth;
+         container.style.setProperty('transform', `translate3d(${moveOut}px, 0, 0) rotate(${direction === 'right' ? 15 : -15}deg)`, 'important');
+         container.style.opacity = '0';
+
+         setTimeout(() => {
+            container.style.setProperty('transition', 'none', 'important');
+            container.style.setProperty('transform', `translate3d(${-moveOut}px, 0, 0) rotate(0deg)`, 'important');
+            
+            setTimeout(() => {
+               container.style.setProperty('transition', 'transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.5s ease', 'important');
+               container.style.setProperty('transform', 'translate3d(0px, 0, 0) rotate(0deg)', 'important');
+               container.style.opacity = '1';
+               
+            setTimeout(() => {
+                  container.style.transition = '';
+                  container.style.transform = '';
+                  isAnimatingSwipe = false; 
+                  container.dataset.isSwiping = 'false'; // ΚΡΙΣΙΜΟ: Αν δεν το βάλεις εδώ, μετά την πρώτη αλλαγή τραγουδιού το Parallax νεκρώνει για πάντα!
+                  
+                  // ΝΕΟ: Επαναφορά του layout του Blog στην αρχική του κατάσταση
+                  document.body.style.overflowX = originalOverflow;
+               }, 500);
+            }, 50);
+         }, 400); // ΔΙΟΡΘΩΣΗ: Πρέπει να συγχρονιστεί απόλυτα με τα 400ms του CSS transition (transform 0.4s) για να μην "σπάει" η εικόνα!
+      };
+
+      // Συνδέουμε τα Events για Οθόνες Αφής (Touch / Κινητά)
+      container.addEventListener('touchstart', handleDragStart, { passive: true });
+      container.addEventListener('touchmove', handleDragMove, { passive: true });
+      container.addEventListener('touchend', handleDragEnd);
+      container.addEventListener('touchcancel', handleDragEnd);
+
+  let mouseDragBound = false;
+      function bindMouseDrag(active) {
+        if (active === mouseDragBound) return;
+        mouseDragBound = active;
+        const fn = active ? 'addEventListener' : 'removeEventListener';
+        window[fn]('mousemove', handleDragMove);
+        window[fn]('mouseup', handleDragEnd);
+        window[fn]('mouseleave', handleDragEnd);
+      }
+
+      container.addEventListener('dragstart', (e) => e.preventDefault());
+      container.addEventListener('mousedown', handleDragStart);
+    },
+
+   // 7Β. Η βοηθητική λογική για Swipe & Loop (Εύρεση τραγουδιού)
+    playNextOrPrev: (direction) => {
+      const allBtns = Array.from(document.querySelectorAll('.playlist-btn[data-url], .extra-track-btn[data-url]'));
+      const activeBtn = document.querySelector('.track-active');
+      
+      if (allBtns.length === 0) return;
+      
+     // Αν δεν παίζει τίποτα και ζητήσουμε το Προηγούμενο (-1), το index ξεκινάει από 0 για να βρει το τελευταίο
+      let currentIndex = activeBtn ? allBtns.indexOf(activeBtn) : (direction === 1 ? -1 : 0);
+      let attempts = 0;
+      
+      while (attempts < allBtns.length) {
+         // Προχωράμε μπρος ή πίσω κυκλικά
+         currentIndex = (currentIndex + direction + allBtns.length) % allBtns.length;
+       const targetBtn = allBtns[currentIndex];
+         const targetUrl = targetBtn.dataset.url || "";
+         // ΝΕΟ: Fallback κείμενο και για την αυτόματη εναλλαγή!
+         const targetName = targetBtn.dataset.name || targetBtn.textContent.trim() || "Άγνωστο Κομμάτι";
+         
+    // Αν το κουμπί έχει πραγματικό link (http) και όχι "LINK_3", παίξ'το!
+        if (targetUrl.trim() !== "" && !targetUrl.includes('LINK_')) {
+       
+            if (targetBtn === activeBtn && !JukeboxManager.dom.player.ended) return;
+        
+            JukeboxManager.playTrack(targetBtn, targetUrl, targetName);
+            break;
+         }
+         attempts++;
+      }
+    },
+
+    init: () => {
+      // 2. Βρίσκουμε τα στοιχεία ΤΩΡΑ που έχει φορτώσει η σελίδα! (Απόλυτη ασφάλεια)
+    JukeboxManager.dom = {
+        container: document.querySelector('.jukebox-container'),
+        player: document.getElementById('main-juke-player'),
+        source: document.getElementById('juke-audio-source'),
+        display: document.getElementById('juke-track-display'),
+        textTarget: document.getElementById('juke-text-target'),
+        visualizer: document.getElementById('juke-visualizer'),
+        wrapper: document.getElementById('extra-tracks-wrapper'),
+        loopBtn: document.getElementById('loop-btn'),
+        moreBtn: document.getElementById('toggle-more-btn')
+      };
+
+    const els = JukeboxManager.dom;
+      if (!els.player) return; // Αν λείπει το widget, σταματάμε ομαλά
+
+    // ΔΙΟΡΘΩΣΗ: Σεβόμαστε τη μνήμη του browser, ΑΛΛΑ προστατεύουμε από το κόλλημα της σίγασης.
+      // Αν ο χρήστης ανανέωσε τη σελίδα πάνω στο Fade-In, ο browser αποθηκεύει ένταση κοντά στο 0.
+      if (els.player.volume > 0.05 && els.player.volume <= 1) {
+          STATE.targetVolume = els.player.volume;
+      } else {
+          STATE.targetVolume = 1; // Επαναφορά στο 100% 
+          try { els.player.volume = 1; } catch(e) {}
+      }
+
+      // Συγχρονισμός του native loop μόλις φορτώσει το script
+      els.player.loop = (STATE.loopModeIndex === 2);
+
+   // Events
+      els.player.addEventListener('ended', JukeboxManager.handleTrackEnd);
+      
+      // ΝΕΟ: Ενημέρωση της οθόνης αν πέσει το ίντερνετ ή η μετάδοση του σταθμού
+      els.player.addEventListener('error', () => {
+          if (els.textTarget) els.textTarget.textContent = "⚠️ Σφάλμα Δικτύου / Αποτυχία";
+          if (els.visualizer) els.visualizer.classList.remove(CONFIG.visualizerClass);
+          STATE.isFading = false;
+      });
+
+      // ΑΛΛΑΓΗ: Το 'play' έγινε 'playing' για να μην κινείται το visualizer κατά τη διάρκεια του buffering!
+      els.player.addEventListener('playing', () => { if (els.visualizer) els.visualizer.classList.add(CONFIG.visualizerClass); });
+      els.player.addEventListener('pause', () => { if (els.visualizer) els.visualizer.classList.remove(CONFIG.visualizerClass); });
+      // ΔΙΟΡΘΩΣΗ: Όταν κάνει buffering (αναμονή φόρτωσης), σταματάμε το visualizer!
+      els.player.addEventListener('waiting', () => { if (els.visualizer) els.visualizer.classList.remove(CONFIG.visualizerClass); });
+      
+      if (els.loopBtn) els.loopBtn.addEventListener('click', JukeboxManager.toggleLoop);
+
+      if (els.moreBtn) {
+        els.moreBtn.addEventListener('click', (e) => {
+          e.stopPropagation(); 
+          els.wrapper.classList.toggle('open');
+        });
+      }
+
+      document.addEventListener('click', JukeboxManager.handleGlobalClick);
+ // 1. Αποθήκευση της έντασης ΜΟΝΟ αν ο χρήστης την αλλάξει με το χέρι
+      els.player.addEventListener('volumechange', (e) => {
+         // ΔΙΟΡΘΩΣΗ: Επαναφορά του ελέγχου !STATE.isFading.
+         // Το e.isTrusted επιστρέφει true ΚΑΙ στις αλλαγές μέσω JS στο audio.volume!
+         if (!STATE.isFading && els.player.volume >= 0 && els.player.volume <= 1) {
+             STATE.targetVolume = els.player.volume;
+         }
+      });
+  JukeboxManager.setupSensors();
+      JukeboxManager.setupPiP();
+      JukeboxManager.setupSwipeSupport();
+
+      const jukeBox = document.querySelector('.jukebox-container');
+      if (jukeBox && 'IntersectionObserver' in window) {
+        const pulseObs = new IntersectionObserver((entries) => {
+          if (entries[0]?.isIntersecting) {
+            pulseObs.disconnect();
+            JukeboxManager.setupPulse();
+          }
+        }, { rootMargin: '300px' });
+        pulseObs.observe(jukeBox);
+      } else {
+        setTimeout(JukeboxManager.setupPulse, 1500);
+      }
+    },
+
+    playTrack: (button, url, name) => {
+      if (navigator.vibrate) navigator.vibrate(15); 
+      const els = JukeboxManager.dom;
+      
+  // ΜΕΤΑ:
+      if (button && button.classList.contains('track-active')) {
+          // ΝΕΟ: Αν υπήρξε διακοπή δικτύου, το stream σπάει (error). 
+          // Το load() "ανασταίνει" το ραδιόφωνο και το συνδέει ξανά!
+          if (els.player.error) els.player.load();
+          
+          if (els.player.paused) {
+             if (els.player.ended) els.player.currentTime = 0;
+            // ΑΛΛΑΓΗ: Ρίχνουμε την ένταση στο 0 πριν παίξει, αλλιώς το Fade-In ΔΕΝ θα δουλέψει!
+             clearInterval(STATE.fadeInterval);
+             STATE.isFading = true;
+             
+             // ΝΕΟ: Αναβάθμιση του playToken και στην επαναλειτουργία (Resume), για να 
+             // μην ακυρωθεί βίαια το Fade-In αν ο χρήστης πατήσει γρήγορα άλλο τραγούδι!
+             STATE.playToken++;
+             const currentToken = STATE.playToken;
+
+             try { els.player.volume = 0; } catch(e) {}
+             
+             els.player.play().then(() => {
+                 if (currentToken !== STATE.playToken) return;
+                 JukeboxManager.fadeAudio(STATE.targetVolume, 600);
+             }).catch(()=>{ 
+                 if (currentToken !== STATE.playToken) return;
+                 STATE.isFading = false;
+                 try { els.player.volume = STATE.targetVolume; } catch(e) {}
+             });
+          } else {
+             // ΔΙΟΡΘΩΣΗ: Αν παίζει ήδη, κάνουμε Παύση
+             els.player.pause();
+             clearInterval(STATE.fadeInterval); // ΑΛΛΑΓΗ: Πρέπει να σκοτώσουμε το φάντασμα interval!
+             STATE.isFading = false;
+          }
+          return;
+      }
+      
+      const executeChange = () => {
+        els.player.pause();
+        
+      // ΔΙΟΡΘΩΣΗ (iOS): Το src μπαίνει απευθείας στο audio, OXI στο <source>!
+        els.player.src = url;
+        els.player.load();
+
+        // ΝΕΟ: Χρήση textContent αντί για innerHTML για απόλυτη προστασία από σύμβολα < ή >
+        if (els.textTarget) els.textTarget.textContent = name;
+        if (typeof JukeboxManager.setupMediaSession === 'function') JukeboxManager.setupMediaSession(name);
+
+        clearInterval(STATE.fadeInterval);
+        STATE.isFading = true; 
+        
+        // ΔΙΟΡΘΩΣΗ (Race Condition): Ταυτότητα στην τρέχουσα εντολή
+        STATE.playToken++;
+        const currentToken = STATE.playToken;
+
+    try { 
+            els.player.volume = 0; 
+            // ΝΕΟ: Αφαιρούμε τη σίγαση (mute) ώστε το νέο κομμάτι να ακουστεί 
+            // σίγουρα, ακόμα κι αν ο χρήστης το είχε κάνει mute νωρίτερα!
+            els.player.muted = false;
+        } catch(e) {}
+        
+        els.player.play().then(() => {
+          if (currentToken !== STATE.playToken) return; // Ακύρωση αν πατήθηκε άλλο ενδιάμεσα
+          JukeboxManager.fadeAudio(STATE.targetVolume, 600); 
+       // ΜΕΤΑ:
+        }).catch(err => {
+          if (currentToken !== STATE.playToken) return; // ΜΗΝ ξεκλειδώνεις αν ανήκει σε παλιό κλικ!
+
+          if (err.name === 'AbortError') {
+              // ΑΛΛΑΓΗ: Πρέπει να επαναφέρουμε την ένταση, αλλιώς ο player παγιδεύεται στο 0 (σίγαση)!
+              try { els.player.volume = STATE.targetVolume; } catch(e) {}
+              STATE.isFading = false; 
+              return;
+          }
+
+          console.warn("Η αυτόματη αναπαραγωγή μπλοκαρίστηκε.");
+          if (els.visualizer) els.visualizer.classList.remove(CONFIG.visualizerClass);
+          try { els.player.volume = STATE.targetVolume; } catch(e) {}
+          STATE.isFading = false;
+        });
+        
+        document.querySelectorAll('.playlist-btn, .extra-track-btn').forEach(btn => btn.classList.remove('track-active'));
+        if (button) button.classList.add('track-active');
+      };
+
+      executeChange();
+    },
+
+  handleTrackEnd: () => {
+      const els = JukeboxManager.dom;
+
+      if (STATE.loopModeIndex === 1) {
+        // Λειτουργία 1: "Όλη η λίστα" - Πάμε στο επόμενο
+        JukeboxManager.playNextOrPrev(1);
+      } else if (STATE.loopModeIndex === 0) {
+        // ΝΕΟ: Λειτουργία 0 "Κλειστή" - Το τραγούδι τελείωσε. Το 'pause' δεν πυροδοτείται, άρα κλείνουμε το Visualizer χειροκίνητα!
+        if (els.visualizer) els.visualizer.classList.remove(CONFIG.visualizerClass);
+      }
+    },
+
+handleGlobalClick: (e) => {
+      const els = JukeboxManager.dom;
+      const container = els.container;
+      if (container && container.dataset.hasMoved === 'true') {
+          container.dataset.hasMoved = 'false';
+          if (container.contains(e.target)) {
+              e.preventDefault();
+          }
+          return;
+      }
+
+      const trackBtn = e.target.closest('.playlist-btn[data-url], .extra-track-btn[data-url]');
+      if (trackBtn) {
+        const url = trackBtn.dataset.url;
+        const name = trackBtn.dataset.name || trackBtn.textContent.trim() || "Άγνωστο Κομμάτι";
+        if (url && url.trim() !== "" && !url.includes('LINK_')) {
+             JukeboxManager.playTrack(trackBtn, url, name);
+        }
+        if (els.wrapper && els.wrapper.classList.contains('open')) {
+            els.wrapper.classList.remove('open');
+        }
+        return; 
+      }
+
+      if (els.wrapper && els.wrapper.classList.contains('open')) {
+         if (!els.wrapper.contains(e.target) && (!els.moreBtn || !els.moreBtn.contains(e.target))) {
+           els.wrapper.classList.remove('open');
+         }
+      }
+    }
+  };
+
+  // Bulletproof Φόρτωση
+const bootJukebox = () => {
+    const jukeBox = document.querySelector('.jukebox-container');
+    if (!jukeBox) return;
+    observeNearStable(jukeBox, JukeboxManager.init, "400px");
+  };
+
+scheduleBelowFold(bootJukebox);
+
+})();
+
+;(() => {
+  "use strict";
+
+  // LIVE
+  const CONFIG = { // Προσοχή: Αφαιρέθηκε το Object.freeze
+    schedule: [
+      { start: "08:15", end: "09:00", name: "1η Διδακτική", type: "class", nextIsBreak: false },
+      { start: "09:00", end: "09:40", name: "2η Διδακτική", type: "class", nextIsBreak: true },
+      { start: "09:40", end: "10:00", name: "1ο Διάλειμμα", type: "break" },
+      { start: "10:00", end: "10:45", name: "3η Διδακτική", type: "class", nextIsBreak: false },
+      { start: "10:45", end: "11:30", name: "4η Διδακτική", type: "class", nextIsBreak: true },
+      { start: "11:30", end: "11:45", name: "2ο Διάλειμμα", type: "break" },
+      { start: "11:45", end: "12:25", name: "5η Διδακτική", type: "class", nextIsBreak: true },
+      { start: "12:25", end: "12:35", name: "3ο Διάλειμμα", type: "break" },
+      { start: "12:35", end: "13:15", name: "6η Διδακτική", type: "class", nextIsBreak: false }
+    ],
+    timeThresholds: {
+      afternoon: 13 * 60 + 15,
+      evening: 17 * 60,
+      nightStart: 21,
+      nightEnd: 8
+    },
+    radarMessages: {} // Άδειο αντικείμενο! Θα γεμίσει δυναμικά από το JSON
+  };
+
+const STATE = {
+    isShowingRadar: false,
+    radarTimeout: null,
+    usedMessages: {},
+    lastMessageIndex: {},
+    // --- ΝΕΕΣ ΜΕΤΑΒΛΗΤΕΣ ΓΙΑ ΤΑ ΕΦΕ ---
+   isHovering: false,       // Για το Pause on Hover
+    typewriterInterval: null, // Για τη γραφομηχανή
+    gyroEnabled: false,
+    gyroTicking: false       // [FIX] Κλειδαριά προστασίας για το memory leak του γυροσκοπίου
+  };
+
+  const DOM = {
+    mainEl: null, subEl: null, progBg: null, progFill: null,
+    liveDot: null, trackerTitle: null, trackerBox: null, minimap: null
+  };
+
+  const Utils = {
+  timeToMins: (timeStr) => {
+      // [FIX] Χρήση Regex: Επιτρέπει την ώρα να γραφτεί είτε με ":" είτε με "." και προστατεύει από ολικό κρασάρισμα!
+      const [hours, minutes] = timeStr.split(/[:.]/);
+      return parseInt(hours, 10) * 60 + parseInt(minutes, 10);
+    },
+
+    getHolidayStatus: (now) => {
+      const year = now.getFullYear(), month = now.getMonth(), date = now.getDate();
+
+      if (month === 9 && date === 28) return { main: "28η Οκτωβρίου 🇬🇷", sub: "Ζήτω η 28η Οκτωβρίου! Το σχολείο είναι κλειστό." };
+      if (month === 10 && date === 17) return { main: "17η Νοεμβρίου 🎗️", sub: "Επέτειος Πολυτεχνείου. Ημέρα μνήμης." };
+      if (month === 2 && date === 25) return { main: "25η Μαρτίου 🇬🇷", sub: "Ζήτω η 25η Μαρτίου! Χρόνια Πολλά!" };
+      if (month === 4 && date === 1) return { main: "Πρωτομαγιά 🌺", sub: "Καλό μήνα! Το σχολείο είναι κλειστό σήμερα." };
+
+      if ((month === 11 && date >= 24) || (month === 0 && date <= 7)) return { main: "Καλά Χριστούγεννα! 🎄✨", sub: "Καλές γιορτές και ευτυχισμένο το νέο έτος!" };
+      if ((month === 5 && date >= 16) || month === 6 || month === 7 || (month === 8 && date <= 10)) return { main: "Καλό Καλοκαίρι! ☀️⛱️", sub: "Ραντεβού τον Σεπτέμβριο! Καλές βουτιές!" };
+
+      const a = year % 19, b = year % 4, c = year % 7;
+      const d = (19 * a + 15) % 30, e = (2 * b + 4 * c + 6 * d + 6) % 7;
+      let pDay = 22 + d + e + 13, pMonth = 3;
+      if (pDay > 31) { pDay -= 31; pMonth = 4; if (pDay > 30) { pDay -= 30; pMonth = 5; } }
+      
+      // [FIX] Ασφαλής υπολογισμός χωρίς 86400000ms (Αντιμετώπιση Daylight Saving Time)
+      const easterStart = new Date(year, pMonth - 1, pDay - 6);
+      const easterEnd = new Date(year, pMonth - 1, pDay + 7, 23, 59, 59);
+
+      if (now >= easterStart && now <= easterEnd) {
+        return { main: "Καλό Πάσχα! 🐣🌷", sub: "Το σχολείο είναι κλειστό για τις διακοπές του Πάσχα." };
+      }
+
+      const cleanMonday = new Date(year, pMonth - 1, pDay - 48);
+      if (date === cleanMonday.getDate() && month === cleanMonday.getMonth()) return { main: "Καθαρά Δευτέρα 🪁", sub: "Καλά Κούλουμα! Το σχολείο είναι κλειστό." };
+
+      const holySpirit = new Date(year, pMonth - 1, pDay + 50);
+      if (date === holySpirit.getDate() && month === holySpirit.getMonth()) return { main: "Αγίου Πνεύματος 🙏", sub: "Τριήμερο Αγίου Πνεύματος. Το σχολείο είναι κλειστό." };
+
+      return null;
+    }
+  };
+
+let _radarLoadPromise = null;
+const ensureRadarMessages = () => {
+  if (Object.keys(CONFIG.radarMessages).length > 0) return Promise.resolve();
+  if (_radarLoadPromise) return _radarLoadPromise;
+
+  const RADAR_CACHE_KEY = "dimper_live_radar_v1";
+  try {
+    const raw = sessionStorage.getItem(RADAR_CACHE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && (Date.now() - parsed.ts < 1800000) && parsed.msgs) {
+        CONFIG.radarMessages = parsed.msgs;
+        return Promise.resolve();
+      }
+    }
+  } catch (e) {}
+
+  _radarLoadPromise = fetch("https://cdn.jsdelivr.net/gh/valantish-sys/pieria-map@main/live.json")
+    .then(r => r.json())
+    .then(data => {
+      if (data?.radarMessages) {
+        CONFIG.radarMessages = data.radarMessages;
+        try { sessionStorage.setItem(RADAR_CACHE_KEY, JSON.stringify({ ts: Date.now(), msgs: data.radarMessages })); } catch (e) {}
+      }
+    })
+    .catch(() => {})
+    .finally(() => { _radarLoadPromise = null; });
+
+  return _radarLoadPromise;
+};
+
+const AppManager = {
+    init: () => {
+      DOM.mainEl = document.getElementById("bell-main");
+      if (!DOM.mainEl) return;
+
+      CONFIG.schedule.forEach(slot => {
+        slot.startSecs = Utils.timeToMins(slot.start) * 60;
+        slot.endSecs = Utils.timeToMins(slot.end) * 60;
+      });
+
+      DOM.subEl = document.getElementById("bell-sub");
+      DOM.progBg = document.getElementById("bell-progress-bg");
+      DOM.progFill = document.getElementById("bell-progress-fill");
+      DOM.liveDot = document.getElementById("liveDot");
+      DOM.trackerTitle = document.getElementById("trackerTitle");
+      DOM.trackerBox = document.getElementById('bellTracker');
+      DOM.minimap = document.getElementById('dayMinimap');
+      if (DOM.minimap) AppManager.buildMiniMap();
+
+      AppManager.startClockSync();
+
+      if (DOM.trackerBox) {
+        DOM.trackerBox.style.cursor = 'pointer';
+        DOM.trackerBox.addEventListener('click', AppManager.handleRadarTrigger);
+        
+        DOM.trackerBox.addEventListener('mouseenter', () => {
+          STATE.isHovering = true;
+          ensureRadarMessages();
+        });
+        DOM.trackerBox.addEventListener('mouseleave', () => STATE.isHovering = false);
+      DOM.trackerBox.addEventListener('touchstart', () => {
+          if (STATE.touchTimeout) clearTimeout(STATE.touchTimeout);
+          STATE.isHovering = true;
+          ensureRadarMessages();
+        }, {passive: true});
+        DOM.trackerBox.addEventListener('touchend', () => {
+          STATE.touchTimeout = setTimeout(() => STATE.isHovering = false, 2000);
+        }, {passive: true});
+      }
+
+      document.addEventListener('click', AppManager.handleGlobalClick);
+    },
+
+   startClockSync: () => {
+      let clockTimer = null;
+
+      const getNextTickDelay = () => {
+        const now = new Date();
+        const day = now.getDay();
+        if (day === 0 || day === 6 || Utils.getHolidayStatus(now)) {
+          return Math.min(60000, (60 - now.getSeconds()) * 1000 - now.getMilliseconds() + 50);
+        }
+        const totalSecs = (now.getHours() * 60 + now.getMinutes()) * 60 + now.getSeconds();
+        const schoolStartSecs = Utils.timeToMins(CONFIG.schedule[0].start) * 60;
+        const schoolEndSecs = Utils.timeToMins(CONFIG.schedule[CONFIG.schedule.length - 1].end) * 60;
+
+        if (totalSecs >= schoolEndSecs || totalSecs < schoolStartSecs - 90) {
+          return Math.min(30000, (60 - now.getSeconds()) * 1000 - now.getMilliseconds() + 50);
+        }
+
+        let secsToNext = schoolStartSecs - totalSecs;
+        if (totalSecs >= schoolStartSecs) {
+          secsToNext = 999;
+          for (let i = 0; i < CONFIG.schedule.length; i++) {
+            const pStart = Utils.timeToMins(CONFIG.schedule[i].start) * 60;
+            const pEnd = Utils.timeToMins(CONFIG.schedule[i].end) * 60;
+            if (totalSecs >= pStart && totalSecs < pEnd) {
+              secsToNext = pEnd - totalSecs;
+              break;
+            }
+          }
+        }
+
+        if (secsToNext <= 65) {
+          return 1000 - now.getMilliseconds() + 15;
+        }
+        return Math.min(10000, (secsToNext - 60) * 1000);
+      };
+
+    let inView = true;
+      const runTick = () => {
+        clearTimeout(clockTimer);
+        if (document.hidden || !inView) return;
+        AppManager.updateTracker();
+        clockTimer = setTimeout(runTick, Math.max(200, getNextTickDelay()));
+      };
+
+      document.addEventListener("visibilitychange", () => {
+        if (document.hidden) clearTimeout(clockTimer);
+        else if (inView) runTick();
+      });
+
+      const targetEl = DOM.trackerBox || DOM.mainEl;
+      if ("IntersectionObserver" in window && targetEl) {
+        inView = false;
+        if (targetEl.offsetParent !== null) AppManager.updateTracker();
+        new IntersectionObserver((entries) => {
+          const vis = Boolean(entries[0]?.isIntersecting);
+          if (vis === inView) return;
+          inView = vis;
+          if (!vis) clearTimeout(clockTimer);
+          else runTick();
+        }, { rootMargin: "150px 0px" }).observe(targetEl);
+      } else {
+        runTick();
+      }
+    },
+   updateTracker: () => {
+      if (STATE.isShowingRadar) return;
+
+      const now = new Date();
+      const currentMins = now.getHours() * 60 + now.getMinutes();
+      const currentSecs = now.getSeconds(); // --- ΝΕΟ: Παίρνουμε και τα δευτερόλεπτα ---
+      const totalCurrentSecs = currentMins * 60 + currentSecs; // Συνολικά δευτερόλεπτα ημέρας
+      const day = now.getDay();
+      if (DOM.trackerBox) {
+          const schoolStartSecs = Utils.timeToMins(CONFIG.schedule[0].start) * 60;
+          const schoolEndSecs = Utils.timeToMins(CONFIG.schedule[CONFIG.schedule.length - 1].end) * 60;
+          
+          let progress = 0;
+          if (totalCurrentSecs >= schoolEndSecs) {
+              progress = 1; // 100% (Απόγευμα/Σχόλασμα)
+          } else if (totalCurrentSecs > schoolStartSecs) {
+              progress = (totalCurrentSecs - schoolStartSecs) / (schoolEndSecs - schoolStartSecs);
+          }
+          
+          // Μαθηματική παρεμβολή από Ψυχρό Λευκό (245,250,255) σε Θερμό Amber (255,220,180)
+          const r = Math.round(245 + (10 * progress));
+          const g = Math.round(250 - (30 * progress));
+          const b = Math.round(255 - (75 * progress));
+          
+          // Στέλνουμε τη νέα θερμοκρασία στο CSS
+          DOM.trackerBox.style.setProperty('--circadian-rgb', `${r}, ${g}, ${b}`);
+      }
+      DOM.subEl.style.color = "";
+      DOM.progBg.style.display = "none";
+      DOM.liveDot.classList.remove("paused");
+      DOM.trackerTitle.innerHTML = "Live Ωράριο";
+      DOM.progFill.className = "bell-progress-fill"; // Καθαρίζουμε τα προηγούμενα χρώματα
+   
+
+      const holiday = Utils.getHolidayStatus(now);
+      if (holiday) {
+        DOM.mainEl.innerHTML = holiday.main;
+        DOM.mainEl.style.color = "#a90e0e";
+        DOM.subEl.innerHTML = holiday.sub;
+        DOM.liveDot.classList.add("paused");
+        DOM.trackerTitle.innerHTML = "Σχολική Αργία";
+        if (DOM.minimap) DOM.minimap.style.display = "none";
+        return;
+      }
+      
+      if (day === 0 || day === 6) {
+        DOM.mainEl.innerHTML = "Καλό Σαββατοκύριακο!";
+        DOM.mainEl.style.color = "#a90e0e";
+        DOM.subEl.innerHTML = "Το σχολείο είναι κλειστό.";
+        DOM.liveDot.classList.add("paused");
+        if (DOM.minimap) DOM.minimap.style.display = "none";
+        return;
+      }
+if (DOM.minimap) DOM.minimap.style.display = "flex";
+      AppManager.updateMiniMap(totalCurrentSecs);
+      const schoolStartSecs = Utils.timeToMins(CONFIG.schedule[0].start) * 60;
+      const schoolEndSecs = Utils.timeToMins(CONFIG.schedule[CONFIG.schedule.length - 1].end) * 60;
+
+      if (totalCurrentSecs < schoolStartSecs) {
+        DOM.mainEl.innerHTML = "Καλημέρα!";
+        DOM.mainEl.style.color = "#2c3e50";
+        const diffSecs = schoolStartSecs - totalCurrentSecs;
+        
+    // --- ΝΕΟ: Δευτερόλεπτα το πρωί! ---
+        if (diffSecs <= 60) {
+            const secWord = diffSecs === 1 ? 'δευτερόλεπτο' : 'δευτερόλεπτα';
+            DOM.subEl.innerHTML = `Το κουδούνι χτυπάει σε <span style="color:#e74c3c; font-weight:bold;">${diffSecs} ${secWord}!</span>`;
+        } else {
+            DOM.subEl.innerHTML = `Το κουδούνι χτυπάει σε ${Math.ceil(diffSecs / 60)} λεπτά.`;
+        }
+        return;
+      }
+      if (totalCurrentSecs >= schoolEndSecs) {
+        DOM.mainEl.innerHTML = "Σχόλασμα!";
+        DOM.mainEl.style.color = "rgba(17, 17, 17, 0.68)";
+        DOM.subEl.innerHTML = "Τα μαθήματα ολοκληρώθηκαν για σήμερα.";
+        return;
+      }
+
+      for (let i = 0; i < CONFIG.schedule.length; i++) {
+        const periodStartSecs = Utils.timeToMins(CONFIG.schedule[i].start) * 60;
+        const periodEndSecs = Utils.timeToMins(CONFIG.schedule[i].end) * 60;
+
+        if (totalCurrentSecs >= periodStartSecs && totalCurrentSecs < periodEndSecs) {
+          DOM.mainEl.innerHTML = `Τρέχουσα: ${CONFIG.schedule[i].name}`;
+          DOM.mainEl.style.color = "#2c3e50";
+          
+          const secsLeft = periodEndSecs - totalCurrentSecs;
+          const minsLeft = Math.ceil(secsLeft / 60);
+          
+        // --- ΝΕΟ: Αντίστροφη μέτρηση με δευτερόλεπτα την ώρα του μαθήματος! ---
+          let timeMsg = "";
+          if (secsLeft <= 60) {
+              const secWord = secsLeft === 1 ? 'δευτερόλεπτο' : 'δευτερόλεπτα';
+              timeMsg = `σε <span style="color:#e74c3c; font-weight:bold;">${secsLeft} ${secWord}!</span>`;
+          } else {
+              timeMsg = `σε ${minsLeft} λεπτά`;
+          }
+          
+          if (CONFIG.schedule[i].type === "class") {
+              if (i === CONFIG.schedule.length - 1) DOM.subEl.innerHTML = `Σχόλασμα ${timeMsg}`;
+              else if (CONFIG.schedule[i].nextIsBreak) DOM.subEl.innerHTML = `Το διάλειμμα ξεκινά ${timeMsg}`;
+              else DOM.subEl.innerHTML = `Η επόμενη ώρα ξεκινά ${timeMsg}`;
+          } else {
+              DOM.subEl.innerHTML = `Μπαίνουμε στις τάξεις ${timeMsg}`;
+          }
+          
+          const percentage = ((totalCurrentSecs - periodStartSecs) / (periodEndSecs - periodStartSecs)) * 100;
+          DOM.progBg.style.display = "block";
+          
+          // --- ΝΕΟ: Χρωματική Αγωνία Μπάρας ---
+          if (secsLeft <= 300) { // Τελευταία 5 λεπτά
+              DOM.progFill.classList.add("danger");
+          } else if (percentage >= 50) {
+              DOM.progFill.classList.add("warning");
+          } else {
+              DOM.progFill.classList.add("safe");
+          }
+
+          window.requestAnimationFrame(() => {
+              DOM.progFill.style.width = `${percentage}%`;
+          });
+          return;
+        }
+      }
+    },
+    // --- ΝΕΟ: Χτίσιμο του Mini-Map 1 φορά στην αρχή ---
+    buildMiniMap: () => {
+      if (!DOM.minimap) return;
+      DOM.minimap.innerHTML = '';
+      
+      CONFIG.schedule.forEach(slot => {
+        const seg = document.createElement('div');
+        
+        // Ξεκινάνε όλα ως "future". Αν είναι διάλειμμα, παίρνει και την κλάση "break"
+        seg.className = `minimap-segment future ${slot.type === 'break' ? 'break' : ''}`;
+        
+        // ΜΑΓΕΙΑ (Flex-Grow): Το πλάτος της γραμμής είναι αναλογικό της διάρκειας των λεπτών!
+        const duration = Utils.timeToMins(slot.end) - Utils.timeToMins(slot.start);
+        seg.style.flexGrow = duration; 
+        
+        DOM.minimap.appendChild(seg);
+      });
+    },
+
+   updateMiniMap: (totalCurrentSecs) => {
+      if (!DOM.minimap || DOM.minimap.children.length === 0) return;
+
+      for (let index = 0; index < DOM.minimap.children.length; index++) {
+        const seg = DOM.minimap.children[index];
+        const slot = CONFIG.schedule[index];
+        const stateCls = totalCurrentSecs >= slot.endSecs
+          ? 'past'
+          : (totalCurrentSecs >= slot.startSecs ? 'current' : 'future');
+        const nextClass = `minimap-segment ${slot.type === 'break' ? 'break ' : ''}${stateCls}`;
+        if (seg.className !== nextClass) seg.className = nextClass;
+      }
+    },
+    initGyro: async () => {
+      if (STATE.gyroEnabled || !window.DeviceOrientationEvent) return;
+
+      const startListening = () => {
+        window.addEventListener('deviceorientation', AppManager.handleGyro);
+        STATE.gyroEnabled = true;
+      };
+
+     // iOS 13+ απαιτεί ρητή άδεια με Promise (Ασφαλής έλεγχος για αποφυγή ReferenceError σε PC)
+      if (typeof window.DeviceOrientationEvent !== 'undefined' && typeof window.DeviceOrientationEvent.requestPermission === 'function') {
+        try {
+          const permission = await DeviceOrientationEvent.requestPermission();
+          if (permission === 'granted') startListening();
+        } catch (e) {
+          console.warn("Δεν δόθηκε άδεια γυροσκοπίου (απαιτείται HTTPS).");
+        }
+      } else {
+        // Android / Παλαιότερα iOS
+        startListening();
+      }
+    },
+
+    handleGyro: (event) => {
+      if (!DOM.progFill) return;
+      
+      let gamma = event.gamma; // Κλίση αριστερά-δεξιά (-90 έως 90)
+      if (gamma === null) return; // Για Desktop (αγνοείται)
+
+      // "Κόφτης": Δεν θέλουμε να "χυθεί" εκτός οθόνης αν το γυρίσει ανάποδα (max 30 μοίρες)
+      gamma = Math.max(-30, Math.min(30, gamma));
+      
+      // Βαρύτητα: Γέρνουμε ανάποδα (-) από την κλίση της συσκευής
+      const tilt = (gamma * -0.6).toFixed(1);
+
+    // [FIX] Αληθινή βελτιστοποίηση με Throttling. Αποτρέπει την υπερθέρμανση της συσκευής στα 120Hz!
+      if (!STATE.gyroTicking) {
+          STATE.gyroTicking = true;
+          window.requestAnimationFrame(() => {
+              DOM.progFill.style.setProperty('--gyro-tilt', `${tilt}deg`);
+              STATE.gyroTicking = false; // Απελευθερώνει την κλειδαριά ΜΟΝΟ όταν το frame όντως ζωγραφιστεί στην οθόνη
+          });
+      }
+    },
+
+ handleRadarTrigger: async (e) => {
+      e.stopPropagation();
+      if (navigator.vibrate) navigator.vibrate(15); 
+      AppManager.initGyro();
+      await ensureRadarMessages();
+      
+      // Αν το ραντάρ είναι ήδη ανοιχτό και σαρώνει το λέιζερ, αγνόησε το κλικ
+      if (DOM.trackerBox && DOM.trackerBox.querySelector('.radar-sweep-line')) return;
+
+      // Αν είναι ήδη ανοιχτό, καθαρίζουμε τα προηγούμενα για να βγάλει νέο μήνυμα
+      if (STATE.isShowingRadar) {
+          clearTimeout(STATE.radarTimeout);
+          clearInterval(STATE.typewriterInterval);
+      }
+
+      const now = new Date();
+      const currentMins = now.getHours() * 60 + now.getMinutes();
+      const hour = now.getHours();
+      const day = now.getDay();
+      
+      let catName = 'class';
+      if (Utils.getHolidayStatus(now)) catName = 'holiday';
+      else if (day === 0 || day === 6) catName = 'weekend';
+      else if (hour >= CONFIG.timeThresholds.nightStart || hour < CONFIG.timeThresholds.nightEnd) catName = 'night';
+    else if (currentMins >= CONFIG.timeThresholds.evening) catName = 'evening';
+      // [FIX] Δυναμικός έλεγχος: Το απόγευμα δεν ξεκινάει ποτέ αν δεν έχει τελειώσει η τελευταία ώρα του πίνακα schedule
+      else if (currentMins >= Math.max(CONFIG.timeThresholds.afternoon, Utils.timeToMins(CONFIG.schedule[CONFIG.schedule.length - 1].end))) catName = 'afternoon';
+      else {
+          let currentType = 'break'; // [FIX] Πριν χτυπήσει το πρωινό κουδούνι, θεωρούμε ότι είμαστε στην αυλή!
+          for (let i = 0; i < CONFIG.schedule.length; i++) {
+              if (currentMins >= Utils.timeToMins(CONFIG.schedule[i].start) && currentMins < Utils.timeToMins(CONFIG.schedule[i].end)) {
+                  currentType = CONFIG.schedule[i].type;
+                  break;
+              }
+          }
+          catName = (currentType === 'break') ? 'break' : 'class';
+      }
+
+      const activeArray = CONFIG.radarMessages[catName] || ["Σσσς! Το ραντάρ ξεκουράζεται."];
+      if (activeArray.length === 0) activeArray.push("Σσσς! Το ραντάρ ξεκουράζεται."); 
+      
+      if (!STATE.usedMessages[catName]) STATE.usedMessages[catName] = [];
+      
+     if (STATE.usedMessages[catName].length >= activeArray.length) {
+          // [FIX] Αν υπάρχει μόνο 1 μήνυμα, καθαρίζουμε εντελώς το ιστορικό για να μην γίνει undefined το randomIndex και κρασάρει
+          STATE.usedMessages[catName] = (activeArray.length > 1 && STATE.lastMessageIndex[catName] !== undefined) 
+              ? [STATE.lastMessageIndex[catName]] 
+              : [];
+      }
+      
+      const availableIndexes = activeArray.map((_, i) => i).filter(i => !STATE.usedMessages[catName].includes(i));
+      // [FIX] Ασφαλής επιλογή ακόμα και αν το διαθέσιμο array μείνει πρακτικά άδειο
+      const randomIndex = availableIndexes.length > 0 ? availableIndexes[Math.floor(Math.random() * availableIndexes.length)] : 0;
+      
+      STATE.usedMessages[catName].push(randomIndex);
+      STATE.lastMessageIndex[catName] = randomIndex;
+      const targetMessage = activeArray[randomIndex];
+      
+      STATE.isShowingRadar = true;
+
+      // --- ΝΕΟ: Εφέ Σάρωσης (Radar Sweep) ---
+      let sweepLine = document.createElement("div");
+      sweepLine.className = "radar-sweep-line";
+      if (DOM.trackerBox) DOM.trackerBox.appendChild(sweepLine);
+
+      DOM.mainEl.innerHTML = "📡 Ανίχνευση...";
+      DOM.mainEl.style.color = "#2ecc71"; // Πράσινο της σάρωσης
+      DOM.subEl.innerHTML = "Συντονισμός...";
+      DOM.subEl.style.color = "rgba(17, 17, 17, 0.68)"; 
+
+      // Περιμένουμε 1.2s για να τελειώσει το Sweep Laser και μετά πετάμε το μήνυμα
+      setTimeout(() => {
+          if (sweepLine.parentNode) sweepLine.remove(); // Διαγράφουμε το λέιζερ
+          if (!STATE.isShowingRadar) return; // Αν έχει κλείσει εν τω μεταξύ
+          
+          DOM.mainEl.innerHTML = "🎯 Στόχος εντοπίστηκε!";
+          DOM.mainEl.style.color = "#a90e0e";
+          DOM.subEl.style.color = "#1e6cff"; 
+          
+         // --- ΝΕΟ: Εφέ Γραφομηχανής (Typewriter) ---
+          DOM.subEl.innerHTML = '<span class="typewriter-cursor"></span>';
+          
+       let charIndex = 0;
+          
+          // [FIX] Ασφαλής χρήση Intl.Segmenter με Fallback προστασία. Αποτρέπει το "Ολικό Πάγωμα" 
+          // του Widget σε παλαιότερα κινητά (π.χ. iOS < 16.4) ή browsers (Firefox < 125).
+          let msgChars;
+          if (window.Intl && typeof Intl.Segmenter === 'function') {
+              const segmenter = new Intl.Segmenter('el', { granularity: 'grapheme' });
+              msgChars = Array.from(segmenter.segment(targetMessage)).map(s => s.segment);
+          } else {
+              // Ασφαλής εναλλακτική για παλιές συσκευές ώστε να μην κρασάρει η εφαρμογή
+              msgChars = Array.from(targetMessage); 
+          }
+          
+          STATE.typewriterInterval = setInterval(() => {
+              if (charIndex < msgChars.length) {
+                  DOM.subEl.innerHTML = msgChars.slice(0, charIndex + 1).join('') + '<span class="typewriter-cursor"></span>';
+                  charIndex++;
+              } else {
+                  clearInterval(STATE.typewriterInterval);
+                  DOM.subEl.innerHTML = targetMessage; // Αφαιρεί τον κέρσορα
+                  
+                  // --- ΝΕΟ: Pause on Hover (Έλεγχος αν το ποντίκι είναι πάνω) ---
+                  const checkHoverAndClose = () => {
+                      if (STATE.isHovering) {
+                          STATE.radarTimeout = setTimeout(checkHoverAndClose, 1000); // Ξανατσέκαρε σε 1 sec
+                      } else {
+                          STATE.isShowingRadar = false;
+                          AppManager.updateTracker();
+                      }
+                  };
+                  
+                  STATE.radarTimeout = setTimeout(checkHoverAndClose, 7000);
+              }
+          }, 35); // Ταχύτητα πληκτρολόγησης
+
+      }, 1200);
+    },
+
+    handleGlobalClick: (e) => {
+      if (STATE.isShowingRadar && (!DOM.trackerBox || !DOM.trackerBox.contains(e.target))) {
+        clearTimeout(STATE.radarTimeout);
+        clearInterval(STATE.typewriterInterval);
+        
+        // Καθαρισμός γραμμής σάρωσης αν υπάρχει
+        const sweep = DOM.trackerBox ? DOM.trackerBox.querySelector('.radar-sweep-line') : null;
+        if (sweep) sweep.remove();
+
+        STATE.isShowingRadar = false;
+        AppManager.updateTracker();
+      }
+    }
+  };
+
+scheduleBelowFold(() => {
+  const bellEl = document.getElementById("bellTracker") || document.getElementById("bell-main");
+  if (bellEl) observeNearStable(bellEl, AppManager.init, "300px");
+});
+})();
+
+;(() => {
+    "use strict";
+ // eortologio
+    const CONFIG = Object.freeze({
+        weather: {
+            lat: 40.2711,
+            lon: 22.5044,
+            url: "https://api.open-meteo.com/v1/forecast?latitude=40.2711&longitude=22.5044&hourly=temperature_2m,apparent_temperature,weather_code&timezone=auto&forecast_days=3"
+        },
+        jsonUrl: 'https://cdn.jsdelivr.net/gh/valantish-sys/pieria-map@main/eortvasi5.json'
+    });
+const DataEngine = {
+        dictionaries: { fixedNames: {}, fixedHolidays: {}, worldDays: {} },
+        fetchData: async () => {
+            const EORT_CACHE_KEY = 'dimper_eort_dict_v1';
+            try {
+                const raw = sessionStorage.getItem(EORT_CACHE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (parsed && (Date.now() - parsed.ts < 3600000) && parsed.dict) {
+                        DataEngine.dictionaries = parsed.dict;
+                        return;
+                    }
+                }
+            } catch (e) {}
+
+          try {
+                const cacheBuster = Math.floor(Date.now() / 86400000);
+                const response = await fetch(CONFIG.jsonUrl + "?v=" + cacheBuster);
+                if (!response.ok) throw new Error("Σφάλμα HTTP");
+                const data = await response.json();
+                DataEngine.dictionaries = {
+                    fixedNames: data.fixedNames || {},
+                    fixedHolidays: data.fixedHolidays || {},
+                    worldDays: data.worldDays || {}
+                };
+                try { sessionStorage.setItem(EORT_CACHE_KEY, JSON.stringify({ ts: Date.now(), dict: DataEngine.dictionaries })); } catch (e) {}
+            } catch (e) {
+                console.warn("Το JSON με το Εορτολόγιο δεν φόρτωσε σωστά:", e);
+            }
+        }
+    };
+    const Utils = {
+        getNthDayOfMonth: (year, month, dayOfWeek, n) => {
+            const firstDay = new Date(year, month - 1, 1).getDay();
+            const offset = (dayOfWeek - firstDay + 7) % 7;
+            return 1 + offset + (n - 1) * 7;
+        },
+        getLastDayOfMonth: (year, month, dayOfWeek) => {
+            const d = new Date(year, month, 0); 
+            const offset = (d.getDay() - dayOfWeek + 7) % 7;
+            return d.getDate() - offset;
+        },
+        getOrthodoxEaster: (year) => {
+            const a = year % 19, b = year % 4, c = year % 7;
+            const d = (19 * a + 15) % 30;
+            const e = (2 * b + 4 * c + 6 * d + 6) % 7;
+            const easterDate = new Date(year, 2, 22);
+            easterDate.setDate(easterDate.getDate() + (d + e + 13));
+            return easterDate;
+        },
+        getDaysDiff: (date1, date2) => {
+            const utc1 = Date.UTC(date1.getFullYear(), date1.getMonth(), date1.getDate());
+            const utc2 = Date.UTC(date2.getFullYear(), date2.getMonth(), date2.getDate());
+            return Math.round((utc1 - utc2) / (1000 * 60 * 60 * 24));
+        }
+    };
+
+  const MobileDateEngine = {
+        today: new Date(),
+        viewDate: new Date(),
+        _yearCache: {},
+
+        getYearMeta: function(y) {
+            if (this._yearCache[y]) return this._yearCache[y];
+            const easter = Utils.getOrthodoxEaster(y);
+            const isLeapYear = (y % 4 === 0 && y % 100 !== 0) || (y % 400 === 0);
+            const isGeorgeMoved = (easter >= new Date(y, 3, 23));
+            const isMarkMoved = (easter >= new Date(y, 3, 24));
+
+            const eq = new Date(y, 2, 20);
+            const sleepDate = new Date(y, 2, 20 - (((eq.getDay() + 1) % 7) + 1));
+            const firstSunOct = Utils.getNthDayOfMonth(y, 10, 0, 1);
+            const birdSun = new Date(y, 9, firstSunOct);
+            const birdSat = new Date(y, 9, firstSunOct - 1);
+
+            let macKey = "";
+            for (let dd = 13; dd <= 19; dd++) {
+                if (new Date(y, 9, dd).getDay() === 0) { macKey = `10-${dd}`; break; }
+            }
+
+            const meta = {
+                easter,
+                isLeapYear,
+                isGeorgeMoved,
+                isMarkMoved,
+                sleepKey: `${sleepDate.getMonth() + 1}-${sleepDate.getDate()}`,
+                storyKey: `3-${Math.floor(20.25 - (y - 2000) * 0.0025)}`,
+                motherKey: `5-${Utils.getNthDayOfMonth(y, 5, 0, 2)}`,
+                fatherKey: `6-${Utils.getNthDayOfMonth(y, 6, 0, 3)}`,
+                saferNetKey: `2-${Utils.getNthDayOfMonth(y, 2, 2, 2)}`,
+                smileKey: `10-${Utils.getNthDayOfMonth(y, 10, 5, 1)}`,
+                trafficKey: `11-${Utils.getNthDayOfMonth(y, 11, 0, 3)}`,
+                vetKey: `4-${Utils.getLastDayOfMonth(y, 4, 6)}`,
+                progKey: `9-${isLeapYear ? 12 : 13}`,
+                coastKey: `9-${Utils.getNthDayOfMonth(y, 9, 6, 3)}`,
+                resNightKey: `9-${Utils.getLastDayOfMonth(y, 9, 5)}`,
+                birdKey1: `${birdSun.getMonth() + 1}-${birdSun.getDate()}`,
+                birdKey2: `${birdSat.getMonth() + 1}-${birdSat.getDate()}`,
+                habKey: `10-${Utils.getNthDayOfMonth(y, 10, 1, 1)}`,
+                sightKey: `10-${Utils.getNthDayOfMonth(y, 10, 4, 2)}`,
+                philKey: `11-${Utils.getNthDayOfMonth(y, 11, 4, 3)}`,
+                buyNoKey: `11-${Utils.getNthDayOfMonth(y, 11, 4, 4) + 1}`,
+                maritimeKey: `9-${Utils.getLastDayOfMonth(y, 9, 4)}`,
+                lightKey: `8-${Utils.getNthDayOfMonth(y, 8, 0, 3)}`,
+                hospiceKey: `10-${Utils.getNthDayOfMonth(y, 10, 6, 2)}`,
+                noiseKey: `4-${Utils.getLastDayOfMonth(y, 4, 3)}`,
+                marriageKey: `2-${Utils.getNthDayOfMonth(y, 2, 0, 2)}`,
+                migKey1: `5-${Utils.getNthDayOfMonth(y, 5, 6, 2)}`,
+                migKey2: `10-${Utils.getNthDayOfMonth(y, 10, 6, 2)}`,
+                macKey,
+                sumTimeKey: `3-${Utils.getLastDayOfMonth(y, 3, 0)}`,
+                winTimeKey: `10-${Utils.getLastDayOfMonth(y, 10, 0)}`
+            };
+            this._yearCache[y] = meta;
+            return meta;
+        },
+
+        init: function(skipTodayRefresh = false) {
+            if (!skipTodayRefresh) this.today = new Date();
+            this.y = this.viewDate.getFullYear();
+            this.m = this.viewDate.getMonth() + 1;
+            this.d = this.viewDate.getDate();
+            this.dateKey = `${this.m}-${this.d}`;
+
+            const ym = this.getYearMeta(this.y);
+            this.easter = ym.easter;
+            this.diffFromEaster = Utils.getDaysDiff(this.viewDate, ym.easter);
+            this.isLeapYear = ym.isLeapYear;
+            this.isGeorgeMoved = ym.isGeorgeMoved;
+            this.isMarkMoved = ym.isMarkMoved;
+
+            const k = this.dateKey;
+            this.movableDays = {
+                isSleepDay: k === ym.sleepKey,
+                isStorytellingDay: k === ym.storyKey,
+                isMotherDay: k === ym.motherKey,
+                isFatherDay: k === ym.fatherKey,
+                isSaferInternetDay: k === ym.saferNetKey,
+                isSmileDay: k === ym.smileKey,
+                isTrafficVictimsDay: k === ym.trafficKey,
+                isVetDay: k === ym.vetKey,
+                isProgrammerDay: k === ym.progKey,
+                isCoastalCleanup: k === ym.coastKey,
+                isResearchersNight: k === ym.resNightKey,
+                isBirdwatch: k === ym.birdKey1 || k === ym.birdKey2,
+                isHabitatArchDay: k === ym.habKey,
+                isSightDay: k === ym.sightKey,
+                isPhilosophyDay: k === ym.philKey,
+                isBuyNothingDay: k === ym.buyNoKey,
+                isMaritimeDay: k === ym.maritimeKey,
+                isLighthouseDay: k === ym.lightKey,
+                isHospiceDay: k === ym.hospiceKey,
+                isNoiseDay: k === ym.noiseKey,
+                isMarriageDay: k === ym.marriageKey,
+                isMigratoryBirdDay: k === ym.migKey1 || k === ym.migKey2,
+                isMacedonianStruggle: k === ym.macKey,
+                isSummerTime: k === ym.sumTimeKey,
+                isWinterTime: k === ym.winTimeKey
+            };
+        },
+
+        changeDay: function(offset) {
+            this.viewDate.setDate(this.viewDate.getDate() + offset);
+            this.init(); 
+        }
+    };
+
+    const MobileHolidayEngine = {
+        getWorldDays: () => {
+            let days = [];
+            if (DataEngine.dictionaries.worldDays[MobileDateEngine.dateKey]) {
+                days.push(DataEngine.dictionaries.worldDays[MobileDateEngine.dateKey]);
+            }
+            const mov = MobileDateEngine.movableDays;
+            
+            if (mov.isSleepDay) days.push("💤 Παγκόσμια Ημέρα Ύπνου");
+            if (mov.isStorytellingDay) days.push("📖 Παγκόσμια Ημέρα Αφήγησης");
+            if (mov.isMotherDay) days.push("🌸 Γιορτή της Μητέρας");
+            if (mov.isFatherDay) days.push("👔 Γιορτή του Πατέρα");
+            if (mov.isSaferInternetDay) days.push("🔒 Ημέρα Ασφαλούς Διαδικτύου");
+            if (mov.isSmileDay) days.push("😁 Παγκόσμια Ημέρα Χαμόγελου");
+            if (mov.isTrafficVictimsDay) days.push("🚗 Παγκόσμια Ημέρα Μνήμης Θυμάτων Τροχαίων Ατυχημάτων");
+            if (mov.isVetDay) days.push("⚕️ Παγκόσμια Ημέρα Κτηνιατρικής");
+            if (mov.isProgrammerDay) days.push("💻 Παγκόσμια Ημέρα Προγραμματιστή");
+            if (mov.isCoastalCleanup) days.push("🏖️ Παγκόσμια Ημέρα Εθελοντικού Καθαρισμού των Ακτών / 🐧 Παγκόσμια Ημέρα Ελεύθερου Λογισμικού");
+            if (mov.isResearchersNight) days.push("🔬 Βραδιά του Ερευνητή");
+            if (mov.isBirdwatch) days.push("🐦 Πανευρωπαϊκή Γιορτή των Πουλιών");
+            if (mov.isHabitatArchDay) days.push("🏘️ Παγκόσμια Ημέρα Κατοικίας / 🏛️ Παγκόσμια Ημέρα Αρχιτεκτονικής");
+            if (mov.isSightDay) days.push("👁️ Παγκόσμια Ημέρα Όρασης - Κατά της Τύφλωσης");
+            if (mov.isPhilosophyDay) days.push("🤔 Παγκόσμια Ημέρα Φιλοσοφίας");
+          if (mov.isBuyNothingDay) days.push("🛍️ Παγκόσμια Ημέρα Αγοραστικής Αποχής"); // Διαχωρισμός
+            if (mov.isMaritimeDay) days.push("⚓ Παγκόσμια Ναυτική Ημέρα");
+            if (mov.isLighthouseDay) days.push("🗼 Παγκόσμια Ημέρα Φάρων");
+            if (mov.isHospiceDay) days.push("🏥 Παγκόσμια Ημέρα Ξενώνων και Παρηγορητικής Φροντίδας");
+            if (mov.isNoiseDay) days.push("🤫 Διεθνής Ημέρα κατά του Θορύβου");
+            if (mov.isMarriageDay) days.push("💍 Παγκόσμια Ημέρα του Γάμου");
+            if (mov.isMigratoryBirdDay) days.push("🦅 Παγκόσμια Ημέρα Αποδημητικών Πτηνών");
+            if (mov.isSummerTime) days.push("⏰ Έναρξη Θερινής Ώρας (+1 ώρα)");
+            if (mov.isWinterTime) days.push("⏰ Έναρξη Χειμερινής Ώρας (-1 ώρα)");
+    if (mov.isBuyNothingDay) days.push("🛒 Black Friday"); 
+            return days;
+        },
+
+        getHolidays: () => {
+            let holidays = [];
+            const diff = MobileDateEngine.diffFromEaster;
+            
+            if (diff === -70) holidays.push("📖 Κυριακή Τελώνου και Φαρισαίου (Αρχή Τριωδίου)");
+            else if (diff === -59) holidays.push("🍖 Τσικνοπέμπτη!");
+            else if (diff === -57) holidays.push("🕯️ Α' Ψυχοσάββατο");
+            else if (diff === -49) holidays.push("🎭 Κυριακή της Αποκριάς (Τυρινής)");
+            else if (diff === -48) holidays.push("🪁 Καθαρά Δευτέρα (Αργία)");
+            else if (diff === -42) holidays.push("⛪ Κυριακή της Ορθοδοξίας");
+            else if (diff === -28) holidays.push("✝️ Κυριακή της Σταυροπροσκυνήσεως");
+            else if (diff === -16) holidays.push("⛪ Παρασκευή του Ακαθίστου Ύμνου");
+            else if (diff === -8) holidays.push("🌿 Σάββατο του Λαζάρου");
+            else if (diff === -7) holidays.push("🌿 Κυριακή των Βαΐων");
+            else if (diff === -2) holidays.push("⛪ Μεγάλη Παρασκευή (Ημιαργία)");
+            else if (diff === 0) holidays.push("🕯️ Κυριακή του Πάσχα");
+            else if (diff === 1) holidays.push("🥚 Δευτέρα του Πάσχα (Αργία)");
+            else if (diff === 5) holidays.push("💧 Ζωοδόχου Πηγής");
+            else if (diff === 39) holidays.push("⛪ Ανάληψη του Κυρίου");
+            else if (diff === 48) holidays.push("🕯️ Β' Ψυχοσάββατο (προ Πεντηκοστής)");
+            else if (diff === 49) holidays.push("🔥 Πεντηκοστή");
+            else if (diff === 50) holidays.push("🕊️ Αγίου Πνεύματος (Αργία)");
+            else if (diff === 56) holidays.push("⛪ Κυριακή των Αγίων Πάντων");
+
+            if (MobileDateEngine.movableDays.isMacedonianStruggle) {
+                holidays.push("🇬🇷 Ημέρα Μακεδονικού Αγώνα");
+            }
+
+            if (DataEngine.dictionaries.fixedHolidays[MobileDateEngine.dateKey]) {
+                holidays.push(DataEngine.dictionaries.fixedHolidays[MobileDateEngine.dateKey]);
+            }
+            return holidays;
+        },
+
+     getNames: () => {
+            let namesArr = []; 
+
+            const diff = MobileDateEngine.diffFromEaster;
+            const isGeorgeMoved = MobileDateEngine.isGeorgeMoved; 
+            const isMarkMoved = MobileDateEngine.isMarkMoved;
+
+            if (diff === -43) namesArr.push("Θεόδωρος, Θεοδώρα (Αγ. Θεοδώρων)");
+            if (diff === -8) namesArr.push("Λάζαρος, Λάζος (Του Λαζάρου)");
+            if (diff === -7) namesArr.push("Βάιος, Βαΐα, Δάφνη (Των Βαΐων)");
+            if (diff === 0) namesArr.push("Αναστάσιος, Αναστασία, Λάμπρος, Πασχάλης");
+            
+            if (diff === 1 && isGeorgeMoved) namesArr.push("Γιώργος, Γεωργία, Ελισάβετ");
+            if (diff === 2) {
+                let tuesdayNames = "Ραφαήλ, Νικόλαος, Ειρήνη (Λέσβου)";
+                if (isMarkMoved) tuesdayNames += ", Μάρκος"; 
+                namesArr.push(tuesdayNames);
+            }
+            if (diff === 5) namesArr.push("Ζωή, Πηγή, Ζωοδόχος (Ζωοδόχου Πηγής)");
+            if (diff === 7) namesArr.push("Θωμάς (Του Θωμά)");
+            if (diff === 50) namesArr.push("Τριάδα, Τριαντάφυλλος, Τριανταφυλλιά");
+            if (diff === 56) namesArr.push("Πανταζής, Πάντος (Αγίων Πάντων)");
+
+            if (MobileDateEngine.dateKey === "4-23" && !isGeorgeMoved) namesArr.push("Γιώργος, Γεωργία");
+            if (MobileDateEngine.dateKey === "4-24" && !isGeorgeMoved) namesArr.push("Ελισάβετ");
+            if (MobileDateEngine.dateKey === "4-25") namesArr.push(isMarkMoved ? "Νίκη" : "Μάρκος, Νίκη"); 
+
+            const fixedNames = DataEngine.dictionaries.fixedNames[MobileDateEngine.dateKey];
+            if (fixedNames) namesArr.push(fixedNames);
+
+            return namesArr.filter(Boolean).join(", ");
+        },
+      
+        getSchoolHolidays: () => {
+            const m = MobileDateEngine.m;
+            const d = MobileDateEngine.d;
+            const diff = MobileDateEngine.diffFromEaster;
+            if ((m === 12 && d >= 24) || (m === 1 && d <= 7)) return " \u26C4\uFE0F Σχολικές Διακοπές Χριστουγέννων";
+            if (diff >= -8 && diff <= 7) return " \uD83D\uDC30\uFE0F Σχολικές Διακοπές Πάσχα";
+            if ((m === 6 && d >= 16) || m === 7 || m === 8 || (m === 9 && d <= 10)) return " \u2600\uFE0F Θερινές Σχολικές Διακοπές";
+        },
+};
+const MobileWeatherEngine = {
+        cachedData: null,
+        lastFetch: 0,
+        fetchWithRetry: async (retries = 3) => {
+            if (MobileWeatherEngine.cachedData && (Date.now() - MobileWeatherEngine.lastFetch < 1800000)) {
+                return MobileWeatherEngine.cachedData;
+            }
+            const WEATHER_CACHE_KEY = 'dimper_weather_v1';
+            try {
+                const rawW = sessionStorage.getItem(WEATHER_CACHE_KEY);
+                if (rawW) {
+                    const parsedW = JSON.parse(rawW);
+                    if (parsedW && (Date.now() - parsedW.ts < 1800000) && parsedW.data) {
+                        MobileWeatherEngine.cachedData = parsedW.data;
+                        MobileWeatherEngine.lastFetch = parsedW.ts;
+                        return parsedW.data;
+                    }
+                }
+            } catch (e) {}
+
+            try {
+                const response = await fetch(CONFIG.weather.url);
+                if (!response.ok) throw new Error("HTTP error");
+                MobileWeatherEngine.cachedData = await response.json();
+                MobileWeatherEngine.lastFetch = Date.now();
+                try { sessionStorage.setItem(WEATHER_CACHE_KEY, JSON.stringify({ ts: MobileWeatherEngine.lastFetch, data: MobileWeatherEngine.cachedData })); } catch (e) {}
+                return MobileWeatherEngine.cachedData;
+           
+            } catch (error) {
+                if (retries > 0) {
+                    await new Promise(resolve => setTimeout(resolve, 2000));
+                    return MobileWeatherEngine.fetchWithRetry(retries - 1);
+                }
+                throw error;
+            }
+        },
+      getDayTypeContent: (data, dayOffset) => {
+            const dDate = new Date(MobileDateEngine.today);
+            dDate.setDate(dDate.getDate() + dayOffset);
+            // ΔΙΑΓΡΑΦΗΚΕ Η ΔΕΥΤΕΡΗ (ΛΑΘΟΣ) ΚΛΗΣΗ setDate
+            const m = dDate.getMonth() + 1;
+            const d = dDate.getDate();
+            const dayOfWeek = dDate.getDay();
+            const realEaster = Utils.getOrthodoxEaster(dDate.getFullYear()); // Βρίσκει το πραγματικό Πάσχα του Καιρού
+const diffFromEaster = Utils.getDaysDiff(dDate, realEaster);
+            const schoolHolidays = ["10-28", "11-17", "11-25", "3-25", "5-1"];
+            const isHoliday = schoolHolidays.includes(`${m}-${d}`) || diffFromEaster === -48 || diffFromEaster === 50;
+
+         // Εναλλαγή προγράμματος ανάλογα με το αν η μέρα του μήνα είναι ζυγή ή μονή
+            const isEven = (d % 2 === 0);
+            
+            // Το μυστικό κουτάκι για τέλεια αριστερή στοίχιση (χωρίς ζιγκ-ζαγκ)!
+            const wStart = '<div style="display:flex; flex-direction:column; align-items:flex-start;">';
+            const wEnd = '</div>';
+
+            if (isHoliday) {
+    const isParadeDay = (m === 10 && d === 28) || (m === 3 && d === 25);
+    if (isParadeDay) {
+        return `${wStart}
+                <span class="sch-time">🇬🇷 Παρέλαση</span>
+                <span class="sch-time">🚶 Περίπατος</span>
+                <span class="sch-time">🍖 Τραπέζι</span>
+                <span class="sch-time" style="color:#a90e0e; margin-top:3px;">🍰 Γλυκό</span>
+                ${wEnd}`;
+    } else {
+        return `${wStart}
+                <span class="sch-time">🎈 Άραγμα</span>
+                <span class="sch-time">🎉 Γιορτή</span>
+                <span class="sch-time">🚶 Βόλτα</span>
+                <span class="sch-time" style="color:#a90e0e; margin-top:3px;">💤 Σπίτι</span>
+                ${wEnd}`;
+    }
+}
+            if (diffFromEaster >= -8 && diffFromEaster <= 7) { // Διακοπές Πάσχα
+                if (isEven) {
+                    return `${wStart}
+                            <span class="sch-time">🥚 Αυγά</span>
+                            <span class="sch-time">🍖 Ψήσιμο</span>
+                            <span class="sch-time">🍬 Γλυκά</span>
+                            <span class="sch-time" style="color:#a90e0e; margin-top:3px;">🧨 Πλατεία</span>
+                            ${wEnd}`;
+                } else {
+                    return `${wStart}
+                            <span class="sch-time">🌼 Εξοχή</span>
+                            <span class="sch-time">🪁 Παιχνίδι</span>
+                            <span class="sch-time">🍰 Τσουρέκι</span>
+                            <span class="sch-time" style="color:#a90e0e; margin-top:3px;">🚲 Βόλτα</span>
+                            ${wEnd}`;
+                }
+            }
+            if ((m === 12 && d >= 24) || (m === 1 && d <= 7)) { // Διακοπές Χριστουγέννων
+                if (isEven) {
+                    return `${wStart}
+                            <span class="sch-time">🛏️ Πιτζάμες</span>
+                            <span class="sch-time">🎄 Κάλαντα</span>
+                            <span class="sch-time">🍪 Γλυκά</span>
+                            <span class="sch-time" style="color:#a90e0e; margin-top:3px;">🎬 Ταινία</span>
+                            ${wEnd}`;
+                } else {
+                    return `${wStart}
+                            <span class="sch-time">☕ Χυμός</span>
+                            <span class="sch-time">🎁 Δώρα</span>
+                            <span class="sch-time">🎲 Παιχνίδι</span>
+                            <span class="sch-time" style="color:#a90e0e; margin-top:3px;">🛌 Ύπνος</span>
+                            ${wEnd}`;
+                }
+            }
+            if ((m === 6 && d >= 16) || m === 7 || m === 8 || (m === 9 && d <= 10)) { // Καλοκαιρινές Διακοπές
+                if (isEven) {
+                    return `${wStart}
+                            <span class="sch-time">🏖️ Μπάνιο</span>
+                            <span class="sch-time">🍉 Καρπούζι</span>
+                            <span class="sch-time">🚲 Ποδήλατο</span>
+                            <span class="sch-time" style="color:#a90e0e; margin-top:3px;">🍦 Παγωτό</span>
+                            ${wEnd}`;
+                } else {
+                    return `${wStart}
+                            <span class="sch-time">🕶️ Ήλιος</span>
+                            <span class="sch-time">🌊 Βουτιές</span>
+                            <span class="sch-time">⚽ Πλατεία</span>
+                            <span class="sch-time" style="color:#a90e0e; margin-top:3px;">🥤 Βόλτα</span>
+                            ${wEnd}`;
+                }
+            }
+            if (dayOfWeek === 0 || dayOfWeek === 6) { // Απλό Σαββατοκύριακο
+                if (isEven) {
+                    return `${wStart}
+                            <span class="sch-time">📺 Παιδικά</span>
+                            <span class="sch-time">⚽ Παιχνίδι</span>
+                            <span class="sch-time">🍝 Φαγητό</span>
+                            <span class="sch-time" style="color:#a90e0e; margin-top:3px;">💤 Χουζούρι</span>
+                            ${wEnd}`;
+                } else {
+                    return `${wStart}
+                            <span class="sch-time">🥞 Πρωινό</span>
+                            <span class="sch-time">🚲 Βόλτα</span>
+                            <span class="sch-time">🧩 Παζλ</span>
+                            <span class="sch-time" style="color:#a90e0e; margin-top:3px;">🍿 Σινεμά</span>
+                            ${wEnd}`;
+                }
+            }
+
+           const codes = {
+                0:"☀️", 1:"🌤️", 2:"⛅", 3:"☁️", 45:"🌫️", 48:"🌫️", 51:"🌦️", 53:"🌦️", 55:"🌧️",
+                56:"🌧️", 57:"🌧️", 61:"🌧️", 63:"🌧️", 65:"🌧️", 66:"🌧️", 67:"🌧️", 71:"❄️",
+                73:"❄️", 75:"❄️", 77:"❄️", 80:"🌦️", 81:"🌧️", 82:"🌧️", 85:"❄️", 86:"❄️",
+                95:"⛈️", 96:"⛈️", 99:"⛈️"
+            };
+            const baseIndex = dayOffset * 24;
+            const rainCodes = [51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82, 95, 96, 99];
+            const snowCodes = [71, 73, 75, 77, 85, 86];
+            let hasAnyRain = false, hasAnySnow = false;
+
+            // Νέα συνάρτηση: Δημιουργεί δυναμικά όλη τη γραμμή της ώρας με τα σωστά χρώματα
+            const getHourRow = (h, timeLabel, isSchoolEnd) => {
+                const code = data.hourly.weather_code[baseIndex + h];
+                const temp = Math.round(data.hourly.temperature_2m[baseIndex + h]);
+                const weatherIcon = codes[code] || "🌤️";
+                
+                let mainIcon = isSchoolEnd ? "🎒" : "🔔";
+                let textColor = isSchoolEnd ? "#a90e0e" : "inherit";
+                let bgColor = "transparent";
+                let fontWeight = "500";
+
+                if (snowCodes.includes(code)) {
+                    hasAnySnow = true;
+                    mainIcon = "❄️"; 
+                    textColor = "#1e6cff";
+                    bgColor = "rgba(30, 108, 255, 0.15)";
+                    fontWeight = "bold";
+                } else if (rainCodes.includes(code)) {
+                    hasAnyRain = true;
+                    mainIcon = "☔";
+                    textColor = "#dc2626"; // Κόκκινο προειδοποίησης
+                    bgColor = "rgba(220, 38, 38, 0.12)"; // Απαλό κόκκινο φόντο
+                    fontWeight = "bold";
+                }
+
+                // Προσθήκη κενού στην τελευταία γραμμή
+                const marginStyle = isSchoolEnd ? "margin-top:3px;" : "";
+                
+                const style = `color:${textColor}; background-color:${bgColor}; font-weight:${fontWeight}; padding:1px 4px; border-radius:4px; width:100%; box-sizing:border-box; ${marginStyle}`;
+
+                return `<span class="sch-time" style="${style}">${mainIcon} ${timeLabel} ${weatherIcon} ${temp}°</span>`;
+            };
+
+            // Φτιάχνουμε τις 4 γραμμές
+            const row10 = getHourRow(10, "09:40", false);
+            const row11 = getHourRow(11, "11:30", false);
+            const row12 = getHourRow(12, "12:25", false);
+            const row13 = getHourRow(13, "13:15", true);
+
+            // Ένα διακριτικό εικονίδιο στην κορυφή που χοροπηδάει (Το χιόνι έχει προτεραιότητα)
+            let alertHtml = "";
+            if (hasAnySnow) {
+                alertHtml = `<div style="text-align:center; margin-bottom:4px;"><span style="font-size:22px; animation: bounce 2s infinite; color:#1e6cff;">❄️</span></div>`;
+            } else if (hasAnyRain) {
+                alertHtml = `<div style="text-align:center; margin-bottom:4px;"><span style="font-size:20px; animation: bounce 2s infinite;">☔</span></div>`;
+            }
+
+            // --- ΕΛΕΓΧΟΣ ΓΙΑ ΤΟ ΑΠΟΓΕΥΜΑ (Μετά τις 14:00) ---
+            const currentHour = new Date().getHours();
+
+            // ΑΝ ΕΙΝΑΙ Η 1η ΚΑΡΤΑ (dayOffset === 0) ΚΑΙ Η ΩΡΑ ΕΙΝΑΙ 14:00 Ή ΑΡΓΟΤΕΡΑ
+            if (dayOffset === 0 && currentHour >= 14) {
+                // Εναλλάσσουμε και τα απογεύματα (ζυγή/μονή μέρα) για ποικιλία
+                if (isEven) {
+                    return `${wStart} 
+                            <span class="sch-time">🍝 Φαγητό</span> 
+                            <span class="sch-time">🥋 Καράτε</span> 
+                            <span class="sch-time">⚽ Παιχνίδι</span> 
+                            <span class="sch-time" style="color:#a90e0e; margin-top:3px;">🎒 Τσάντα</span> 
+                            ${wEnd}`;
+                } else {
+                    return `${wStart} 
+                            <span class="sch-time">🛋️ Χαλάρωση</span> 
+                            <span class="sch-time">🎵 Μουσική</span> 
+                            <span class="sch-time">🚲 Βόλτα</span> 
+                            <span class="sch-time" style="color:#a90e0e; margin-top:3px;">🛌 Ύπνος</span> 
+                            ${wEnd}`;
+                }
+            }
+            
+            // Τελική επιστροφή της κάρτας: Καθαρή, συμπαγής και τέλεια στοιχισμένη!
+            return `${alertHtml}
+                    ${wStart}
+                        ${row10}
+                        ${row11}
+                        ${row12}
+                        ${row13}
+                    ${wEnd}`;
+            
+        }
+    };
+
+    const MobileUIEngine = {
+        renderHeader: (suffix) => {
+            const hIcon = document.getElementById(`dynamic-day-icon${suffix}`);
+            const hDate = document.getElementById(`eort-date${suffix}`);
+
+            if(hIcon) hIcon.innerText = MobileDateEngine.d;
+            if(hDate) {
+                const diffDays = Utils.getDaysDiff(MobileDateEngine.viewDate, MobileDateEngine.today);
+                let prefix = "";
+                
+                if (diffDays === 0) prefix = "Σήμερα, ";
+                else if (diffDays === 1) prefix = "Αύριο, ";
+                else if (diffDays === -1) prefix = "Χθες, ";
+                else if (diffDays > 1) prefix = `Σε ${diffDays} μέρες, `;
+                else if (diffDays < -1) prefix = `Πριν ${Math.abs(diffDays)} μέρες, `;
+                
+                const baseDateStr = MobileDateEngine.viewDate.toLocaleDateString('el-GR', { weekday: 'long', day: 'numeric', month: 'long' });
+                
+                if (Math.abs(diffDays) >= 5) {
+                    hDate.innerHTML = `${prefix}${baseDateStr} <span class="return-to-today-badge">(↺)</span>`;
+                    hDate.classList.add('is-returnable');
+                    hDate.title = "Επιστροφή στο Σήμερα";
+                } else {
+                    hDate.innerHTML = prefix + baseDateStr; 
+                    hDate.classList.remove('is-returnable');
+                    hDate.title = "";
+                }
+            }
+        },
+        renderHolidays: (suffix) => {
+            const worldDays = MobileHolidayEngine.getWorldDays();
+            const wdDiv = document.getElementById(`eort-world-day${suffix}`);
+            if(wdDiv) { wdDiv.innerHTML = worldDays.join(" / "); wdDiv.style.display = worldDays.length ? "block" : "none"; }
+
+            const holidays = MobileHolidayEngine.getHolidays();
+            const hDiv = document.getElementById(`eort-holiday${suffix}`);
+            if(hDiv) { hDiv.innerHTML = holidays.join("<br>"); hDiv.style.display = holidays.length ? "block" : "none"; }
+
+            const names = MobileHolidayEngine.getNames();
+            const nDiv = document.getElementById(`eort-names${suffix}`);
+            if(nDiv) {
+                if (names) { nDiv.innerHTML = "<b>Γιορτάζουν:</b><br>" + names; nDiv.style.display = "block"; } 
+                else { nDiv.style.display = "none"; }
+            }
+
+            const schoolStr = MobileHolidayEngine.getSchoolHolidays();
+            const sDiv = document.getElementById(`eort-school${suffix}`);
+            if(sDiv) { sDiv.innerText = schoolStr; sDiv.style.display = schoolStr ? "block" : "none"; }
+        },
+        renderWeather: async () => {
+            try {
+                const data = await MobileWeatherEngine.fetchWithRetry();
+                const codes = {
+                    0:"☀️", 1:"🌤️", 2:"⛅", 3:"☁️", 45:"🌫️", 48:"🌫️", 51:"🌦️", 53:"🌦️", 55:"🌧️",
+                    56:"🌧️", 57:"🌧️", 61:"🌧️", 63:"🌧️", 65:"🌧️", 66:"🌧️", 67:"🌧️", 71:"❄️",
+                    73:"❄️", 75:"❄️", 77:"❄️", 80:"🌦️", 81:"🌧️", 82:"🌧️", 85:"❄️", 86:"❄️",
+                    95:"⛈️", 96:"⛈️", 99:"⛈️"
+                };
+                const daysArr = ['Κυρ','Δευ','Τρι','Τετ','Πεμ','Παρ','Σαβ'];
+                let wHtml = '';
+                
+                let bgClass = '', advisorHtml = '', advBorder = '', advBg = '', advDisplay = 'none';
+
+                for(let i=0; i<3; i++) {
+                    const dDate = new Date(MobileDateEngine.today);
+                    dDate.setDate(dDate.getDate() + i);
+                    const dName = (i===0) ? "Σήμερα" : (i===1 ? "Αύριο" : daysArr[dDate.getDay()]);
+                    const baseIndex = i * 24;
+                    const dayTemps = data.hourly.temperature_2m.slice(baseIndex, baseIndex + 24);
+                    const maxTemp = Math.round(Math.max(...dayTemps));
+                    const minTemp = Math.round(Math.min(...dayTemps));
+                    
+                    let feelsLikeHour = 8;
+                    let feelsLikeText = "Αίσθηση 8πμ";
+
+                    if (i === 0) {
+                        feelsLikeHour = new Date().getHours();
+                        feelsLikeText = "Αίσθηση";
+                    }
+                    const currentFeelsLike = Math.round(data.hourly.apparent_temperature[baseIndex + feelsLikeHour]); 
+                    
+                    const mainCodeRaw = data.hourly.weather_code[baseIndex + 12];
+                    const mainCode = codes[mainCodeRaw] || "🌤️";
+                    const hoverContent = MobileWeatherEngine.getDayTypeContent(data, i);
+
+                    if (i === 0) {
+                        const now = new Date();
+                        const currentHour = now.getHours();
+                        const currentMonth = now.getMonth();
+                        
+                        let sunsetHour = 20; 
+                        if ([10, 11, 0, 1].includes(currentMonth)) sunsetHour = 18; 
+                        else if ([2, 9].includes(currentMonth)) sunsetHour = 19; 
+                        else if ([3, 8].includes(currentMonth)) sunsetHour = 20; 
+                        else if ([4, 5, 6, 7].includes(currentMonth)) sunsetHour = 21; 
+                        
+                        const isNight = (currentHour >= sunsetHour || currentHour < 6);
+                        const currentCode = data.hourly.weather_code[currentHour];
+
+                        if ([71,73,75,77,85,86].includes(currentCode)) bgClass = 'bg-weather-snow';
+                        else if ([51,53,55,56,57,61,63,65,66,67,80,81,82,95,96,99].includes(currentCode)) bgClass = 'bg-weather-rain';
+                        else if (isNight) bgClass = 'bg-weather-night';
+                        else bgClass = 'bg-weather-sun';
+
+                        if (currentHour >= 2 && currentHour < 6) {
+                            advDisplay = 'none';
+                        } else {
+                            let hasRain = false, hasSnow = false, checkTemp = 0;
+                            let msg = "", icon = "";
+                            
+                            if (currentHour >= 6 && currentHour < 16) {
+                                for (let h = 6; h <= 14; h++) {
+                                    const code = data.hourly.weather_code[baseIndex + h];
+                                    if ([51,53,55,56,57,61,63,65,66,67,80,81,82,95,96,99].includes(code)) hasRain = true;
+                                    if ([71,73,75,77,85,86].includes(code)) hasSnow = true;
+                                }
+                                checkTemp = data.hourly.apparent_temperature[baseIndex + currentHour];
+
+                                if (hasSnow) { icon = "⛄"; msg = "Προσοχή για χιόνι! Ντύσου σαν κρεμμύδι 🧅!"; advBorder = "#1e6cff"; advBg = "rgba(30, 108, 255, 0.1)"; } 
+                                else if (hasRain) { icon = "☔"; msg = "Προσοχή για βροχή! Μην ξεχάσεις την ομπρέλα σου!"; advBorder = "#3b82f6"; advBg = "rgba(59, 130, 246, 0.1)"; } 
+                                else if (checkTemp < 1) { icon = "🧣"; msg = "Έχει παγωνιά έξω! Σκούφος και γάντια απαραίτητα!"; advBorder = "#0ea5e9"; advBg = "rgba(14, 165, 233, 0.1)"; } 
+                                else if (checkTemp > 26) { icon = "☀️"; msg = "Ζεστούλα έξω! Μην ξεχάσεις το παγούρι με το νερό σου!"; advBorder = "#f59e0b"; advBg = "rgba(245, 158, 11, 0.1)"; } 
+                                else { icon = "🌤️"; msg = "Ιδανικός καιρός αυτή τη στιγμή για παιχνίδι!"; advBorder = "#10b981"; advBg = "rgba(16, 185, 129, 0.1)"; }
+                           } else {
+                                const tomorrowIndex = (currentHour >= 16) ? baseIndex + 24 : baseIndex;
+                                const textDay = (currentHour < 6) ? "Το πρωί" : "Αύριο";
+
+                                for (let h = 6; h <= 14; h++) {
+                                    const code = data.hourly.weather_code[tomorrowIndex + h];
+                                    if ([51,53,55,56,57,61,63,65,66,67,80,81,82,95,96,99].includes(code)) hasRain = true;
+                                    if ([71,73,75,77,85,86].includes(code)) hasSnow = true;
+                                }
+
+                                // ΝΕΟ: Έλεγχος αν από τις 8:00 μέχρι τις 15:00 η θερμοκρασία ξεπεράσει τους 25
+                                let willBeHot = false;
+                                for (let h = 8; h <= 15; h++) {
+                                    if (data.hourly.apparent_temperature[tomorrowIndex + h] > 26) {
+                                        willBeHot = true;
+                                        break; // Μόλις βρει ότι περνάει τους 25, σταματάει το ψάξιμο
+                                    }
+                                }
+
+                                checkTemp = data.hourly.apparent_temperature[tomorrowIndex + 8]; // Το κρατάμε για τον έλεγχο του κρύου στις 08:00
+
+                                if (hasSnow) { icon = "⛄"; msg = `${textDay} περιμένουμε χιόνι! Ετοίμασε ζεστά ρούχα 🧅!`; advBorder = "#1e6cff"; advBg = "rgba(30, 108, 255, 0.1)"; } 
+                                else if (hasRain) { icon = "☔"; msg = `${textDay} δίνει βροχή! Μην ξεχάσεις την ομπρέλα σου!`; advBorder = "#3b82f6"; advBg = "rgba(59, 130, 246, 0.1)"; } 
+                                else if (checkTemp < 1) { icon = "🧣"; msg = `${textDay === "Το πρωί" ? "Σήμερα" : "Αύριο"} το πρωί θα έχει παγωνιά! Ετοίμασε σκούφο/γάντια!`; advBorder = "#0ea5e9"; advBg = "rgba(14, 165, 233, 0.1)"; } 
+                                else if (willBeHot) { icon = "☀️"; msg = `${textDay} θα κάνει ζέστη! Μην ξεχάσεις το παγούρι σου!`; advBorder = "#f59e0b"; advBg = "rgba(245, 158, 11, 0.1)"; } 
+                                else { icon = "🌤️"; msg = `${textDay} φαίνεται ιδανικός καιρός για παιχνίδι!`; advBorder = "#10b981"; advBg = "rgba(16, 185, 129, 0.1)"; }
+                            }
+                            
+                            advisorHtml = `<span class="smart-advisor-icon">${icon}</span> <div class="smart-advisor-text">${msg}</div>`;
+                            advDisplay = 'flex';
+                        }
+                    }
+
+                    wHtml += `
+                        <div class="c-day-card ${i===0 ? 'today' : ''}">
+                            <div class="c-day-inner">
+                                <div class="c-day-front">
+                                    <span class="c-day-name">${dName}</span>
+                                    <span class="c-day-icon">${mainCode}</span>
+                                    <div class="c-day-temps"><span class="c-max">${maxTemp}°</span> <span>${minTemp}°</span></div>
+                                    <div style="font-size: 10px; color: #64748b; margin-top: 4px; font-weight: 700;">${feelsLikeText}: <span style="color:#a90e0e;">${currentFeelsLike}°</span></div>
+                                </div>
+                                <div class="c-day-back">${hoverContent}</div>
+                            </div>
+                        </div>`;
+                }
+
+                ['', '-mobile'].forEach(suffix => {
+                    const container = document.getElementById(`hub-weather-container${suffix}`);
+                    if(container) container.innerHTML = wHtml;
+
+                    const widgetBox = document.getElementById(`eortologio-widget-box${suffix}`);
+                    if (widgetBox && bgClass) {
+                        widgetBox.classList.remove('bg-weather-sun', 'bg-weather-rain', 'bg-weather-snow', 'bg-weather-night');
+                        widgetBox.classList.add(bgClass);
+                    }
+
+                    const advisorBox = document.getElementById(suffix === '-mobile' ? 'smart-weather-advisor-mobile' : 'smart-weather-advisor');
+                    if (advisorBox) {
+                        advisorBox.innerHTML = advisorHtml;
+                        advisorBox.style.borderLeftColor = advBorder;
+                        advisorBox.style.background = advBg;
+                        advisorBox.style.display = advDisplay;
+                    }
+                });
+
+            } catch (error) {
+                ['', '-mobile'].forEach(suffix => {
+                    const container = document.getElementById(`hub-weather-container${suffix}`);
+                    if (container) container.innerHTML = "<div style='font-size:10px;color:#888;width:100%;text-align:center;'>Η υπηρεσία καιρού είναι προσωρινά μη διαθέσιμη.</div>";
+                });
+            }
+        },
+        renderAll: () => {
+            ['', '-mobile'].forEach(suffix => {
+                if (document.getElementById(`eortologio-widget-box${suffix}`)) {
+                    MobileUIEngine.renderHeader(suffix);
+                    MobileUIEngine.renderHolidays(suffix);
+                }
+            });
+          
+        }
+    };
+// --- ΝΕΟ: ΜΗΧΑΝΗ ΑΝΑΖΗΤΗΣΗΣ (MOBILE) ---
+    const MobileSearchEngine = {
+       index: [],
+        isBuiltForYear: null,
+        // ΠΡΟΣΘΗΚΗ: Μετατροπή και του ς σε σ για να "πιάνει" τις βιαστικές πληκτρολογήσεις
+        normalize: (str) => str ? str.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ς/g, "σ") : "",
+       buildIndex: () => {
+            const y = MobileDateEngine.viewDate.getFullYear();
+            if (MobileSearchEngine.isBuiltForYear === y) return; 
+            
+            MobileSearchEngine.index = [];
+            const originalDate = new Date(MobileDateEngine.viewDate); 
+            const dateFmt = new Intl.DateTimeFormat('el-GR', { day: 'numeric', month: 'long' });
+            
+            const daysInYear = MobileDateEngine.isLeapYear ? 366 : 365;
+         for (let i = 0; i < daysInYear; i++) {
+                const testDate = new Date(y, 0, i + 1);
+                MobileDateEngine.viewDate = testDate;
+                MobileDateEngine.init(true);
+                
+                const terms = [];
+                const names = MobileHolidayEngine.getNames(); if (names) terms.push(names);
+                const hols = MobileHolidayEngine.getHolidays(); if (hols.length) terms.push(...hols);
+                const wds = MobileHolidayEngine.getWorldDays(); if (wds.length) terms.push(...wds);
+                
+                const rawText = terms.join(" | ").replace(/<\/?[^>]+(>|$)/g, ""); 
+                const displayDateStr = dateFmt.format(testDate);
+                
+                MobileSearchEngine.index.push({
+                    targetDate: new Date(testDate),
+                    displayDate: displayDateStr,
+                    rawText: rawText.trim() ? rawText : "Χωρίς ιδιαίτερες εορτές",
+                    searchKey: MobileSearchEngine.normalize(displayDateStr + " " + rawText)
+                });
+            }
+            MobileDateEngine.viewDate = originalDate;
+            MobileDateEngine.init();
+            MobileSearchEngine.isBuiltForYear = y;
+        },
+       search: (query) => {
+            const q = MobileSearchEngine.normalize(query);
+            if (!q || q.length < 2) return [];
+            
+            // Σπάμε το query του χρήστη σε ανεξάρτητες λέξεις
+         // Σπάμε το query του χρήστη σε ανεξάρτητες λέξεις
+            const words = q.split(/\s+/).filter(word => word.length > 0);
+            
+            // ΠΡΟΣΘΗΚΗ: Αν έχουν απομείνει μόνο κενά, διακόπτουμε άμεσα
+            if (words.length === 0) return [];
+            
+            // Επιστρέφουμε αποτελέσματα ΜΟΝΟ αν ΟΛΕΣ οι λέξεις (.every) υπάρχουν στο index του κινητού
+            return MobileSearchEngine.index.filter(item => 
+                words.every(w => item.searchKey.includes(w))
+            ).slice(0, 8);
+        }
+    };
+   const MobileAppController = {
+        init: async () => {
+            const hasMobile = document.getElementById("eortologio-widget-box-mobile");
+            const hasPC = document.getElementById("eortologio-widget-box");
+            if (!hasMobile && !hasPC) return;
+
+            MobileDateEngine.init();
+            ['', '-mobile'].forEach(suffix => {
+                if (document.getElementById(`eortologio-widget-box${suffix}`)) {
+                    MobileUIEngine.renderHeader(suffix);
+                }
+            });
+            MobileUIEngine.renderWeather();
+
+          await DataEngine.fetchData();
+            ['', '-mobile'].forEach(suffix => {
+                if (document.getElementById(`eortologio-widget-box${suffix}`)) {
+                    MobileUIEngine.renderHolidays(suffix);
+                }
+            });
+            let isAnimating = false;
+            const animateToDate = (targetDate) => {
+                if (isAnimating) return;
+                const diff = Utils.getDaysDiff(targetDate, MobileDateEngine.viewDate);
+                if (diff === 0) return;
+                isAnimating = true;
+
+                const outClass = diff > 0 ? 'anim-slide-out-left' : 'anim-slide-out-right';
+                const inClass = diff > 0 ? 'anim-slide-in-right' : 'anim-slide-in-left';
+
+                ['', '-mobile'].forEach(suffix => {
+                    const eortBox = document.getElementById(`eortologio-widget-box${suffix}`);
+                    if (!eortBox) return;
+                    const elements = eortBox.querySelectorAll(`#eort-date${suffix}, .info-box`);
+                    elements.forEach(el => {
+                        el.classList.remove('anim-slide-in-right', 'anim-slide-in-left', 'anim-slide-out-left', 'anim-slide-out-right');
+                        if (el.style.display !== 'none' || el.id === `eort-date${suffix}`) el.classList.add(outClass);
+                    });
+                });
+
+              setTimeout(() => {
+                    const prevRealDay = MobileDateEngine.today.getDate();
+                    MobileDateEngine.viewDate = new Date(targetDate);
+                    MobileDateEngine.init();
+                    if (MobileSearchEngine.isBuiltForYear !== null) MobileSearchEngine.buildIndex();
+                    MobileUIEngine.renderAll();
+                    if (MobileDateEngine.today.getDate() !== prevRealDay) MobileUIEngine.renderWeather();
+
+                    ['', '-mobile'].forEach(suffix => {
+                        const eortBox = document.getElementById(`eortologio-widget-box${suffix}`);
+                        if (!eortBox) return;
+                        const elements = eortBox.querySelectorAll(`#eort-date${suffix}, .info-box`);
+                        elements.forEach(el => {
+                            el.classList.remove(outClass);
+                            if (el.style.display !== 'none' || el.id === `eort-date${suffix}`) el.classList.add(inClass);
+                        });
+                    });
+                    isAnimating = false;
+                }, 250); 
+            };
+
+            const animateAndChangeDay = (offset) => {
+                const target = new Date(MobileDateEngine.viewDate);
+                target.setDate(target.getDate() + offset);
+                animateToDate(target);
+            };
+
+            ['', '-mobile'].forEach(suffix => {
+                const eortBox = document.getElementById(`eortologio-widget-box${suffix}`);
+                if (!eortBox) return;
+                
+                const searchPrefix = suffix === '-mobile' ? 'mob' : 'pc';
+                const searchBox = document.getElementById(`${searchPrefix}-eort-search-box`);
+                const searchIcon = document.getElementById(`${searchPrefix}-eort-search-icon`);
+                const searchInput = document.getElementById(`${searchPrefix}-eort-search-input`);
+                const searchResults = document.getElementById(`${searchPrefix}-eort-search-results`);
+                const groupWrap = eortBox.querySelector('.eort-date-search-group');
+
+                const revealSearch = () => {
+                    if (searchBox && searchBox.style.display !== 'flex') {
+                        searchBox.style.display = 'flex';
+                    }
+                };
+
+                const prevBtn = document.getElementById(`eort-prev-day${suffix}`);
+                const nextBtn = document.getElementById(`eort-next-day${suffix}`);
+                if (prevBtn) prevBtn.addEventListener('click', () => { revealSearch(); animateAndChangeDay(-1); });
+                if (nextBtn) nextBtn.addEventListener('click', () => { revealSearch(); animateAndChangeDay(1); });
+
+                const dateEl = document.getElementById(`eort-date${suffix}`);
+                if (dateEl) {
+                    dateEl.addEventListener('click', () => {
+                        if (dateEl.classList.contains('is-returnable')) animateToDate(MobileDateEngine.today);
+                    });
+                }
+
+                // Swipes
+                let touchStartX = 0, touchStartY = 0;
+                eortBox.addEventListener('touchstart', (e) => {
+                    touchStartX = e.changedTouches[0].screenX;
+                    touchStartY = e.changedTouches[0].screenY;
+                }, { passive: true });
+                
+               eortBox.addEventListener('touchend', (e) => {
+                    const diffX = touchStartX - e.changedTouches[0].screenX;
+                    const diffY = touchStartY - e.changedTouches[0].screenY;
+                    if (Math.abs(diffX) > 40 && Math.abs(diffX) > Math.abs(diffY)) {
+                        revealSearch();
+                        if (diffX > 0) animateAndChangeDay(1); else animateAndChangeDay(-1); 
+                    }
+                }, { passive: true });
+
+                // Search
+                if (searchIcon && searchInput && searchResults) {
+                  searchIcon.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        searchBox.classList.toggle('active');
+                        if (searchBox.classList.contains('active')) {
+                            MobileSearchEngine.buildIndex();
+                            searchInput.focus();
+                            if (groupWrap) groupWrap.classList.add('searching');
+                        } else {
+                            searchInput.value = ''; searchInput.blur();
+                            searchResults.classList.remove('show');
+                            if (groupWrap) groupWrap.classList.remove('searching');
+                        }
+                    });
+
+                    searchInput.addEventListener('input', (e) => {
+                        const res = MobileSearchEngine.search(e.target.value);
+                        if (e.target.value.length >= 2) {
+                            if (res.length > 0) {
+                                searchResults.innerHTML = res.map(r => 
+                                    `<div class="search-res-item" data-time="${r.targetDate.getTime()}">
+                                        <span class="search-res-date">${r.displayDate}</span>
+                                        ${r.rawText.substring(0, 48)}${r.rawText.length > 48 ? '...' : ''}
+                                    </div>`
+                                ).join('');
+                            } else {
+                                searchResults.innerHTML = '<div class="search-res-item" style="color:#888; pointer-events:none;">Δεν βρέθηκε κάτι...</div>';
+                            }
+                            searchResults.classList.add('show');
+                        } else {
+                            searchResults.classList.remove('show');
+                        }
+                    });
+
+                    searchResults.addEventListener('click', (e) => {
+                        const item = e.target.closest('.search-res-item');
+                        if (item && item.getAttribute('data-time')) {
+                            const targetDate = new Date(parseInt(item.getAttribute('data-time')));
+                            searchBox.classList.remove('active');
+                            searchInput.value = ''; searchInput.blur();
+                            searchResults.classList.remove('show');
+                            if (groupWrap) groupWrap.classList.remove('searching');
+                            animateToDate(targetDate); 
+                        }
+                    });
+
+                   } // Κλείσιμο if (searchIcon && searchInput && searchResults)
+            }); // <-- Εδώ κλείνει οριστικά η λούπα forEach!
+
+            // --- ΚΑΘΟΛΙΚΟ ΚΛΕΙΣΙΜΟ ΑΝΑΖΗΤΗΣΗΣ (Τρέχει μόνο 1 Φορά για όλα) ---
+            const closeAllSearches = () => {
+                ['mob', 'pc'].forEach(pref => {
+                    const sBox = document.getElementById(`${pref}-eort-search-box`);
+                    const sInput = document.getElementById(`${pref}-eort-search-input`);
+                    const sResults = document.getElementById(`${pref}-eort-search-results`);
+                    if (sBox && sBox.classList.contains('active')) {
+                        sBox.classList.remove('active');
+                        if (sInput) { sInput.value = ''; sInput.blur(); }
+                        if (sResults) sResults.classList.remove('show');
+                    }
+                });
+                document.querySelectorAll('.eort-date-search-group').forEach(g => g.classList.remove('searching'));
+            };
+
+           // Κλείνει την αναζήτηση & γυρίζει τις κάρτες καιρού με άγγιγμα σε οθόνες αφής (1 καθολικό event)
+            document.addEventListener('click', (e) => {
+                if (window.matchMedia('(hover: none), (pointer: coarse)').matches) {
+                    const dayCard = e.target.closest('.c-day-card');
+                    if (dayCard) {
+                        const wasFlipped = dayCard.classList.contains('is-flipped');
+                        document.querySelectorAll('.c-day-card.is-flipped').forEach(c => c.classList.remove('is-flipped'));
+                        if (!wasFlipped) dayCard.classList.add('is-flipped');
+                    } else {
+                        document.querySelectorAll('.c-day-card.is-flipped').forEach(c => c.classList.remove('is-flipped'));
+                    }
+                }
+                const isInside = e.target.closest('#mob-eort-search-box') || e.target.closest('#pc-eort-search-box');
+                const isIcon = e.target.closest('#mob-eort-search-icon') || e.target.closest('#pc-eort-search-icon');
+                if (!isInside && !isIcon) closeAllSearches();
+            });
+
+            // Κλείνει την αναζήτηση αν πατήσεις ESC (Προσθήκη για το PC)
+            document.addEventListener('keydown', (e) => {
+                if (e.key === "Escape") closeAllSearches();
+            });
+        }
+    };
+
+ const bootEortologio = () => {
+        const boxes = [
+            document.getElementById("eortologio-widget-box-mobile"),
+            document.getElementById("eortologio-widget-box")
+        ].filter(Boolean);
+        if (!boxes.length) return;
+        observeNearStable(boxes, MobileAppController.init, "300px");
+    };
+
+   if (window.innerWidth <= 768) {
+        scheduleBelowFold(bootEortologio);
+    } else if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", bootEortologio);
+    } else {
+        bootEortologio();
+    }
+})();
+
+
+;(() => {
+    "use strict";
+// HMEROLO
+   const CONFIG = Object.freeze({
+       feedUrl: 'https://dimperist.blogspot.com/feeds/posts/summary?alt=json&max-results=500',
+       quotesJsonUrl: 'https://cdn.jsdelivr.net/gh/valantish-sys/pieria-map@main/hmeroquotes1.json',
+       tooltipDelay: 200 
+    });
+
+  const Utils = {
+        cleanTitle: (rawStr) => {
+            if (!rawStr) return 'Χωρίς τίτλο';
+            return rawStr.replace(/&laquo;|&#171;|\u00C2\u00AB|\u00A4\u00C3/g, '«').replace(/&raquo;|&#187;|\u00C2\u00BB|\u00A5\u00C3/g, '»').replace(/&ldquo;|&rdquo;|&#8220;|&#8221;|&quot;/g, '"').replace(/&lsquo;|&rsquo;|&#8216;|&#8217;|&#39;/g, "'").replace(/&#183;|&middot;/g, '·').replace(/&ndash;|&#8211;/g, '-').replace(/&mdash;|&#8212;/g, '—').replace(/&amp;/g, '&').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/&nbsp;/g, ' ').trim();
+        },
+        getQuote: () => {
+            if (!DataEngine.quotesArray || DataEngine.quotesArray.length === 0) return "Μια υπέροχη μέρα σε περιμένει!";
+            let used = [];
+            try { used = JSON.parse(localStorage.getItem('usedQuotes')) || []; } catch(e) {}
+            if (!Array.isArray(used)) used = [];
+            if (used.length >= DataEngine.quotesArray.length) used = [];
+            const usedSet = new Set(used);
+            const available = [];
+            for (let i = 0; i < DataEngine.quotesArray.length; i++) {
+                if (!usedSet.has(i)) available.push(i);
+            }
+            if (available.length === 0) {
+                used = [];
+                for (let i = 0; i < DataEngine.quotesArray.length; i++) available.push(i);
+            }
+            const randomIndex = available[Math.floor(Math.random() * available.length)];
+            used.push(randomIndex);
+            try { localStorage.setItem('usedQuotes', JSON.stringify(used)); } catch(e) {}
+            return DataEngine.quotesArray[randomIndex];
+        },
+      _todayVal: '',
+        _todayTs: 0,
+        getTodayStr: () => {
+            const now = Date.now();
+            if (now - Utils._todayTs < 10000 && Utils._todayVal) return Utils._todayVal;
+            Utils._todayTs = now;
+            const d = new Date(now);
+            Utils._todayVal = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+            return Utils._todayVal;
+        },
+
+     _easterCache: {},
+        getOrthodoxEaster: (year) => {
+            if (Utils._easterCache[year]) return Utils._easterCache[year];
+            const a = year % 4;
+            const b = year % 7;
+            const c = year % 19;
+            const d = (19 * c + 15) % 30;
+            const e = (2 * a + 4 * b - d + 34) % 7;
+            const month = Math.floor((d + e + 114) / 31);
+            const day = ((d + e + 114) % 31) + 1;
+            const easter = new Date(year, month - 1, day);
+            easter.setDate(easter.getDate() + 13);
+            Utils._easterCache[year] = easter;
+            return easter;
+        },
+
+_landmarkCache: {},
+        getLandmarkIcon: (date) => {
+            const y = date.getFullYear();
+            const m = date.getMonth() + 1;
+            const d = date.getDate();
+            const ck = `${y}-${m}-${d}`;
+            if (ck in Utils._landmarkCache) return Utils._landmarkCache[ck];
+            
+            let events = []; 
+
+           // Σταθερές Εορτές 
+           if (m === 1 && d === 1) events.push({ icon: '🎆', name: 'Πρωτοχρονιά' });
+            if (m === 1 && d === 6) events.push({ icon: '💧', name: 'Άγια Θεοφάνια' });
+            if (m === 1 && d === 7) events.push({ icon: '🪔', name: 'Αγίου Ιωάννου Προδρόμου' });
+            if (m === 1 && d === 30) events.push({ icon: '📖', name: 'Τριών Ιεραρχών' });
+            if (m === 3 && d === 25) events.push({ icon: '🇬🇷', name: '25η Μαρτίου' });
+            if (m === 5 && d === 1) events.push({ icon: '🌸', name: 'Εργατική Πρωτομαγιά' });
+            if (m === 6 && d === 29) events.push({ icon: '🔑', name: 'Αποστόλων Πέτρου και Παύλου' });
+          if (m === 6 && d === 30) events.push({ icon: '📜', name: 'Σύναξις Αγίων 12 Αποστόλων' });
+            if (m === 7 && d === 1) events.push({ icon: '⚕️', name: 'Αγίων Αναργύρων (Κοσμά & Δαμιανού)' });
+            if (m === 7 && d === 20) events.push({ icon: '⚡', name: 'Προφήτου Ηλιού' });
+           if (m === 7 && d === 26) events.push({ icon: '👁️', name: 'Αγίας Παρασκευής' });
+           if (m === 7 && d === 28) events.push({ icon: '🍎', name: 'Αγίας Ειρήνης Χρυσοβαλάντου' });
+            if (m === 8 && d === 6) events.push({ icon: '☀️', name: 'Μεταμόρφωση του Σωτήρος' });
+            if (m === 8 && d === 15) events.push({ icon: '⛪', name: 'Δεκαπενταύγουστος' });
+            if (m === 9 && d === 8) events.push({ icon: '🌸', name: 'Γενέθλιον της Θεοτόκου' });
+            if (m === 10 && d === 28) events.push({ icon: '🇬🇷', name: '28η Οκτωβρίου' });
+            if (m === 11 && d === 17) events.push({ icon: '🕊️', name: '17η Νοεμβρίου' });
+            if (m === 12 && d === 18) events.push({ icon: '🐾', name: 'Άγιος Μόδεστος' });
+            if (m === 12 && d === 25) events.push({ icon: '🎄', name: 'Χριστούγεννα' });
+
+            // Κινητές Εορτές
+           const easter = Utils.getOrthodoxEaster(y);
+const utcDate = Date.UTC(y, m - 1, d);
+const utcEaster = Date.UTC(easter.getFullYear(), easter.getMonth(), easter.getDate());
+const daysDiff = Math.round((utcDate - utcEaster) / (1000 * 60 * 60 * 24));
+
+if (daysDiff === -59) events.push({ icon: '🥩', name: 'Τσικνοπέμπτη' });
+if (daysDiff === -48) events.push({ icon: '🪁', name: 'Καθαρά Δευτέρα' });
+if (daysDiff === -8)  events.push({ icon: '🌱', name: 'Σάββατο του Λαζάρου' });
+ if (daysDiff === -7) events.push({ icon: '🌿', name: 'Κυριακή των Βαΐων' });
+if (daysDiff === 0)   events.push({ icon: '🕯️', name: 'Κυριακή του Πάσχα' });
+if (daysDiff === 5)   events.push({ icon: '⛪', name: 'Ζωοδόχου Πηγής' });
+if (daysDiff === 7)   events.push({ icon: '☝️', name: 'Κυριακή του Θωμά' });
+if (daysDiff === 50)  events.push({ icon: '🌿', name: 'Αγίου Πνεύματος' });
+
+          
+       const res = events.length > 0
+                ? { icon: events.map(e => e.icon).join(''), name: events.map(e => e.name).join(' & ') }
+                : null;
+            Utils._landmarkCache[ck] = res;
+            return res;
+        },
+
+        _holidayCache: {},
+        getHolidayInfo: (date) => {
+            const y = date.getFullYear();
+            const m = date.getMonth() + 1;
+            const d = date.getDate();
+            const ck = `${y}-${m}-${d}`;
+            if (ck in Utils._holidayCache) return Utils._holidayCache[ck];
+            const dayOfWeek = date.getDay();
+
+          // --- Βοηθητική συνάρτηση: Υπολογίζει αν πέφτει Σ/Κ και επιστρέφει την Παρασκευή ---
+            const getCelebDay = (month, targetDay) => {
+                const wd = new Date(y, month - 1, targetDay).getDay();
+                if (wd === 6) return targetDay - 1; // Αν Σάββατο, πάει Παρασκευή (-1 μέρα)
+                if (wd === 0) return targetDay - 2; // Αν Κυριακή, πάει Παρασκευή (-2 μέρες)
+                return targetDay; // Αλλιώς (Καθημερινή) μένει στην κανονική της μέρα!
+            };
+
+          const computeHol = () => {
+                if (m === 10 && d === 28) return '28η Οκτωβρίου (Εθνική Εορτή)';
+                if (m === 12 && d === 18) return 'Εορτασμός Αγίου Μοδέστου';
+                if (m === 3 && d === 25) return '25η Μαρτίου (Εθνική Εορτή)';
+                if (m === 5 && d === 1)  return 'Εργατική Πρωτομαγιά';
+
+                if (m === 3 && d === getCelebDay(3, 24)) return 'Σχολική Γιορτή 25ης Μαρτίου';
+                if (m === 10 && d === getCelebDay(10, 27)) return 'Σχολική Γιορτή 28ης Οκτωβρίου';
+                if (m === 11 && d === getCelebDay(11, 17)) return '17η Νοεμβρίου (Σχολική Γιορτή)';
+
+                if ((m === 12 && d >= 24) || (m === 1 && d <= 7)) return 'Διακοπές Χριστουγέννων';
+
+                const easter = Utils.getOrthodoxEaster(y);
+                const utcDate = Date.UTC(y, m - 1, d);
+                const utcEaster = Date.UTC(easter.getFullYear(), easter.getMonth(), easter.getDate());
+                const daysDiff = Math.round((utcDate - utcEaster) / (1000 * 60 * 60 * 24));
+
+                if (daysDiff === -48) return 'Καθαρά Δευτέρα';
+                if (daysDiff === 50) return 'Αγίου Πνεύματος';
+                if (daysDiff >= -8 && daysDiff <= 7) return 'Διακοπές Πάσχα';
+                if ((m === 6 && d >= 16) || m === 7 || m === 8 || (m === 9 && d <= 10)) return 'Καλοκαιρινές Διακοπές';
+                if (dayOfWeek === 0 || dayOfWeek === 6) return 'Σαββατοκύριακο';
+                return null;
+            };
+            return (Utils._holidayCache[ck] = computeHol());
+        }
+    };
+
+ const DataEngine = {
+        postsByDate: {},
+        quotesArray: [],
+        initialLoaded: false,
+        initialPromise: null,
+        oldestLoadedDate: '',
+        allLoaded: false,
+        fullLoadFailed: false,
+        fullLoadPromise: null,
+        onFullLoadCbs: [],
+        _applyTuples: (items) => {
+            const nextMap = {};
+            let minDate = '';
+            items.forEach(([dateStr, rawTitle, url, thumb]) => {
+                if (!minDate || dateStr < minDate) minDate = dateStr;
+                if (!nextMap[dateStr]) nextMap[dateStr] = [];
+                nextMap[dateStr].push({
+                    title: Utils.cleanTitle(rawTitle),
+                    url,
+                    thumbnail: thumb || null
+                });
+            });
+            DataEngine.postsByDate = nextMap;
+            DataEngine.oldestLoadedDate = minDate;
+            DataEngine.fullLoadFailed = false;
+        },
+        fetchData: () => {
+            if (DataEngine.initialLoaded) return Promise.resolve();
+            if (DataEngine.initialPromise) return DataEngine.initialPromise;
+            DataEngine.initialPromise = SharedBlogData.getFirstPostsPage()
+                .then(p1 => {
+                    if (p1 && p1.items.length) {
+                        DataEngine._applyTuples(p1.items);
+                        if (p1.complete) DataEngine.allLoaded = true;
+                    } else if (p1?.complete) {
+                        DataEngine.allLoaded = true;
+                    }
+                })
+                .catch(e => { console.warn("Σφάλμα φόρτωσης:", e); })
+                .finally(() => {
+                    DataEngine.initialLoaded = true;
+                    DataEngine.initialPromise = null;
+                });
+            return DataEngine.initialPromise;
+        },
+      ensureAllLoaded: (forceRetry = false) => {
+            if (DataEngine.allLoaded) return Promise.resolve();
+            if (forceRetry) DataEngine.fullLoadFailed = false;
+            if (DataEngine.fullLoadFailed) return Promise.resolve();
+            if (DataEngine.fullLoadPromise) return DataEngine.fullLoadPromise;
+            DataEngine.fullLoadPromise = SharedBlogData.getAllPostsSummary()
+                .then(items => {
+                    if (items && items.length) DataEngine._applyTuples(items);
+                    DataEngine.allLoaded = true;
+                    DataEngine.onFullLoadCbs.forEach(fn => fn());
+                })
+                .catch(() => {
+                    DataEngine.fullLoadFailed = true;
+                    DataEngine.onFullLoadCbs.forEach(fn => fn());
+                })
+                .finally(() => { DataEngine.fullLoadPromise = null; });
+            return DataEngine.fullLoadPromise;
+        },
+    quotesPromise: null,
+      fetchQuotes: () => {
+            if (DataEngine.quotesArray.length > 0) return Promise.resolve();
+            if (DataEngine.quotesPromise) return DataEngine.quotesPromise;
+            try {
+                const rawQ = sessionStorage.getItem('dimper_hmero_quotes_v1');
+                if (rawQ) {
+                    const parsedQ = JSON.parse(rawQ);
+                    if (parsedQ && (Date.now() - parsedQ.ts < 1800000) && Array.isArray(parsedQ.q) && parsedQ.q.length) {
+                        DataEngine.quotesArray = parsedQ.q;
+                        return Promise.resolve();
+                    }
+                }
+            } catch (e) {}
+
+            DataEngine.quotesPromise = fetch(CONFIG.quotesJsonUrl)
+                .then(r => r.json())
+                .then(data => {
+                    DataEngine.quotesArray = data.quotes || [];
+                    if (DataEngine.quotesArray.length) {
+                        try { sessionStorage.setItem('dimper_hmero_quotes_v1', JSON.stringify({ ts: Date.now(), q: DataEngine.quotesArray })); } catch (e) {}
+                    }
+                })
+                .catch(() => { DataEngine.quotesArray = []; })
+                .finally(() => { DataEngine.quotesPromise = null; });
+            return DataEngine.quotesPromise;
+        }
+    };
+
+  window.addEventListener('sharedPostsUpdated', (e) => {
+        if (Array.isArray(e.detail) && e.detail.length) {
+            DataEngine._applyTuples(e.detail);
+            DataEngine.initialLoaded = true;
+            DataEngine.allLoaded = true;
+            DataEngine.onFullLoadCbs.forEach(fn => fn());
+        }
+    });
+
+    // =========================================================
+    // Έξυπνη Μηχανή (Κοινό Tooltip UI)
+    // =========================================================
+    const UIEngine = {
+        overlay: null,
+        tooltip: null,
+        hideTimeout: null,
+        fadeTimeout: null,
+        isModalActive: false,
+        currentHoveredFrame: null,
+
+      init: () => {
+   
+            const oldOverlay = document.getElementById('calendar-overlay');
+            const oldTooltip = document.getElementById('calendar-tooltip');
+            if (oldOverlay) oldOverlay.remove();
+            if (oldTooltip) oldTooltip.remove();
+            
+            UIEngine.overlay = document.createElement('div');
+            UIEngine.overlay.id = 'calendar-overlay';
+            UIEngine.overlay.className = 'calendar-overlay-class';
+            
+          UIEngine.overlay.addEventListener('touchmove', (e) => {
+            
+                if (UIEngine.isModalActive) {
+                    e.preventDefault();
+                }
+            }, { passive: false });
+            document.body.appendChild(UIEngine.overlay);
+
+          UIEngine.tooltip = document.createElement('div');
+            UIEngine.tooltip.id = 'calendar-tooltip';
+            UIEngine.tooltip.className = 'calendar-tooltip-class';
+            document.body.appendChild(UIEngine.tooltip);
+
+            let tipTouchY = 0;
+            UIEngine.tooltip.addEventListener('touchstart', (e) => {
+                if (e.touches.length === 1) tipTouchY = e.touches[0].clientY;
+            }, { passive: true });
+            UIEngine.tooltip.addEventListener('touchmove', (e) => {
+                if (!UIEngine.isModalActive) return;
+                const scroller = e.target.closest('.cal-tooltip-list');
+                if (!scroller || scroller.scrollHeight <= scroller.clientHeight) {
+                    if (e.cancelable) e.preventDefault();
+                    return;
+                }
+                const curY = e.touches[0].clientY;
+                const dy = curY - tipTouchY;
+                tipTouchY = curY;
+                if ((dy > 0 && scroller.scrollTop <= 0) || (dy < 0 && scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 1)) {
+                    if (e.cancelable) e.preventDefault();
+                }
+            }, { passive: false });
+
+            UIEngine.overlay.addEventListener('click', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                UIEngine.closeTooltip();
+            });
+            
+            UIEngine.tooltip.addEventListener('mouseenter', () => clearTimeout(UIEngine.hideTimeout));
+            UIEngine.tooltip.addEventListener('mouseleave', () => { 
+                if (UIEngine.isModalActive) return;
+                UIEngine.hideTimeout = setTimeout(UIEngine.closeTooltip, CONFIG.tooltipDelay);
+            });
+
+            if (window.calKeydownFn) document.removeEventListener('keydown', window.calKeydownFn);
+            if (window.calResizeFn) window.removeEventListener('resize', window.calResizeFn);
+            if (window.calPageshowFn) window.removeEventListener('pageshow', window.calPageshowFn);
+
+            window.calKeydownFn = (e) => {
+                if (e.key === 'Escape' && UIEngine.isModalActive) UIEngine.closeTooltip();
+            };
+            document.addEventListener('keydown', window.calKeydownFn);
+
+          window.calResizeFn = () => {
+          
+                if (UIEngine.tooltip && UIEngine.tooltip.style.opacity === '1' && !UIEngine.isModalActive) {
+                    UIEngine.closeTooltip();
+                }
+            };
+            window.addEventListener('resize', window.calResizeFn, { passive: true });
+
+            window.calPageshowFn = (e) => {
+                if (e.persisted && UIEngine.isModalActive) UIEngine.closeTooltip();
+            };
+            window.addEventListener('pageshow', window.calPageshowFn);
+        },
+
+      showTooltip: (cellFrame, posts, isModal, isPC) => {
+            UIEngine.isModalActive = Boolean(isModal || !isPC);
+            clearTimeout(UIEngine.hideTimeout);
+            clearTimeout(UIEngine.fadeTimeout);
+            UIEngine.tooltip.innerHTML = '';
+
+            const listContainer = document.createElement('div');
+            listContainer.className = 'cal-tooltip-list';
+            listContainer.style.cssText = 'display: flex; flex-direction: column; gap: 10px; max-height: 60vh; overflow-y: auto; padding: 5px; overscroll-behavior: contain;';
+
+            posts.forEach(p => {
+                let a = document.createElement('a');
+                a.href = p.url;
+                a.className = 'tooltip-title-link';
+
+                const isQuote = (p.url === 'javascript:void(0);');
+                const pointerCSS = isQuote ? 'pointer-events: none;' : '';
+
+                a.style.cssText = `display: flex; align-items: center; gap: 12px; text-decoration: none; padding: 8px; border-radius: 8px; background: rgba(0,0,0,0.02); color: #333; transition: background 0.2s, transform 0.2s; ${pointerCSS}`;
+
+                if (isPC && !isQuote) {
+                    a.onmouseover = function() {
+                        this.style.background = 'rgba(0,0,0,0.06)';
+                        this.style.transform = 'translateY(-2px)';
+                    };
+                    a.onmouseout = function() {
+                        this.style.background = 'rgba(0,0,0,0.02)';
+                        this.style.transform = 'translateY(0)';
+                    };
+                }
+
+                let iconHtml = '';
+                if (p.thumbnail) {
+                    const safeThumb = p.thumbnail.replace(/"/g, '&quot;');
+                    iconHtml = `<img src="${safeThumb}" loading="lazy" decoding="async" alt="" style="width: 50px; height: 50px; object-fit: cover; border-radius: 8px; flex-shrink: 0; box-shadow: 0 2px 5px rgba(0,0,0,0.1);">`;
+                } else if (isQuote) {
+                    iconHtml = `<div style="width: 50px; height: 50px; display: flex; align-items: center; justify-content: center; background: #fff3cd; border-radius: 8px; font-size: 24px; flex-shrink: 0;">✨</div>`;
+                } else {
+                    iconHtml = `<div style="width: 50px; height: 50px; display: flex; align-items: center; justify-content: center; background: #e9ecef; border-radius: 8px; font-size: 20px; flex-shrink: 0;">📝</div>`;
+                }
+
+                a.innerHTML = `${iconHtml}<span style="font-size: 14px; font-weight: 600; line-height: 1.3;">${p.title}</span>`;
+                const thumbImg = a.querySelector('img');
+                if (thumbImg) {
+                    thumbImg.addEventListener('error', function onThumbErr() {
+                        if (this.src.includes('-rw')) {
+                            this.src = this.src.replace(/-rw(\/|$)/, '$1');
+                            return;
+                        }
+                        this.removeEventListener('error', onThumbErr);
+                        const fb = document.createElement('div');
+                        fb.style.cssText = 'width: 50px; height: 50px; display: flex; align-items: center; justify-content: center; background: #e9ecef; border-radius: 8px; font-size: 20px; flex-shrink: 0;';
+                        fb.textContent = '📝';
+                        this.replaceWith(fb);
+                    });
+                }
+                listContainer.appendChild(a);
+            });
+
+            UIEngine.tooltip.appendChild(listContainer);
+            UIEngine.tooltip.style.display = 'block';
+            UIEngine.tooltip.style.visibility = 'hidden';
+
+            const isTabletPortrait = window.matchMedia('(min-width: 900px) and (max-width: 1500px) and (pointer: coarse) and (orientation: portrait)').matches;
+            const tooltipStyle = isTabletPortrait
+                ? `width: min(90vw, 460px); max-width: 500px; background: #fff; border-radius: 12px; padding: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.2);`
+                : (isPC
+                    ? `width: 320px; background: #fff; border-radius: 12px; padding: 10px; box-shadow: 0 10px 30px rgba(0,0,0,0.15);`
+                    : `width: 90vw; max-width: 320px; background: #fff; border-radius: 12px; padding: 10px; box-shadow: 0 10px 30px rgba(0,0,0,0.2);`);
+
+          if (isModal || !isPC) {
+                UIEngine.overlay.style.display = 'block';
+                UIEngine.tooltip.style.cssText = `display: block; visibility: visible; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%) scale(0.9); opacity: 0; z-index: 10000; ${tooltipStyle}`;
+                window._modalBackGuard?.open('cal-tip', () => UIEngine.closeTooltip(true), UIEngine.tooltip);
+                requestAnimationFrame(() => requestAnimationFrame(() => {
+                    UIEngine.overlay.style.opacity = '1';
+                    UIEngine.tooltip.style.opacity = '1';
+                    UIEngine.tooltip.style.transform = 'translate(-50%, -50%) scale(1)';
+                }));
+           } else {
+               UIEngine.overlay.style.display = 'none'; 
+                UIEngine.tooltip.style.cssText = `display: block; visibility: hidden; position: absolute; z-index: 9999; ${tooltipStyle}`;
+                const rect = cellFrame.getBoundingClientRect();
+                
+                let topPos = rect.top + window.scrollY - UIEngine.tooltip.offsetHeight + 10;
+                let leftPos = rect.left + window.scrollX + (rect.width / 2) - (UIEngine.tooltip.offsetWidth / 2);
+       
+                const maxLeft = document.body.clientWidth - UIEngine.tooltip.offsetWidth - 10;
+                if (leftPos > maxLeft) leftPos = maxLeft;
+                if (leftPos < 10) leftPos = 10; 
+                
+                if (topPos < window.scrollY + 10) topPos = rect.bottom + window.scrollY + 10; // Αν κόβεται πάνω
+       
+                const maxTop = window.scrollY + window.innerHeight - UIEngine.tooltip.offsetHeight - 10;
+                if (topPos > maxTop) topPos = maxTop;
+                
+                UIEngine.tooltip.style.cssText = `display: block; visibility: visible; position: absolute; transform: none; opacity: 0; z-index: 9999; top: ${topPos}px; left: ${leftPos}px; ${tooltipStyle}`;
+       
+                requestAnimationFrame(() => requestAnimationFrame(() => {
+                    UIEngine.tooltip.style.opacity = '1';
+                }));
+            }
+        },
+
+      closeTooltip: (fromPop) => {
+            const wasModal = UIEngine.isModalActive;
+            UIEngine.isModalActive = false;
+            UIEngine.currentHoveredFrame = null;
+            if (wasModal && fromPop !== true) window._modalBackGuard?.close('cal-tip');
+            if(!UIEngine.overlay || !UIEngine.tooltip) return;
+            
+           UIEngine.overlay.style.opacity = '0';
+            UIEngine.tooltip.style.opacity = '0';
+            
+            clearTimeout(UIEngine.fadeTimeout); 
+            UIEngine.fadeTimeout = setTimeout(() => {
+                UIEngine.overlay.style.display = 'none';
+                UIEngine.tooltip.style.display = 'none';
+            }, 300);
+        }
+    };
+
+    // ==========================================
+    // 4. ΕΡΓΟΣΤΑΣΙΟ ΗΜΕΡΟΛΟΓΙΩΝ (Factory Pattern)
+    // ==========================================
+
+    const CalendarWidget = (suffix) => {
+        const isPC = suffix === '';
+        
+    const self = {
+            isTouchMode: !window.matchMedia('(hover: hover) and (pointer: fine)').matches,
+            calendar: null,
+            renderedTodayStr: '',
+            isYearView: false,
+            isYearLoading: false,
+            yearLoadSeq: 0,
+            currentYearView: new Date().getFullYear(),
+            isSpinning: false,
+            isAnimating: false,
+            els: {
+                calendarEl: document.getElementById(`calendar${suffix}`),
+                container: document.getElementById(`calendar-container${suffix}`),
+                monthLabel: document.getElementById(`monthLabel${suffix}`),
+                prevBtn: document.getElementById(`prevBtn${suffix}`),
+                nextBtn: document.getElementById(`nextBtn${suffix}`),
+                yearOverlay: null,
+                diceBtn: null,
+                todayBtn: null
+            },
+
+            init: () => {
+                if (!self.els.calendarEl) return false;
+           
+                self.els.diceBtn = document.createElement('button');
+                self.els.diceBtn.innerHTML = '🎲';
+                self.els.diceBtn.className = 'advanced-btn dice-btn';
+                self.els.diceBtn.title = 'Τυχαίο Άρθρο (Ρουλέτα)';
+
+                self.els.todayBtn = document.createElement('button');
+                self.els.todayBtn.innerHTML = '↺ Σήμερα';
+                self.els.todayBtn.className = 'advanced-btn today-anchor-btn';
+
+                self.els.monthLabel.classList.add('month-zoom-label');
+                if (isPC) self.els.monthLabel.title = 'Προβολή Έτους';
+
+                const titleWrapper = document.createElement('div');
+                titleWrapper.style.cssText = 'display: flex; align-items: center; justify-content: center;';
+                self.els.monthLabel.parentNode.insertBefore(titleWrapper, self.els.monthLabel);
+                titleWrapper.appendChild(self.els.monthLabel);
+                titleWrapper.appendChild(self.els.diceBtn);
+
+                self.els.container.style.position = 'relative';
+                self.els.container.appendChild(self.els.todayBtn);
+
+    self.els.yearOverlay = document.createElement('div');
+                self.els.yearOverlay.id = `year-view-overlay${suffix}`;
+                self.els.container.appendChild(self.els.yearOverlay);
+
+       
+               let viewDate = new Date();
+                viewDate = new Date(viewDate.getFullYear(), viewDate.getMonth(), 1);
+                const monthsGR = ["Ιανουάριος", "Φεβρουάριος", "Μάρτιος", "Απρίλιος", "Μάιος", "Ιούνιος", "Ιούλιος", "Αύγουστος", "Σεπτέμβριος", "Οκτώβριος", "Νοέμβριος", "Δεκέμβριος"];
+              const daysShortGR = ["Δευ", "Τρι", "Τετ", "Πεμ", "Παρ", "Σαβ", "Κυρ"];
+                const dowClasses = ["fc-day-mon", "fc-day-tue", "fc-day-wed", "fc-day-thu", "fc-day-fri", "fc-day-sat", "fc-day-sun"];
+                const theadHtml = daysShortGR.map((d, idx) =>
+                    `<th role="columnheader" class="fc-col-header-cell fc-day ${dowClasses[idx]}"><div class="fc-scrollgrid-sync-inner"><span class="fc-col-header-cell-cushion">${d}</span></div></th>`
+                ).join('');
+
+                const renderMonthGrid = () => {
+                    const yr = viewDate.getFullYear();
+                    const mo = viewDate.getMonth();
+                    if (self.els.monthLabel && !self.isYearView) {
+                        self.els.monthLabel.textContent = monthsGR[mo] + ' ' + yr;
+                    }
+                    self.updateTimeAnchor(viewDate);
+
+                    const todayStr = Utils.getTodayStr();
+                    const firstDow = (new Date(yr, mo, 1).getDay() + 6) % 7;
+                    let rowsHtml = '';
+
+                    for (let r = 0; r < 6; r++) {
+                        let cellsHtml = '';
+                        for (let c = 0; c < 7; c++) {
+                            const cellDate = new Date(yr, mo, 1 - firstDow + (r * 7 + c));
+                            const cy = cellDate.getFullYear();
+                            const cm = cellDate.getMonth();
+                            const cd = cellDate.getDate();
+                            const dateStr = `${cy}-${String(cm + 1).padStart(2, '0')}-${String(cd).padStart(2, '0')}`;
+                            const holidayName = Utils.getHolidayInfo(cellDate);
+                            const landmarkData = Utils.getLandmarkIcon(cellDate);
+
+                           let cls = `fc-daygrid-day fc-day ${dowClasses[c]}`;
+                            if (cm !== mo) cls += ' fc-day-other';
+                            if (dateStr === todayStr) cls += ' fc-day-today';
+                            else cls += (dateStr < todayStr ? ' fc-day-past' : ' fc-day-future');
+                            if (holidayName) cls += ' school-holiday-cell';
+
+                            const safeHol = holidayName ? ` title="${holidayName.replace(/"/g, '&quot;')}"` : '';
+                            const lmHtml = landmarkData
+                                ? `<div class="landmark-icon" title="${landmarkData.name.replace(/"/g, '&quot;')}" style="position:absolute;top:2px;left:4px;font-size:15px;z-index:5;pointer-events:auto;cursor:help;">${landmarkData.icon}</div>`
+                                : '';
+
+                            cellsHtml += `<td class="${cls}" data-date="${dateStr}"><div class="fc-daygrid-day-frame fc-scrollgrid-sync-inner"${safeHol}><div class="fc-daygrid-day-top"><span class="fc-daygrid-day-number">${cd}</span></div>${lmHtml}</div></td>`;
+                        }
+                        rowsHtml += `<tr role="row">${cellsHtml}</tr>`;
+                    }
+
+                    self.els.calendarEl.innerHTML = `<div class="fc-view-harness fc-view-harness-active"><div class="fc-dayGridMonth-view fc-view fc-daygrid fc-daygrid-body"><div class="fc-scrollgrid fc-theme-standard"><table role="grid" class="fc-scrollgrid-sync-table fc-col-header"><thead><tr role="row">${theadHtml}</tr></thead><tbody>${rowsHtml}</tbody></table></div></div></div>`;
+                  self.syncMountedCells();
+                };
+
+                self.calendar = {
+                    render: () => {
+                        self.els.calendarEl.classList.add('fc', 'fc-media-screen', 'fc-direction-ltr', 'fc-theme-standard');
+                        renderMonthGrid();
+                    },
+                    getDate: () => new Date(viewDate.getFullYear(), viewDate.getMonth(), 1),
+                    gotoDate: (d) => { viewDate = new Date(d.getFullYear(), d.getMonth(), 1); renderMonthGrid(); },
+                    today: () => { const n = new Date(); viewDate = new Date(n.getFullYear(), n.getMonth(), 1); renderMonthGrid(); },
+                    next: () => { viewDate = new Date(viewDate.getFullYear(), viewDate.getMonth() + 1, 1); renderMonthGrid(); },
+                    prev: () => { viewDate = new Date(viewDate.getFullYear(), viewDate.getMonth() - 1, 1); renderMonthGrid(); }
+                };
+
+                DataEngine.onFullLoadCbs.push(self.syncMountedCells);
+                self.calendar.render();
+                self.setupEvents();
+                return true;
+            },
+
+          paintCellPosts: (cellEl) => {
+                const cellDateStr = cellEl?.dataset?.date;
+                const frame = cellEl?.querySelector('.fc-daygrid-day-frame');
+                if (!frame || !cellDateStr) return;
+                const isOtherMonth = cellEl.classList.contains('fc-day-other');
+
+                frame.classList.remove('has-posts');
+                frame.querySelector('.post-dot')?.remove();
+                frame.querySelector('.day-indicator-emoji')?.remove();
+
+                if (DataEngine.postsByDate[cellDateStr]) {
+                    frame.classList.add('has-posts');
+                    const dot = document.createElement('div');
+                    dot.className = 'post-dot';
+                    dot.style.pointerEvents = 'none';
+                    frame.appendChild(dot);
+                } else if (DataEngine.initialLoaded) {
+                    if (!DataEngine.allLoaded && !DataEngine.fullLoadFailed && DataEngine.oldestLoadedDate && cellDateStr < DataEngine.oldestLoadedDate) {
+                        DataEngine.ensureAllLoaded();
+                        return;
+                    }
+                    if (isOtherMonth) return;
+                    const realToday = Utils.getTodayStr();
+                    if (cellDateStr <= realToday) {
+                        const indicator = document.createElement('div');
+                        indicator.className = 'day-indicator-emoji';
+                        indicator.innerHTML = (cellDateStr < realToday) ? '💤' : '✨';
+                        indicator.style.cssText = 'position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%); opacity: 0.25; font-size: 20px; pointer-events: none;';
+                        frame.appendChild(indicator);
+                    }
+                }
+            },
+
+            syncMountedCells: () => {
+                self.renderedTodayStr = Utils.getTodayStr();
+                self.els.calendarEl?.querySelectorAll('.fc-day[data-date]').forEach(self.paintCellPosts);
+            },
+
+            refreshTodayIfChanged: () => {
+                Utils._todayTs = 0;
+                const nowToday = Utils.getTodayStr();
+                if (!self.renderedTodayStr || nowToday === self.renderedTodayStr || !self.calendar) return;
+                const prevYm = self.renderedTodayStr.slice(0, 7);
+                const vd = self.calendar.getDate();
+                const curViewYm = `${vd.getFullYear()}-${String(vd.getMonth() + 1).padStart(2, '0')}`;
+                if (curViewYm === prevYm) {
+                    self.calendar.today();
+                } else {
+                    self.calendar.gotoDate(vd);
+                }
+                if (self.isYearView && !self.isYearLoading) {
+                    self.renderYearView(self.calendar.getDate().getFullYear());
+                }
+            },
+
+            updateTimeAnchor: (date) => {
+                const now = new Date();
+                const isCurrentMonth = (date.getMonth() === now.getMonth() && date.getFullYear() === now.getFullYear());
+                if (!isCurrentMonth && !self.isYearView) self.els.todayBtn.classList.add('visible');
+                else self.els.todayBtn.classList.remove('visible');
+            },
+
+          toggleYearView: async () => {
+                if (self.isSpinning) return;
+                self.isYearView = !self.isYearView;
+                const seq = ++self.yearLoadSeq;
+
+                if (self.isYearView) {
+                    UIEngine.closeTooltip();
+                    self.currentYearView = self.calendar.getDate().getFullYear();
+                    self.els.monthLabel.textContent = `Έτος ${self.currentYearView}`;
+                    self.els.yearOverlay.classList.add('active');
+                    self.els.todayBtn.classList.remove('visible');
+                    if (!DataEngine.allLoaded) {
+                        self.isYearLoading = true;
+                        self.els.yearOverlay.innerHTML = '<div style="margin:auto;font-weight:bold;color:#555;">⏳ Φόρτωση έτους...</div>';
+                        await DataEngine.ensureAllLoaded(true);
+                        if (seq !== self.yearLoadSeq || !self.isYearView) return;
+                        self.isYearLoading = false;
+                    }
+                    self.renderYearView(self.currentYearView);
+                } else {
+                    self.isYearLoading = false;
+                    self.els.yearOverlay.classList.remove('active');
+                    const d = self.calendar.getDate();
+                    const monthsGR = ["Ιανουάριος", "Φεβρουάριος", "Μάρτιος", "Απρίλιος", "Μάιος", "Ιούνιος", "Ιούλιος", "Αύγουστος", "Σεπτέμβριος", "Οκτώβριος", "Νοέμβριος", "Δεκέμβριος"];
+                    self.els.monthLabel.textContent = monthsGR[d.getMonth()] + ' ' + d.getFullYear();
+                    self.updateTimeAnchor(d);
+                }
+            },
+
+            renderYearView: (year) => {
+                self.currentYearView = year;
+                self.els.monthLabel.textContent = `Έτος ${year}`;
+                
+                let html = `
+                    <div class="year-header">
+                        <button id="prevYearBtn${suffix}" class="year-nav-btn">&#10094;</button>
+                        <span>${year}</span>
+                        <button id="nextYearBtn${suffix}" class="year-nav-btn">&#10095;</button>
+                    </div>
+                    <div class="year-grid">
+                `;
+                const months = ["Ιαν", "Φεβ", "Μαρ", "Απρ", "Μαι", "Ιουν", "Ιουλ", "Αυγ", "Σεπ", "Οκτ", "Νοε", "Δεκ"];
+                let maxPosts = 1;
+                const postCounts = new Array(12).fill(0);
+                
+                Object.keys(DataEngine.postsByDate).forEach(d => {
+                    if (d.startsWith(year.toString())) {
+                        const m = parseInt(d.split('-')[1]) - 1;
+                        postCounts[m] += DataEngine.postsByDate[d].length;
+                        if (postCounts[m] > maxPosts) maxPosts = postCounts[m];
+                    }
+                });
+
+                months.forEach((name, index) => {
+                    const count = postCounts[index];
+                    let intensityClass = '';
+                    if (count > 0) {
+                        const ratio = count / maxPosts;
+                        if (ratio > 0.6) intensityClass = 'high';
+                        else if (ratio > 0.2) intensityClass = 'med';
+                    }
+                    html += `<div class="year-month-box ${count > 0 ? 'has-data ' + intensityClass : ''}" data-month="${index}">
+                                <span class="ym-name">${name}</span>
+                                ${count > 0 ? `<span class="ym-count">${count} άρθρ.</span>` : ''}
+                             </div>`;
+                });
+                html += `</div>`;
+                self.els.yearOverlay.innerHTML = html;
+
+                document.getElementById(`prevYearBtn${suffix}`).addEventListener('click', (e) => {
+                    e.stopPropagation(); 
+                    if (!isPC && navigator.vibrate) navigator.vibrate(10);
+                    self.renderYearView(year - 1);
+                });
+                document.getElementById(`nextYearBtn${suffix}`).addEventListener('click', (e) => {
+                    e.stopPropagation(); 
+                    if (!isPC && navigator.vibrate) navigator.vibrate(10);
+                    self.renderYearView(year + 1);
+                });
+
+                self.els.yearOverlay.querySelectorAll('.year-month-box').forEach(box => {
+                    box.addEventListener('click', () => {
+                        if (!isPC && navigator.vibrate) navigator.vibrate(15);
+                        const m = box.dataset.month;
+                        self.calendar.gotoDate(new Date(year, m, 1));
+                        self.toggleYearView();
+                    });
+                });
+            },
+
+    playRoulette: async () => {
+                if (self.isSpinning || self.isAnimating) return;
+                UIEngine.closeTooltip();
+                if (!DataEngine.allLoaded) {
+                    self.isSpinning = true;
+                    self.els.diceBtn.classList.add('spinning');
+                    await DataEngine.ensureAllLoaded(true);
+                    self.els.diceBtn.classList.remove('spinning');
+                    self.isSpinning = false;
+                }
+                const dates = Object.keys(DataEngine.postsByDate);
+                if (dates.length === 0) return;
+                
+                if (self.isYearView) self.toggleYearView();
+
+                self.isSpinning = true;
+                self.els.diceBtn.classList.add('spinning');
+                self.els.calendarEl.classList.add('roulette-blur');
+
+              const targetDateStr = dates[Math.floor(Math.random() * dates.length)];
+       
+                const [ty, tm, td] = targetDateStr.split('-');
+                const targetDate = new Date(ty, tm - 1, td);
+
+               let spins = 0;
+                const maxSpins = 10;
+                const monthNames = ["Ιανουάριος", "Φεβρουάριος", "Μάρτιος", "Απρίλιος", "Μάιος", "Ιούνιος", "Ιούλιος", "Αύγουστος", "Σεπτέμβριος", "Οκτώβριος", "Νοέμβριος", "Δεκέμβριος"];
+                
+                const spinInterval = setInterval(() => {
+                    spins++;
+                    const randomYear = targetDate.getFullYear() - Math.floor(Math.random() * 3);
+                    const randomMonth = Math.floor(Math.random() * 12);
+        
+                    if (self.els.monthLabel) self.els.monthLabel.textContent = `${monthNames[randomMonth]} ${randomYear}`;
+                    
+                    if (!isPC && navigator.vibrate) navigator.vibrate(5); 
+
+                    if (spins >= maxSpins) {
+                        clearInterval(spinInterval);
+                        self.calendar.gotoDate(targetDate); 
+                       self.els.calendarEl.classList.remove('roulette-blur');
+                        self.els.diceBtn.classList.remove('spinning');
+              
+                        if (self.els.monthLabel) {
+                            const finalDate = self.calendar.getDate();
+                            self.els.monthLabel.textContent = `${monthNames[finalDate.getMonth()]} ${finalDate.getFullYear()}`;
+                        }
+                        
+                        if (!isPC && navigator.vibrate) navigator.vibrate([20, 40, 20]);
+                        
+                      setTimeout(() => {
+                            self.isSpinning = false;
+                            const cell = self.els.calendarEl.querySelector(`.fc-day[data-date="${targetDateStr}"] .fc-daygrid-day-frame`);
+                 
+                            UIEngine.showTooltip(cell || document.body, DataEngine.postsByDate[targetDateStr], true, isPC);
+                        }, 400);
+                    }
+                }, 120);
+            },
+
+        changeMonthAnimated: (direction) => {
+                if (self.isAnimating || !self.els.calendarEl || self.isSpinning || self.isYearLoading) return;
+                UIEngine.closeTooltip();
+
+                if (!isPC && navigator.vibrate) navigator.vibrate(10);
+
+                if (self.isYearView) {
+                    const newYear = self.currentYearView + (direction === 'next' ? 1 : -1);
+                    self.renderYearView(newYear);
+                    return;
+                }
+
+                if (!DataEngine.allLoaded) DataEngine.ensureAllLoaded(true);
+                self.isAnimating = true;
+                const outClass = direction === 'next' ? 'cal-out-left' : 'cal-out-right';
+                const inClass = direction === 'next' ? 'cal-in-right' : 'cal-in-left';
+
+                self.els.calendarEl.classList.add(outClass);
+
+                setTimeout(() => {
+                    if (direction === 'next') self.calendar.next();
+                    else self.calendar.prev();
+                    
+                    self.els.calendarEl.classList.remove(outClass);
+                    self.els.calendarEl.classList.add(inClass);
+
+                    setTimeout(() => {
+                        self.els.calendarEl.classList.remove(inClass);
+                        self.isAnimating = false;
+                    }, 200);
+                }, 150); 
+            },
+
+            setupEvents: () => {
+            
+                self.els.diceBtn.addEventListener('click', () => {
+                    if (!isPC && navigator.vibrate) navigator.vibrate(15);
+                    self.playRoulette();
+                });
+              self.els.monthLabel.addEventListener('click', () => {
+                 
+                    if (!self.isSpinning && !self.isAnimating) {
+                        if (!isPC && navigator.vibrate) navigator.vibrate(10);
+                        self.toggleYearView();
+                    }
+                });
+               self.els.todayBtn.addEventListener('click', () => {
+                    if (self.isSpinning || self.isAnimating) return;
+                    UIEngine.closeTooltip();
+                    if (!isPC && navigator.vibrate) navigator.vibrate(15);
+                    self.calendar.today();
+                    if (self.isYearView) self.toggleYearView();
+                });
+                if (self.els.prevBtn) self.els.prevBtn.addEventListener('click', () => self.changeMonthAnimated('prev'));
+                if (self.els.nextBtn) self.els.nextBtn.addEventListener('click', () => self.changeMonthAnimated('next'));
+
+                let touchstartX = 0, startY = 0, isSwiping = false, swipeTimeout = null, lastTouchTs = 0;
+                let activeMagnetDot = null;
+                const clearMagnetDot = () => {
+                    if (activeMagnetDot) {
+                        activeMagnetDot.style.transform = '';
+                        activeMagnetDot.style.background = '';
+                        activeMagnetDot.style.boxShadow = '';
+                        activeMagnetDot = null;
+                    }
+                };
+
+                self.els.container.addEventListener('pointerdown', (e) => {
+                    if (e.pointerType && e.pointerType !== 'mouse') {
+                        self.isTouchMode = true;
+                        lastTouchTs = Date.now();
+                    }
+                }, { passive: true });
+
+                self.els.container.addEventListener('pointermove', (e) => {
+                    if (e.pointerType === 'mouse' && Date.now() - lastTouchTs > 1000) {
+                        self.isTouchMode = false;
+                    }
+                }, { passive: true });
+
+                self.els.container.addEventListener('touchstart', (e) => {
+                    self.isTouchMode = true;
+                    lastTouchTs = Date.now();
+                    isSwiping = false;
+                    touchstartX = e.changedTouches[0].screenX;
+                    startY = e.changedTouches[0].screenY;
+                }, { passive: true });
+
+                self.els.container.addEventListener('touchend', (e) => {
+                    const diffX = e.changedTouches[0].screenX - touchstartX;
+                    const diffY = e.changedTouches[0].screenY - startY;
+
+                    if (Math.abs(diffX) > 30 || Math.abs(diffY) > 30) {
+                        isSwiping = true;
+                        clearTimeout(swipeTimeout);
+                        swipeTimeout = setTimeout(() => isSwiping = false, 350);
+                    }
+
+                    if (self.isSpinning || self.isAnimating || UIEngine.isModalActive) return;
+
+                    if (Math.abs(diffX) > 40 && Math.abs(diffX) > Math.abs(diffY)) {
+                        if (diffX < -40) self.changeMonthAnimated('next');
+                        else if (diffX > 40) self.changeMonthAnimated('prev');
+                    }
+                }, { passive: true });
+
+                self.els.container.addEventListener('click', (e) => {
+                    if (isSwiping) {
+                        e.preventDefault();
+                        e.stopPropagation();
+                    }
+                }, true);
+
+                self.els.container.addEventListener('pointerenter', () => DataEngine.fetchQuotes(), { once: true, passive: true });
+                self.els.container.addEventListener('touchstart', () => DataEngine.fetchQuotes(), { once: true, passive: true });
+
+              const handleCellInteraction = async (frame, type, e = null) => {
+                    if (self.isSpinning || self.isYearView) return;
+                    const cell = frame.closest('.fc-daygrid-day');
+                    if (!cell) return;
+                    const dateStr = cell.dataset.date;
+                    const hoverAborted = () => type === 'hover' && (!frame.isConnected || UIEngine.isModalActive || UIEngine.currentHoveredFrame !== frame);
+
+                    if (!DataEngine.initialLoaded) {
+                        await DataEngine.fetchData();
+                        if (self.isSpinning || self.isYearView || hoverAborted()) return;
+                    }
+                    if (!DataEngine.allLoaded && DataEngine.oldestLoadedDate && dateStr < DataEngine.oldestLoadedDate) {
+                        await DataEngine.ensureAllLoaded(type === 'click');
+                        if (self.isSpinning || self.isYearView || hoverAborted()) return;
+                    }
+
+                    const todayStr = Utils.getTodayStr();
+                    const posts = DataEngine.postsByDate[dateStr];
+
+                    const cellDateParts = dateStr.split('-');
+                    const cellDateObj = new Date(cellDateParts[0], cellDateParts[1] - 1, cellDateParts[2]);
+                    const landmarkInfo = Utils.getLandmarkIcon(cellDateObj);
+                    const holidayInfo = Utils.getHolidayInfo(cellDateObj);
+                    const isImportant = landmarkInfo || (holidayInfo && holidayInfo !== 'Σαββατοκύριακο' && holidayInfo !== 'Καλοκαιρινές Διακοπές');
+
+                    if (!posts && dateStr > todayStr && !isImportant) {
+                        if (type === 'hover' && !UIEngine.isModalActive) UIEngine.closeTooltip();
+                        return;
+                    }
+
+                    let content = posts;
+                    if (!posts) {
+                        if (DataEngine.quotesArray.length === 0) {
+                            await DataEngine.fetchQuotes();
+                            if (self.isSpinning || self.isYearView || hoverAborted()) return;
+                        }
+                        if (!DataEngine.quotesByDate) DataEngine.quotesByDate = {};
+                        if (!DataEngine.quotesByDate[dateStr]) {
+                            let prefix = '';
+                            if (landmarkInfo) prefix = `<strong style="color:#4A90E2">${landmarkInfo.icon} ${landmarkInfo.name}</strong><br><br>`;
+                            else if (isImportant) prefix = `<strong style="color:#4A90E2">📌 ${holidayInfo}</strong><br><br>`;
+                            const fullQuote = prefix + Utils.getQuote();
+                            if (DataEngine.quotesArray.length > 0) DataEngine.quotesByDate[dateStr] = fullQuote;
+                            content = [{ title: fullQuote, url: 'javascript:void(0);' }];
+                        } else {
+                            content = [{ title: DataEngine.quotesByDate[dateStr], url: 'javascript:void(0);' }];
+                        }
+                    }
+
+                    if (type === 'click') {
+                        clearMagnetDot();
+                        if (!isPC && navigator.vibrate) navigator.vibrate(10);
+
+                        if (posts && posts.length === 1 && !self.isTouchMode && isPC && window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
+                            if (e && (e.ctrlKey || e.metaKey)) {
+                                window.open(posts[0].url, '_blank');
+                            } else {
+                                window.open(posts[0].url, '_self');
+                            }
+                        } else {
+                            UIEngine.showTooltip(frame, content, true, isPC);
+                        }
+                    } else if (type === 'hover' && isPC && !hoverAborted()) {
+                        UIEngine.showTooltip(frame, content, false, isPC);
+                    }
+                };
+
+                self.els.container.addEventListener('click', (e) => {
+                    if (isSwiping) { e.preventDefault(); return; }
+                    const frame = e.target.closest('.fc-daygrid-day-frame');
+                    if (frame) { e.preventDefault(); handleCellInteraction(frame, 'click', e); }
+                });
+
+                if (isPC) {
+                    self.els.container.addEventListener('mouseover', (e) => {
+                        if (self.isTouchMode || UIEngine.isModalActive) return;
+                        const frame = e.target.closest('.fc-daygrid-day-frame');
+                        if (frame) {
+                            clearTimeout(UIEngine.hideTimeout);
+                            if (frame !== UIEngine.currentHoveredFrame) {
+                                UIEngine.currentHoveredFrame = frame;
+                                handleCellInteraction(frame, 'hover');
+                            }
+                        }
+                    });
+
+                   self.els.container.addEventListener('mouseout', (e) => {
+                        if (self.isTouchMode || UIEngine.isModalActive) return;
+                        const frame = e.target.closest('.fc-daygrid-day-frame');
+                        const toTooltip = UIEngine.tooltip && UIEngine.tooltip.contains(e.relatedTarget);
+                        if (frame && !frame.contains(e.relatedTarget) && !toTooltip) {
+                            if (UIEngine.currentHoveredFrame === frame) UIEngine.currentHoveredFrame = null;
+                            UIEngine.hideTimeout = setTimeout(UIEngine.closeTooltip, CONFIG.tooltipDelay);
+                        }
+                    });
+                    self.els.container.addEventListener('mousemove', (e) => {
+                        if (UIEngine.isModalActive || self.isSpinning || self.isYearView || self.isTouchMode) return;
+                        const frame = e.target.closest('.fc-daygrid-day-frame.has-posts');
+                        const dot = frame ? frame.querySelector('.post-dot') : null;
+
+                        if (activeMagnetDot && activeMagnetDot !== dot) clearMagnetDot();
+                        activeMagnetDot = dot;
+
+                        if (dot && frame) {
+                            const rect = frame.getBoundingClientRect();
+                            const dx = e.clientX - (rect.left + rect.width / 2);
+                            const dy = e.clientY - (rect.top + rect.height / 2);
+                            dot.style.transform = `translate(${dx * 0.3}px, ${dy * 0.3}px) scale(1.4)`;
+                            dot.style.background = '#4A90E2';
+                            dot.style.boxShadow = '0 0 10px 3px rgba(74, 144, 226, 0.6)';
+                        }
+                    });
+
+                  self.els.container.addEventListener('mouseleave', (e) => {
+                        clearMagnetDot();
+                        const toTooltip = UIEngine.tooltip && UIEngine.tooltip.contains(e.relatedTarget);
+                        if (!UIEngine.isModalActive && !toTooltip) {
+                            UIEngine.currentHoveredFrame = null;
+                            UIEngine.hideTimeout = setTimeout(UIEngine.closeTooltip, CONFIG.tooltipDelay);
+                        }
+                    });
+                }
+            }
+        };
+
+        return self;
+    };
+
+    // ==========================================
+    // 5. ΕΚΚΙΝΗΣΗ (MAIN CONTROLLER)
+    // ==========================================
+ const AppController = {
+       init: () => {
+            const suffixes = ['-mobile', ''];
+            const activeWidgets = [];
+          suffixes.forEach(suffix => {
+                const container = document.getElementById(`calendar-container${suffix}`);
+                const calEl = document.getElementById(`calendar${suffix}`);
+             
+                if (container && calEl && !calEl.classList.contains('fc')) {
+                    activeWidgets.push(CalendarWidget(suffix));
+                }
+            });
+
+         if (activeWidgets.length === 0) return;
+
+    let bootStarted = false;
+           const bootCalendars = async () => {
+               if (bootStarted) return;
+               bootStarted = true;
+               try {
+                   try {
+                       const rawQ = sessionStorage.getItem('dimper_hmero_quotes_v1');
+                       if (rawQ) {
+                           const parsedQ = JSON.parse(rawQ);
+                           if (parsedQ && (Date.now() - parsedQ.ts < 1800000) && Array.isArray(parsedQ.q)) {
+                               DataEngine.quotesArray = parsedQ.q;
+                           }
+                       }
+                   } catch (e) {}
+
+                 UIEngine.init();
+                   activeWidgets.forEach(widget => widget.init());
+
+                   const syncDayRollover = () => {
+                       if (!document.hidden) activeWidgets.forEach(w => w.refreshTodayIfChanged?.());
+                   };
+                   document.addEventListener('visibilitychange', syncDayRollover);
+                   window.addEventListener('pageshow', syncDayRollover);
+                   setInterval(syncDayRollover, 60000);
+
+                   if (!DataEngine.initialLoaded) {
+                       await DataEngine.fetchData();
+                       activeWidgets.forEach(w => w.syncMountedCells());
+                   }
+               } catch (e) {
+                   console.warn("Σφάλμα εκκίνησης Ημερολογίου:", e);
+               }
+           };
+
+         observeNearStable(activeWidgets.map(w => w.els.container), bootCalendars, "250px");
+        }
+    };
+
+ scheduleBelowFold(AppController.init);
+})();
+
+;(() => {
+  "use strict";
+     // DIMOFI
+const CONFIG = Object.freeze({
+    maxBasePosts: 15,
+    targetDate: new Date("2021-09-11T00:00:00Z"),
+    autoSlideIntervalMs: 3000, 
+    animLockMs: 500,
+    
+   feedPopularUrl: "/feeds/posts/summary/-/" + encodeURIComponent("δημοφιλή") + "?alt=json&max-results=15",
+    feedLabelsUrl: "/feeds/posts/summary/-/" + "Διαπαιδαγώγηση|Ψυχολογία|Σχολείο|Υγεία|Παιχνίδι|Γενικά".split('|').map(encodeURIComponent).join('|') + "?alt=json&max-results=50",
+    
+   safeImage: "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEgdYTGP-KF_2ZHc7ykgjO533JVSDXYPsg36Oi3XC0Z6UN-yEKAhpbsK5PME3r9Q_WeAXn-c20sWAmLR65slEVQSaYaDVKLuYQtaqbjuGyH71VxJxgZqWx5vG1JSCOFlqWswSphTn6Zup1d8Uz9Ie2Tq9CQeHmWBPusLJ7rc_bPJkiau4W47iSy6cSp60N4/s600-rw/Gemini_Generated_Image_1itzx51itzx51itz.png"
+  
+  });
+
+  const DATA = Object.freeze({
+    candidatePostsFor16: [
+      { title: "Τα όρια δεν είναι φράχτες", link: "https://dimperist.blogspot.com/p/blog-page_8.html", image: "" },
+    { title: "Αόρατος γονιός", link: "https://dimperist.blogspot.com/p/blog-page_1.html", image: "" },
+    { title: "Πώς θα μεγαλώσουμε αυτόνομα και ανεξάρτητα παιδιά", link: "https://dimperist.blogspot.com/p/blog-page_13.html", image: "" },
+    { title: "Τρόποι μείωσης της χρήσης οθονών από τα παιδιά", link: "https://dimperist.blogspot.com/p/blog-page.html", image: "" },
+    { title: "10 τρόποι για να εκτιμά το παιδί τον εαυτό του", link: "https://dimperist.blogspot.com/p/10.html", image: "" },
+    { title: "Τι κάνω όταν το παιδί μου θυμώνει;", link: "https://dimperist.blogspot.com/p/blog-page_86.html", image: "" },
+    { title: "Παιδικές φοβίες: Αιτίες και Τρόποι Αντιμετώπισης", link: "https://dimperist.blogspot.com/p/blog-page_32.html", image: "" },
+    { title: "Συναισθηματική ανάπτυξη & \"αρνητικά\" συναισθήματα", link: "https://dimperist.blogspot.com/p/blog-page_43.html", image: "" },
+    { title: "Γράμμα παιδιού", link: "https://dimperist.blogspot.com/p/blog-page_71.html", image: "" },
+    { title: "Το παιδί μου αντιμιλά, τι να κάνω;", link: "https://dimperist.blogspot.com/p/blog-page_98.html", image: "" },
+    { title: "10 Συμβουλές για να αγαπήσουν τα «πρωτάκια» το σχολείο", link: "https://dimperist.blogspot.com/p/10_19.html", image: "" },
+    { title: "Συμβουλές για καλύτερη επιστροφή στο σχολείο", link: "https://dimperist.blogspot.com/p/blog-page_19.html", image: "" },
+    { title: "Οργάνωση μελέτης του παιδιού", link: "https://dimperist.blogspot.com/p/blog-page_20.html", image: "" },
+    { title: "Πώς να κάνουν τα παιδιά να αγαπήσουν τα βιβλία", link: "https://dimperist.blogspot.com/p/blog-page_29.html", image: "" },
+    { title: "Τι ΝΑ κάνετε και τι να ΜΗΝ κάνετε με το διάβασμα", link: "https://dimperist.blogspot.com/p/blog-page_64.html", image: "" },
+    { title: "Bullying - Σχολικός Εκφοβισμός", link: "https://dimperist.blogspot.com/p/bullying.html", image: "" },
+    { title: "Παιδική παχυσαρκία: Πρόληψη και σωστές διατροφικές συνήθειες", link: "https://dimperist.blogspot.com/p/blog-page_85.html", image: "" },
+{ title: "Η άσκηση ως τρόπος ζωής", link: "https://dimperist.blogspot.com/2026/01/blog-post_14.html", image: "" },
+{ title: "Ανακαλύψετε το σωστό άθλημα για το παιδί σας", link: "https://dimperist.blogspot.com/2026/02/blog-post_5.html", image: "" },
+{ title: "Προστατεύομαι από τους σεισμούς", link: "https://dimperist.blogspot.com/p/blog-page_59.html", image: "" },
+    { title: "Ενθαρρύνουμε τη δημιουργικότητα των παιδιών", link: "https://dimperist.blogspot.com/p/blog-page_41.html", image: "" },
+    { title: "Η σημασία του παιχνιδιού στην ανάπτυξη", link: "https://dimperist.blogspot.com/p/blog-page_83.html", image: "" },
+    { title: "Δραστηριότητες που αναπτύσσουν τις μαθησιακές δεξιότητες", link: "https://dimperist.blogspot.com/p/blog-page_56.html", image: "" }
+    ]
+  });
+
+ const STATE = {
+    sliderPosts: []
+  };
+
+  // ==========================================
+  // 3. UTILITIES (Εργαλεία)
+  // ==========================================
+  const Utils = {
+    extractMedia: (entry) => {
+     let imageUrl = "";
+      let isVideo = false;
+      // Έλεγχος και στο summary για συμβατότητα με ιστολόγια που χρησιμοποιούν "Σύντομη Ροή"
+      const content = (entry.content && entry.content.$t) ? entry.content.$t : (entry.summary && entry.summary.$t ? entry.summary.$t : "");
+
+      try {
+  // Προσθήκη υποστήριξης για το youtube-nocookie.com (που χρησιμοποιούν τα σχολεία λόγω GDPR)
+       const ytRegex = /(?:https?:)?\/\/(?:www\.)?(?:youtube(?:-nocookie)?\.com\/(?:shorts\/|[^\/\n\s]+\/\S+\/|(?:v|e(?:mbed)?)\/|\S*?[?&]v=)|youtu\.be\/)([a-zA-Z0-9_-]{11})/i;
+        const ytMatch = content.match(ytRegex);
+        if (ytMatch && ytMatch[1]) {
+          return { imageUrl: `https://img.youtube.com/vi/${ytMatch[1]}/hqdefault.jpg`, isVideo: true };
+        }
+
+     const imgRegex = /<img[^>]+src=["']([^"']+)["']/i;
+        const imgMatch = content.match(imgRegex);
+        if (imgMatch && imgMatch[1]) {
+          imageUrl = imgMatch[1];
+          if (imageUrl.includes("blogger.googleusercontent.com") || imageUrl.includes("bp.blogspot.com")) {
+            imageUrl = imageUrl
+              .replace(/\/(s\d+|w\d+-h\d+)[^\/]*\//, '/s600-rw/')
+              .replace(/=(?:[swh]\d+[^/?#]*|d)$/i, '=s600-rw');
+          }
+          return { imageUrl, isVideo: false };
+        }
+
+       if (entry.media$thumbnail && entry.media$thumbnail.url) {
+          const rawThumb = entry.media$thumbnail.url;
+          const ytThumbMatch = rawThumb.match(/(?:youtube\.com|ytimg\.com)\/vi(?:_webp)?\/([a-zA-Z0-9_-]{11})/i);
+          if (ytThumbMatch && ytThumbMatch[1]) {
+            return { imageUrl: `https://img.youtube.com/vi/${ytThumbMatch[1]}/hqdefault.jpg`, isVideo: true };
+          }
+          imageUrl = rawThumb
+            .replace(/\/(s\d+|w\d+-h\d+)[^\/]*\//, '/s600-rw/')
+            .replace(/=(?:[swh]\d+[^/?#]*|d)$/i, '=s600-rw');
+          return { imageUrl, isVideo: false };
+        }
+      } catch (err) {}
+
+      return { imageUrl: CONFIG.safeImage, isVideo: false };
+    },
+
+    getLink: (entry) => {
+      const linkObj = entry.link.find(l => l.rel === "alternate");
+      // [FIX] Αποτροπή απότομου άλματος στην κορυφή της σελίδας
+      return linkObj ? linkObj.href : "javascript:void(0)"; 
+    }
+  };
+
+const ApiManager = {
+    fetchData: async () => {
+      if (!document.getElementById('slider-content-desktop') && !document.getElementById('slider-content-mobile')) return;
+
+      try {
+    const DIMOFI_CACHE_KEY = 'dimper_dimofi_v2';
+        let loadedFromCache = false;
+        try {
+          const cachedRaw = sessionStorage.getItem(DIMOFI_CACHE_KEY);
+          if (cachedRaw) {
+            const parsed = JSON.parse(cachedRaw);
+            if (parsed && (Date.now() - parsed.ts < 900000) && Array.isArray(parsed.posts) && parsed.posts.length) {
+              STATE.sliderPosts = parsed.posts;
+              loadedFromCache = true;
+            }
+          }
+        } catch (e) {}
+
+      if (!loadedFromCache) {
+          const shared = SharedBlogData.peekCachedPostsSummary();
+          if (shared && shared.length) {
+            const pickSet = new Set(["Διαπαιδαγώγηση", "Ψυχολογία", "Σχολείο", "Υγεία", "Παιχνίδι", "Γενικά"]);
+            for (let i = 0; i < shared.length && STATE.sliderPosts.length < CONFIG.maxBasePosts; i++) {
+              const tup = shared[i];
+              const cats = tup[4] ? tup[4].split("|") : [];
+              if (!cats.includes("δημοφιλή")) continue;
+              const pubDate = new Date(tup[0]);
+              if (pubDate < CONFIG.targetDate) continue;
+              const rawTh = tup[3] || "";
+              const isVid = /(?:youtube\.com|ytimg\.com)\/vi/i.test(rawTh);
+              const imgUrl = rawTh
+                ? (isVid
+                    ? rawTh.replace(/\/default\.jpg$/i, "/hqdefault.jpg")
+                    : rawTh.replace(/\/(s\d+|w\d+-h\d+)[^\/]*\//, "/s600-rw/").replace(/=(?:[swh]\d+[^/?#]*|d)$/i, "=s600-rw"))
+                : CONFIG.safeImage;
+              STATE.sliderPosts.push({
+                title: tup[1],
+                link: tup[2] || "javascript:void(0)",
+                image: imgUrl,
+                isVideo: isVid,
+                date: pubDate.toLocaleDateString("el-GR", { day: "2-digit", month: "2-digit", year: "numeric" })
+              });
+            }
+            const candidates = [...DATA.candidatePostsFor16];
+            let lblCnt = 0;
+            for (let i = 0; i < shared.length && lblCnt < 50; i++) {
+              const tup = shared[i];
+              const cats = tup[4] ? tup[4].split("|") : [];
+              if (!cats.some(c => pickSet.has(c))) continue;
+              lblCnt++;
+              const rawTh = tup[3] || "";
+              const isVid = /(?:youtube\.com|ytimg\.com)\/vi/i.test(rawTh);
+              const imgUrl = rawTh
+                ? (isVid
+                    ? rawTh.replace(/\/default\.jpg$/i, "/hqdefault.jpg")
+                    : rawTh.replace(/\/(s\d+|w\d+-h\d+)[^\/]*\//, "/s600-rw/").replace(/=(?:[swh]\d+[^/?#]*|d)$/i, "=s600-rw"))
+                : CONFIG.safeImage;
+              candidates.push({
+                title: tup[1],
+                link: tup[2] || "javascript:void(0)",
+                image: imgUrl,
+                isVideo: isVid,
+                date: tup[0] ? new Date(tup[0]).toLocaleDateString("el-GR", { day: "2-digit", month: "2-digit", year: "numeric" }) : ""
+              });
+            }
+            const weekNum = Math.floor(Date.now() / (1000 * 60 * 60 * 24 * 7));
+            const weeklyPick = candidates[weekNum % candidates.length];
+            const targetIndex = Math.min(CONFIG.maxBasePosts, STATE.sliderPosts.length);
+            STATE.sliderPosts.splice(targetIndex, 0, {
+              title: "⭐ " + weeklyPick.title,
+              link: weeklyPick.link,
+              image: weeklyPick.image || CONFIG.safeImage,
+              isVideo: weeklyPick.isVideo || false,
+              date: weeklyPick.date || ""
+            });
+            if (STATE.sliderPosts.length > CONFIG.maxBasePosts + 1) {
+              STATE.sliderPosts = STATE.sliderPosts.slice(0, CONFIG.maxBasePosts + 1);
+            }
+            if (STATE.sliderPosts.length > 1) {
+              loadedFromCache = true;
+              try { sessionStorage.setItem(DIMOFI_CACHE_KEY, JSON.stringify({ ts: Date.now(), posts: STATE.sliderPosts })); } catch (e) {}
+            } else {
+              STATE.sliderPosts = [];
+            }
+          }
+        }
+
+        if (!loadedFromCache) {
+          const [popularRes, labelsRes] = await Promise.all([
+            fetch(CONFIG.feedPopularUrl).then(r => r.ok ? r.json() : null).catch(() => null),
+            fetch(CONFIG.feedLabelsUrl).then(r => r.ok ? r.json() : null).catch(() => null)
+          ]);
+
+          if (popularRes?.feed?.entry) {
+            await Promise.all(popularRes.feed.entry.map(async (ent) => {
+              if (ent.media$thumbnail?.url || new Date(ent.published?.$t || 0) < CONFIG.targetDate) return;
+              const alt = ent.link?.find(l => l.rel === "alternate")?.href;
+              if (!alt) return;
+              try {
+                const p = new URL(alt, window.location.origin).pathname;
+                const r = await fetch(`/feeds/posts/default?alt=json&path=${encodeURIComponent(p)}`);
+                if (r.ok) {
+                  const d = await r.json();
+                  if (d?.feed?.entry?.[0]?.content) ent.content = d.feed.entry[0].content;
+                }
+              } catch (e) {}
+            }));
+            ApiManager.processPopularPosts(popularRes);
+          }
+          ApiManager.processWeeklyPick(labelsRes);
+
+          if (STATE.sliderPosts.length) {
+            try {
+              sessionStorage.setItem(DIMOFI_CACHE_KEY, JSON.stringify({ ts: Date.now(), posts: STATE.sliderPosts }));
+            } catch (e) {}
+          }
+        }
+
+        // Η Έξυπνη Λούπα: Βρίσκει ταυτόχρονα το Desktop και το Mobile HTML!
+        ["-desktop", "-mobile"].forEach(suffix => SliderManager.buildWidget(suffix));
+        
+      } catch (error) {
+        ["-desktop", "-mobile"].forEach(suffix => {
+          const container = document.getElementById(`slider-content${suffix}`);
+          if (container) container.innerHTML = "<p style='text-align:center; padding:20px; color:#a90e0e;'>Σφάλμα φόρτωσης αναρτήσεων.</p>";
+        });
+      }
+    },
+
+   processPopularPosts: (json) => {
+      // Ασφαλής ανάγνωση για να μην κρασάρει αν το json ή το feed λείπουν
+      const entries = (json && json.feed && json.feed.entry) ? json.feed.entry : [];
+      for (const entry of entries) {
+        if (STATE.sliderPosts.length >= CONFIG.maxBasePosts) break;
+        
+        const publishedDate = new Date(entry.published.$t);
+       if (publishedDate >= CONFIG.targetDate) {
+          const media = Utils.extractMedia(entry);
+          
+          // ΝΕΟ: Μορφοποίηση ημερομηνίας (Ημέρα/Μήνας/Έτος)
+          const formattedDate = publishedDate.toLocaleDateString('el-GR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+
+          STATE.sliderPosts.push({
+            title: entry.title.$t,
+            link: Utils.getLink(entry),
+            image: media.imageUrl,
+            isVideo: media.isVideo,
+            date: formattedDate // <-- ΝΕΟ: Αποθηκεύουμε την ημερομηνία
+          });
+        }
+      }
+    },
+
+processWeeklyPick: (json) => {
+      let candidates = [...DATA.candidatePostsFor16];
+      // Ασφαλής ανάγνωση αν το API αποτύχει
+      const entries = (json && json.feed && json.feed.entry) ? json.feed.entry : [];
+     entries.forEach(entry => {
+        const media = Utils.extractMedia(entry);
+        
+        // ΝΕΟ: Ελέγχει αν υπάρχει ημερομηνία (για να μην βγάλει σφάλμα στις χειροκίνητες αναρτήσεις)
+        const formattedDate = entry.published ? new Date(entry.published.$t).toLocaleDateString('el-GR', { day: '2-digit', month: '2-digit', year: 'numeric' }) : "";
+
+        candidates.push({
+          title: entry.title.$t,
+          link: Utils.getLink(entry),
+          image: media.imageUrl,
+          isVideo: media.isVideo,
+          date: formattedDate // <-- ΝΕΟ
+        });
+      });
+
+   const weekNum = Math.floor(Date.now() / (1000 * 60 * 60 * 24 * 7));
+      const weeklyPick = candidates[weekNum % candidates.length];
+
+      const weeklyPostObj = {
+        title: "⭐ " + weeklyPick.title,
+        link: weeklyPick.link,
+        image: weeklyPick.image || CONFIG.safeImage,
+        isVideo: weeklyPick.isVideo || false,
+        date: weeklyPick.date || "" // <-- ΝΕΟ
+      };
+
+    // Εναρμόνιση των ορίων με τη ρύθμιση CONFIG.maxBasePosts, καταργώντας τους στατικούς αριθμούς
+      const targetIndex = Math.min(CONFIG.maxBasePosts, STATE.sliderPosts.length);
+      STATE.sliderPosts.splice(targetIndex, 0, weeklyPostObj);
+
+      if (STATE.sliderPosts.length > CONFIG.maxBasePosts + 1) {
+        STATE.sliderPosts = STATE.sliderPosts.slice(0, CONFIG.maxBasePosts + 1);
+      }
+    }
+  };
+
+ // ==========================================
+  // 5. SLIDER MANAGER (UI & DOM - Universal)
+  // ==========================================
+  const SliderManager = {
+    buildWidget: (suffix) => {
+      // Στοχεύει δυναμικά το -desktop ή το -mobile
+      const container = document.getElementById(`slider-content${suffix}`);
+      const wrapper = document.getElementById(`custom-post-slider${suffix}`);
+      if (!container || !wrapper) return; // Αν δεν το βρει, πάει στο επόμενο!
+
+      const arrowPrev = wrapper.querySelector('.arrow-prev');
+      const arrowNext = wrapper.querySelector('.arrow-next');
+
+      if (STATE.sliderPosts.length === 0) {
+        container.innerHTML = "<p style='text-align:center; padding:20px; color:#a90e0e;'>Δεν βρέθηκαν δημοφιλείς αναρτήσεις.</p>";
+        if (arrowPrev) arrowPrev.classList.add('hidden-arrow');
+        if (arrowNext) arrowNext.classList.add('hidden-arrow');
+        return;
+      }
+
+    const fragment = document.createDocumentFragment();
+      const slideEls = [];
+
+      STATE.sliderPosts.forEach((post, index) => {
+        const slide = document.createElement('div');
+        slide.className = `slide-item ${index === 0 ? "active" : ""}`;
+
+        const videoBadge = post.isVideo ? `<div class="video-badge">&#9654;</div>` : "";
+
+        const safeTitle = post.title
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+
+        const counterDate = post.date ? `${index + 1} / ${STATE.sliderPosts.length} <span style="opacity: 0.6; margin-left: 6px; padding-left: 6px; border-left: 1px solid rgba(255,255,255,0.3); font-weight: normal;">${post.date}</span>` : `${index + 1} / ${STATE.sliderPosts.length}`;
+        const imgAttrs = index === 0
+          ? `src="${post.image}" loading="lazy" decoding="async"`
+          : `data-src="${post.image}" decoding="async"`;
+
+        slide.innerHTML = `
+          <a href="${post.link}" class="slide-link">
+            ${videoBadge}
+            <div class="slide-counter">${counterDate}</div>
+            <img ${imgAttrs} alt="${safeTitle}" onerror="this.onerror=null; this.src='${CONFIG.safeImage}';">
+            <div class="slide-title-wrapper">
+              <div class="slide-title">${safeTitle}</div>
+            </div>
+          </a>
+        `;
+        slideEls.push(slide);
+        fragment.appendChild(slide);
+      });
+
+      container.innerHTML = "";
+      container.appendChild(fragment);
+
+      const hydrateSlideImg = (idx) => {
+        const img = slideEls[idx]?.querySelector('img[data-src]');
+        if (img) {
+          img.src = img.dataset.src;
+          img.removeAttribute('data-src');
+        }
+      };
+
+      if (slideEls.length > 1) {
+        setTimeout(() => {
+          hydrateSlideImg(1);
+          if (slideEls.length > 2) hydrateSlideImg(slideEls.length - 1);
+        }, 600);
+      }
+
+      const localState = {
+        currentIndex: 0,
+        autoSlideTimer: null,
+        isAnimating: false,
+        touchStartX: 0,
+        touchStartY: 0,
+        isSwiping: false,
+        isHovered: false
+      };
+
+      const showSlide = (index) => {
+        if (slideEls.length === 0) return;
+
+        slideEls[localState.currentIndex]?.classList.remove("active");
+
+        if (index >= STATE.sliderPosts.length) localState.currentIndex = 0;
+        else if (index < 0) localState.currentIndex = STATE.sliderPosts.length - 1;
+        else localState.currentIndex = index;
+
+        const cur = localState.currentIndex;
+        hydrateSlideImg(cur);
+        hydrateSlideImg((cur + 1) % slideEls.length);
+        hydrateSlideImg((cur - 1 + slideEls.length) % slideEls.length);
+
+        slideEls[cur].classList.add("active");
+      };
+
+      const moveSlide = (step) => {
+        if (localState.isAnimating) return;
+        localState.isAnimating = true;
+
+        showSlide(localState.currentIndex + step);
+        resetAutoSlide();
+
+        setTimeout(() => { localState.isAnimating = false; }, CONFIG.animLockMs);
+      };
+
+  localState.isVisible = true;
+
+      const startAutoSlide = () => {
+        clearInterval(localState.autoSlideTimer);
+        if (document.documentElement.classList.contains('a11y-no-animations') || !localState.isVisible || document.hidden) return;
+        localState.autoSlideTimer = setInterval(() => { moveSlide(1); }, CONFIG.autoSlideIntervalMs);
+      };
+
+      wrapper.addEventListener('a11y-anim-sync', () => {
+        if (document.documentElement.classList.contains('a11y-no-animations')) {
+          clearInterval(localState.autoSlideTimer);
+        } else {
+          resetAutoSlide();
+        }
+      });
+
+      if ('IntersectionObserver' in window) {
+        new IntersectionObserver((entries) => {
+          localState.isVisible = Boolean(entries[0]?.isIntersecting);
+          if (!localState.isVisible) clearInterval(localState.autoSlideTimer);
+          else resetAutoSlide();
+        }, { threshold: 0.05 }).observe(wrapper);
+      }
+
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) clearInterval(localState.autoSlideTimer);
+        else resetAutoSlide();
+      });
+
+    const resetAutoSlide = () => {
+        clearInterval(localState.autoSlideTimer);
+        // Ξεκινάει ΞΑΝΑ το auto-slide ΜΟΝΟ αν το ποντίκι ΔΕΝ είναι πάνω στο slider
+        if (STATE.sliderPosts.length > 1 && !localState.isHovered) startAutoSlide();
+      };
+
+    if (STATE.sliderPosts.length > 1) {
+        // Κλειδώνει την περιοχή για να αποτρέψει το "Go Back" gesture των κινητών κατά το swipe του slider
+        wrapper.style.touchAction = "pan-y";
+        
+        if (arrowPrev) {
+          arrowPrev.classList.remove('hidden-arrow');
+          arrowPrev.onclick = (e) => { e.preventDefault(); moveSlide(-1); }; // Αντικατάσταση event listener με onclick
+        }
+        if (arrowNext) {
+          arrowNext.classList.remove('hidden-arrow');
+          arrowNext.onclick = (e) => { e.preventDefault(); moveSlide(1); };  // Αντικατάσταση event listener με onclick
+        }
+        
+        startAutoSlide();
+
+      // Εκτέλεση των συμβάντων hover ΜΟΝΟ σε συσκευές με ποντίκι, αποτρέποντας το πάγωμα σε οθόνες αφής
+        if (window.matchMedia("(hover: hover)").matches) {
+          wrapper.addEventListener("mouseenter", () => {
+            localState.isHovered = true;
+            clearInterval(localState.autoSlideTimer);
+          }, { passive: true });
+          
+          wrapper.addEventListener("mouseleave", () => {
+            localState.isHovered = false;
+            resetAutoSlide();
+          }, { passive: true });
+        }
+        
+       wrapper.addEventListener("touchstart", (e) => {
+          clearInterval(localState.autoSlideTimer);
+          localState.touchStartX = e.changedTouches[0].screenX;
+          localState.touchStartY = e.changedTouches[0].screenY;
+          localState.isSwiping = false; // Μηδενισμός σε κάθε άγγιγμα
+        }, { passive: true });
+
+       wrapper.addEventListener("touchend", (e) => {
+          const diffX = localState.touchStartX - e.changedTouches[0].screenX;
+          const diffY = localState.touchStartY - e.changedTouches[0].screenY;
+          
+        // Αποτροπή ακούσιας αλλαγής διαφάνειας κατά το λοξό/πλάγιο κάθετο σκρολάρισμα της σελίδας
+          if (Math.abs(diffX) > Math.abs(diffY) * 2 && Math.abs(diffX) > 40) {
+            localState.isSwiping = true;
+            
+        // ΝΕΟ: Αυξημένος χρόνος (400ms) για να καλύψει σίγουρα την καθυστέρηση εικονικού κλικ (ghost click) των κινητών
+            setTimeout(() => { localState.isSwiping = false; }, 400);
+            if (diffX > 0) moveSlide(1);    
+            else moveSlide(-1); 
+          }
+      resetAutoSlide();
+        }, { passive: true });
+
+        // ΝΕΟ FIX: Ξεπαγώνει την αυτόματη εναλλαγή όταν ο browser ακυρώνει την αφή (π.χ. κάθετο σκρολάρισμα)
+        wrapper.addEventListener("touchcancel", () => {
+          localState.isSwiping = false;
+          resetAutoSlide();
+        }, { passive: true });
+
+        // FIX Bug 2: Ακύρωση του link (κλικ) αν ο χρήστης μόλις έκανε swipe
+        wrapper.addEventListener("click", (e) => {
+          if (localState.isSwiping) {
+            e.preventDefault();
+            localState.isSwiping = false;
+          }
+        });
+      } else {
+        if (arrowPrev) arrowPrev.classList.add('hidden-arrow');
+        if (arrowNext) arrowNext.classList.add('hidden-arrow');
+      }
+    }
+  };
+
+ // ==========================================
+  // 6. ΕΚΚΙΝΗΣΗ (Μόνο όταν πλησιάσει στην οθόνη)
+  // ==========================================
+const bootDimofi = () => {
+    const targets = ['custom-post-slider-desktop', 'custom-post-slider-mobile']
+      .map(id => document.getElementById(id))
+      .filter(Boolean);
+    if (!targets.length) return;
+    observeNearStable(targets, ApiManager.fetchData, "350px");
+  };
+
+ scheduleBelowFold(bootDimofi);
+
+})();
+
+
+;(() => {
+    "use strict";
+ //DIAKOPEK
+   const CONFIG = Object.freeze({
+        messageDelay: 7000,
+        storageKey: "holidayShownMsgs", // Κοινό κλειδί αποθήκευσης και για τα 2!
+        jsonUrl: 'https://cdn.jsdelivr.net/gh/valantish-sys/pieria-map@main/diakopeka.json'
+    });
+
+    // Το DOM πλέον έχει δύο θήκες για να βρει και το κινητό και το PC
+    const DOM = { mobile: null, pc: null };
+const DataEngine = {
+        hasFetched: false,
+        fetchPromise: null,
+        messagesArray: ["Μείνε προσηλωμένος στον στόχο σου. Οι διακοπές είναι η ανταμοιβή σου! 🏖️"],
+        fetchMessages: () => {
+          if (DataEngine.hasFetched) return Promise.resolve();
+          if (DataEngine.fetchPromise) return DataEngine.fetchPromise;
+          DataEngine.fetchPromise = (async () => {
+          const DIAK_CACHE_KEY = "dimper_diakopek_v1";
+          try {
+                const raw = sessionStorage.getItem(DIAK_CACHE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (parsed && (Date.now() - parsed.ts < 1800000) && Array.isArray(parsed.msgs) && parsed.msgs.length) {
+                        DataEngine.messagesArray = parsed.msgs;
+                        return;
+                    }
+                }
+          } catch (e) {}
+
+          try {
+                const response = await fetch(CONFIG.jsonUrl);
+                if (!response.ok) throw new Error("Bad response");
+                const data = await response.json();
+                
+                if (data && data.messages && data.messages.length > 0) {
+                    DataEngine.messagesArray = data.messages;
+                    try { sessionStorage.setItem(DIAK_CACHE_KEY, JSON.stringify({ ts: Date.now(), msgs: data.messages })); } catch (e) {}
+                }
+            } catch (e) {
+                console.warn("Το JSON με τα μηνύματα δεν φόρτωσε.");
+                // Αν πέσει το ίντερνετ, ας δείχνει έστω ένα προεπιλεγμένο μήνυμα:
+               DataEngine.messagesArray = ["Μείνε προσηλωμένος στον στόχο σου. Οι διακοπές είναι η ανταμοιβή σου! 🏖️"]; 
+            } finally {
+                DataEngine.hasFetched = true;
+                DataEngine.fetchPromise = null;
+            }
+          })();
+          return DataEngine.fetchPromise;
+        }
+    };
+    const Utils = {
+        getOrthodoxEaster: (year) => {
+            const a = year % 19, b = year % 4, c = year % 7;
+            const d = (19 * a + 15) % 30;
+            const e = (2 * b + 4 * c + 6 * d + 6) % 7;
+            const date = new Date(year, 2, 22);
+            date.setDate(date.getDate() + (d + e + 13));
+            return date;
+        },
+        getDayOfYear: (dateObj) => {
+            const start = new Date(dateObj.getFullYear(), 0, 0);
+            const diff = dateObj - start + (start.getTimezoneOffset() - dateObj.getTimezoneOffset()) * 60000;
+            return Math.floor(diff / (1000 * 60 * 60 * 24));
+        },
+        safeStorageGet: (key) => {
+            try { return JSON.parse(sessionStorage.getItem(key)) || []; } 
+            catch (e) { return []; }
+        },
+        safeStorageSet: (key, val) => {
+            try { sessionStorage.setItem(key, JSON.stringify(val)); } 
+            catch (e) {}
+        },
+      // --- ΝΕΟ 1: Εκθετική Καμπύλη Κούρασης (Bezier) ---
+        getBurnoutCurve: (currentDay, startDay, totalDays, startLevel, endLevel) => {
+            // Υπολογίζουμε πόσο % της σχολικής περιόδου έχει περάσει (από 0.0 έως 1.0)
+            let progress = Math.max(0, Math.min(1, (currentDay - startDay) / totalDays));
+            
+            // Εδώ γίνεται η μαγεία: Υψώνουμε την πρόοδο στη δύναμη του 2.5
+            // Έτσι, στην αρχή της περιόδου δεν καταλαβαίνουν τίποτα, και στο τέλος... καταρρέουν!
+            let curve = Math.pow(progress, 2.5);
+            
+            return startLevel - ((startLevel - endLevel) * curve);
+        }
+    };
+
+  const CoreEngine = {
+        lastSig: "",
+        update: () => {
+            const now = new Date();
+            const year = now.getFullYear();
+
+            // Υπολογισμοί Ημερομηνιών (ΜΟΝΟ ΜΙΑ ΦΟΡΑ)
+            const easterDate = Utils.getOrthodoxEaster(year);
+            const easterStart = new Date(easterDate.getTime());
+            easterStart.setDate(easterStart.getDate() - 8);
+            easterStart.setHours(0, 0, 0, 0);
+            
+            const easterEnd = new Date(easterStart.getTime());
+            easterEnd.setDate(easterStart.getDate() + 15);
+            easterEnd.setHours(23, 59, 59, 999);
+
+            const summerStart = new Date(year, 5, 16, 0, 0, 0);
+            const summerEnd = new Date(year, 8, 10, 23, 59, 59);
+
+            let xmasStart = new Date(year, 11, 24, 0, 0, 0);
+            const xmasEnd = new Date(year + (now.getMonth() === 0 ? 0 : 1), 0, 7, 23, 59, 59);
+            if (now.getMonth() === 0 && now.getDate() <= 7) {
+                xmasStart = new Date(year - 1, 11, 24, 0, 0, 0);
+            }
+
+            const isHoliday = ((now >= summerStart && now <= summerEnd) || 
+                               (now >= xmasStart && now <= xmasEnd) || 
+                               (now >= easterStart && now <= easterEnd));
+
+            let nextIcon = "&#10024;";
+            let nextText = '<span class="holiday-days">Καλές διακοπές!</span>';
+
+            if (!isHoliday) {
+                const targets = [
+                    { name: "για τις διακοπές του Πάσχα 🐣", date: easterStart, icon: "🐣" },
+                    { name: "για το Καλοκαίρι 🏝️", date: summerStart, icon: "🏝️" }, 
+                    { name: "για τα Χριστούγεννα 🎄", date: xmasStart, icon: "🎄" }
+                ].sort((a, b) => a.date - b.date);
+
+                let next = targets.find(t => t.date > now);
+                if (!next) {
+                    const nextEaster = Utils.getOrthodoxEaster(year + 1);
+                    nextEaster.setDate(nextEaster.getDate() - 8);
+                    next = { name: "για το Πάσχα 🐣", date: nextEaster, icon: "🐣" };
+                }
+
+                const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+                const targetDate = new Date(next.date.getFullYear(), next.date.getMonth(), next.date.getDate());
+                const diffDays = Math.round((targetDate - today) / (1000 * 60 * 60 * 24));
+
+                nextIcon = next.icon;
+                const daysText = diffDays === 1 ? "Μένει 1 ημέρα" : `Μένουν ${diffDays} ημέρες`;
+                nextText = `<span class="holiday-days">${daysText}</span> ${next.name}`;
+            }
+
+            // Υπολογισμοί Μπαταρίας (ΜΟΝΟ ΜΙΑ ΦΟΡΑ)
+            const dayOfYear = Utils.getDayOfYear(now);
+            const easterStartDay = Utils.getDayOfYear(easterStart);
+            let batLevel = 50;
+            const m = now.getMonth() + 1, d = now.getDate();
+            const isEaster = (now >= easterStart && now <= easterEnd);
+            const isSummer = (m === 6 && d >= 16) || (m === 7) || (m === 8) || (m === 9 && d <= 10);
+            const isXmas = (m === 12 && d >= 24) || (m === 1 && d <= 7);
+
+            if (isSummer) {
+                const summerStartDay = Utils.getDayOfYear(new Date(now.getFullYear(), 5, 16));
+                batLevel = 5 + ((dayOfYear - summerStartDay) * 1.31); 
+            } else if (isXmas) {
+                const xmasStartCalc = new Date(now.getFullYear() - (m === 1 ? 1 : 0), 11, 22);
+                const xmasDay = Math.floor((now - xmasStartCalc) / 86400000);
+                batLevel = 50 + (xmasDay * 1.87); 
+            } else if (isEaster) {
+                batLevel = 40 + ((dayOfYear - easterStartDay + 1) * 1.87);
+            } else {
+    const schoolStartDay = Utils.getDayOfYear(new Date(year, 8, 11));
+    const xmasStartDay = Utils.getDayOfYear(xmasStart);
+    const autumnDays = xmasStartDay - schoolStartDay;
+
+    if (dayOfYear >= schoolStartDay) {
+        batLevel = Utils.getBurnoutCurve(dayOfYear, schoolStartDay, autumnDays, 100, 47); 
+    } else if (dayOfYear >= 8 && dayOfYear < easterStartDay) {
+                    const daysToEaster = easterStartDay - 8;
+                    batLevel = Utils.getBurnoutCurve(dayOfYear, 8, daysToEaster, 80, 40); 
+                } else {
+                    const summerStartDay = Utils.getDayOfYear(new Date(now.getFullYear(), 5, 16));
+                    const daysToSummer = Math.max(1, summerStartDay - (easterStartDay + 15));
+                    batLevel = Utils.getBurnoutCurve(dayOfYear, easterStartDay + 15, daysToSummer, 70, 5); 
+                }
+            }
+
+            batLevel = Math.max(5, Math.min(100, Math.round(batLevel)));
+            const batTextHTML = `Μπαταρία Δασκάλων: ${batLevel}% ${isHoliday ? '<span class="charging-icon">⚡</span>' : ''}`;
+
+            const hour = now.getHours();
+            const minutes = now.getMinutes();
+            const timeInHours = hour + (minutes / 60); 
+            const isWeekend = now.getDay() === 0 || now.getDay() === 6;
+
+            let physicsClass = 'physics-home';
+            if (isWeekend) {
+                physicsClass = 'physics-home';
+            } else if (timeInHours >= 8 && timeInHours < 10.5) {
+                physicsClass = 'physics-morning';
+            } else if (timeInHours >= 10.5 && timeInHours < 12.5) {
+                physicsClass = 'physics-midday';
+            } else if (timeInHours >= 12.5 && timeInHours < 14.5) {
+                physicsClass = 'physics-6th-hour';
+            } else {
+                physicsClass = 'physics-home';
+            }
+
+       const stateSig = `${nextIcon}|${nextText}|${batLevel}|${isHoliday ? 1 : 0}|${physicsClass}`;
+            if (CoreEngine.lastSig === stateSig) return;
+            CoreEngine.lastSig = stateSig;
+
+            // Ενημέρωση όλων των ενεργών Widgets (PC & Κινητό ταυτόχρονα!)
+            Object.values(DOM).forEach(widget => {
+                if (!widget) return;
+                
+                widget.icon.innerHTML = nextIcon;
+                widget.display.innerHTML = nextText;
+
+                widget.batFill.style.width = batLevel + '%';
+                widget.batText.innerHTML = batTextHTML;
+
+                widget.batFill.classList.remove(
+                    'battery-charging-fx', 'battery-low-alert', 
+                    'physics-home', 'physics-morning', 'physics-midday', 'physics-6th-hour'
+                );
+                widget.batFill.style.background = '';
+                widget.batFill.style.boxShadow = 'none';
+
+                if (isHoliday) {
+                    widget.batFill.classList.add('battery-charging-fx');
+                } else if (batLevel <= 20) {
+                    widget.batFill.classList.add('battery-low-alert');
+                } else {
+                    if (batLevel <= 50) {
+                        widget.batFill.style.background = 'linear-gradient(90deg, #f6d365 0%, #fda085 100%)'; 
+                        widget.batFill.style.boxShadow = '0 0 10px rgba(246, 211, 101, 0.5)';
+                    } else {
+                        widget.batFill.style.background = 'linear-gradient(90deg, #43e97b 0%, #38f9d7 100%)'; 
+                        widget.batFill.style.boxShadow = '0 0 10px rgba(67, 233, 123, 0.5)';
+                    }
+                    widget.batFill.classList.add(physicsClass);
+                }
+            });
+        }
+    };
+
+    const MessageManager = {
+        isShowing: { mobile: false, pc: false },
+        timeout: { mobile: null, pc: null },
+
+        show: (e, platform) => {
+            e.stopPropagation();
+
+            const widget = DOM[platform];
+            if (!widget) return;
+
+            // ΑΣΦΑΛΕΙΑ: Αν πατήσουν ΠΑΝΩ στο ίδιο το κείμενο, ΜΗΝ το κλείσεις!
+            if (e.target && e.target.closest && (e.target.closest('#holiday-secret-message-mobile') || e.target.closest('#holiday-secret-message'))) return;
+
+            // 1. Ελέγχουμε αν είναι κινητό
+            const isTouch = window.matchMedia("(pointer: coarse)").matches || window.innerWidth <= 768;
+
+            // 2. Εκτέλεση haptic δόνησης ΜΟΝΟ αν πατήθηκε το widget του κινητού
+            if (isTouch && platform === 'mobile' && navigator.vibrate) {
+                navigator.vibrate(50);
+            }
+
+            // ΝΕΟ: Αν το μήνυμα είναι ανοιχτό, ΚΛΕΙΣΤΟ αμέσως! (Toggle)
+            if (MessageManager.isShowing[platform]) {
+                MessageManager.hide(null, platform);
+                return;
+            }
+            if (DataEngine.messagesArray.length === 0) return;
+            
+            MessageManager.isShowing[platform] = true;
+            widget.mainContent.style.display = 'none';
+            widget.secretBox.style.display = 'block';
+            
+            let shown = Utils.safeStorageGet(CONFIG.storageKey);
+            if (shown.length >= DataEngine.messagesArray.length) shown = []; 
+            
+            const available = DataEngine.messagesArray.map((_, i) => i).filter(i => !shown.includes(i));
+            const randomIdx = available[Math.floor(Math.random() * available.length)];
+            
+            shown.push(randomIdx);
+            Utils.safeStorageSet(CONFIG.storageKey, shown);
+            
+            widget.secretBox.innerHTML = DataEngine.messagesArray[randomIdx];
+
+            clearTimeout(MessageManager.timeout[platform]);
+            MessageManager.timeout[platform] = setTimeout(() => MessageManager.hide(null, platform), CONFIG.messageDelay);
+        },
+        
+       hide: (e, specificPlatform) => {
+            if (e && e.target && e.target.closest && (e.target.closest('#holiday-secret-message-mobile') || e.target.closest('#holiday-secret-message'))) return;
+            
+            const platforms = specificPlatform ? [specificPlatform] : ['mobile', 'pc'];
+
+            platforms.forEach(platform => {
+                if (!MessageManager.isShowing[platform]) return;
+                const widget = DOM[platform];
+                if (widget) {
+                    clearTimeout(MessageManager.timeout[platform]);
+                    widget.secretBox.style.display = 'none';
+                    widget.mainContent.style.display = ''; // Αφαίρεση του inline style ώστε να ανακτήσει τον έλεγχο το flex/grid του CSS
+                    MessageManager.isShowing[platform] = false;
+                }
+            });
+        }
+    };
+
+    const App = {
+        init: () => {
+            const setups = [
+                { platform: 'mobile', suffix: '-mobile' },
+                { platform: 'pc', suffix: '' }
+            ];
+
+            setups.forEach(({ platform, suffix }) => {
+                const widgetBox = document.getElementById(`holiday-widget-box${suffix}`);
+                if (widgetBox) {
+                    DOM[platform] = {
+                        widgetBox: widgetBox,
+                        mainContent: document.getElementById(`holiday-main-content${suffix}`),
+                        secretBox: document.getElementById(`holiday-secret-message${suffix}`),
+                        display: document.getElementById(`h-countdown${suffix}`),
+                        icon: document.getElementById(`h-icon${suffix}`),
+                        batFill: document.getElementById(`bat-fill${suffix}`),
+                        batText: document.getElementById(`bat-text${suffix}`)
+                    };
+                    
+                  widgetBox.addEventListener('mouseenter', DataEngine.fetchMessages, { once: true, passive: true });
+                    widgetBox.addEventListener('click', (e) => { DataEngine.fetchMessages(); MessageManager.show(e, platform); });
+                    widgetBox.addEventListener('touchstart', (e) => { e.stopPropagation(); DataEngine.fetchMessages(); }, { passive: true });
+                }
+            });
+
+            if (!DOM.mobile && !DOM.pc) return;
+
+            CoreEngine.update();
+            setInterval(() => { if (!document.hidden) CoreEngine.update(); }, 60000);
+            document.addEventListener('visibilitychange', () => { if (!document.hidden) CoreEngine.update(); });
+            document.addEventListener('click', MessageManager.hide, { passive: true });
+        }
+    };
+
+  const bootDiakopek = () => {
+        const boxes = [document.getElementById("holiday-widget-box-mobile"), document.getElementById("holiday-widget-box")].filter(Boolean);
+        if (!boxes.length) return;
+        observeNearStable(boxes, App.init, "300px");
+    };
+
+  scheduleBelowFold(bootDiakopek);
+})();
+
+;(() => {
+  "use strict";
+
+
+  // GRIF
+
+  const CONFIG = Object.freeze({
+    // ΕΔΩ ΒΑΖΕΙΣ ΤΟ LINK ΤΟΥ JSON ΑΡΧΕΙΟΥ ΣΟΥ
+    jsonUrl: 'https://cdn.jsdelivr.net/gh/valantish-sys/pieria-map@main/grifakivasi.json' 
+  });
+
+  // Λίστα με τα πιθανά IDs (και για Mobile και για PC)
+  const WIDGETS_CONFIG = [
+    { boxId: "daily-riddle-box-mobile", qId: "daily-riddle-question-mobile", aId: "daily-riddle-answer-mobile" },
+    { boxId: "daily-riddle-box", qId: "daily-riddle-question", aId: "daily-riddle-answer" }
+  ];
+
+  // ==========================================
+  // 2. DATA ENGINE (Λήψη JSON)
+  // ==========================================
+  const DataEngine = {
+    riddlesArray: [],
+  fetchRiddles: async () => {
+      const GRIF_CACHE_KEY = 'dimper_grif_v1';
+      try {
+        const raw = sessionStorage.getItem(GRIF_CACHE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && (Date.now() - parsed.ts < 1800000) && Array.isArray(parsed.db) && parsed.db.length) {
+            DataEngine.riddlesArray = parsed.db;
+            return;
+          }
+        }
+      } catch (e) {}
+
+      try {
+        const response = await fetch(CONFIG.jsonUrl);
+        if (!response.ok) throw new Error("HTTP Error"); 
+        
+        const data = await response.json();
+        DataEngine.riddlesArray = data.riddlesDb || [];
+        if (DataEngine.riddlesArray.length > 0) {
+          try { sessionStorage.setItem(GRIF_CACHE_KEY, JSON.stringify({ ts: Date.now(), db: DataEngine.riddlesArray })); } catch (e) {}
+        }
+        
+        // FIX: Αν το JSON κατέβει αλλά είναι άδειο, πετάει Error για να δείξει τη "Χτένα"
+        if (DataEngine.riddlesArray.length === 0) throw new Error("Empty Array");
+      } catch (e) {
+        console.warn("Το JSON με τους γρίφους δεν φόρτωσε.");
+        // Σε περίπτωση που κοπεί το ίντερνετ, ας δείχνει έστω έναν γρίφο!
+        DataEngine.riddlesArray = [
+          { q: "Έχει δόντια, αλλά δε δαγκώνει. Τι είναι;", a: "Η χτένα!" }
+        ];
+      }
+    }
+  };
+
+  // ==========================================
+  // 3. WIDGET MANAGER
+  // ==========================================
+  const RiddleManager = {
+    init: async () => { 
+      // Ελέγχει ποια widgets υπάρχουν ενεργά στο HTML (PC, Mobile ή και τα δύο)
+      const activeWidgets = WIDGETS_CONFIG.map(conf => ({
+        box: document.getElementById(conf.boxId),
+        question: document.getElementById(conf.qId),
+        answer: document.getElementById(conf.aId)
+      })).filter(w => w.box && w.question && w.answer);
+
+      // Αν δεν βρει κανένα από τα δύο, σταματάει
+      if (activeWidgets.length === 0) return;
+
+      // --- ΚΑΤΕΒΑΖΕΙ ΤΟΥΣ ΓΡΙΦΟΥΣ ΜΙΑ ΦΟΡΑ ---
+      await DataEngine.fetchRiddles();
+      if (DataEngine.riddlesArray.length === 0) return;
+
+      // Εφαρμόζει τη λογική σε ΟΣΑ widgets βρήκε
+      activeWidgets.forEach(widget => {
+        RiddleManager.loadDaily(widget.question, widget.answer);
+        RiddleManager.setupEvents(widget.box);
+      });
+    },
+
+   loadDaily: (questionElement, answerElement) => {
+      const today = new Date();
+      // Υπολογισμός ημερών για να δείχνει τον ίδιο γρίφο όλη μέρα
+      const localMs = today.getTime() - (today.getTimezoneOffset() * 60000);
+      const daysPassed = Math.floor(localMs / 86400000);
+      
+      // Επιλέγει γρίφο από το Array που κατέβασε
+      const todaysRiddle = DataEngine.riddlesArray[daysPassed % DataEngine.riddlesArray.length];
+      
+      // Βάζει το κείμενο στο συγκεκριμένο widget
+      questionElement.textContent = todaysRiddle.q;
+      answerElement.textContent = todaysRiddle.a;
+    },
+
+    // Παίρνει ως παράμετρο το ΣΥΓΚΕΚΡΙΜΕΝΟ box που δέχεται κλικ/keydown
+    toggleBlur: (boxElement) => {
+      const isClear = boxElement.classList.toggle("is-clear");
+      boxElement.setAttribute("aria-expanded", String(isClear));
+    },
+
+    setupEvents: (boxElement) => {
+      // FIX: Κάνει το στοιχείο ικανό να πατηθεί με το πληκτρολόγιο (tabindex) και διορθώνει τα κλικ στα iPhone (role)
+      boxElement.setAttribute("tabindex", "0");
+      boxElement.setAttribute("role", "button");
+
+
+      boxElement.addEventListener("click", () => {
+        // Αν ο χρήστης έχει επιλέξει (μαρκάρει) κείμενο, αγνοούμε το κλικ για να μην κλείσει ο γρίφος
+        if (window.getSelection().toString().trim().length > 0) return;
+        
+        RiddleManager.toggleBlur(boxElement);
+      });
+      
+      boxElement.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          RiddleManager.toggleBlur(boxElement);
+        } else if (e.key === "Escape") {
+          boxElement.classList.remove("is-clear");
+          boxElement.setAttribute("aria-expanded", "false");
+        }
+      });
+    }
+  };
+
+const bootRiddle = () => {
+    const boxes = WIDGETS_CONFIG.map(c => document.getElementById(c.boxId)).filter(Boolean);
+    if (!boxes.length) return;
+    observeNearStable(boxes, RiddleManager.init, "350px");
+  };
+ scheduleBelowFold(bootRiddle);
+
+})();
+
+;(() => {
+  "use strict";
+
+  // hkserES
+  const JSON_URL = "https://cdn.jsdelivr.net/gh/valantish-sys/pieria-map@main/kidsFactsMob.json";
+  let globalFacts = [];
+
+  // Εργαλείο: Ανακάτεμα του πίνακα
+  const shuffleArray = (array) => {
+    const arr = [...array];
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+  };
+
+  // Ενεργοποιεί κάθε κάρτα αυτόνομα
+  const setupWidget = (suffix) => {
+    const inner = document.getElementById(`kf-inner-${suffix}`);
+    const textEl = document.getElementById(`kf-fact-${suffix}`);
+    const wrapper = document.getElementById(`kf-wrapper-${suffix}`);
+
+  if (!inner || !textEl || !wrapper) return;
+
+    // FIX: Ενεργοποιεί το focus για το πληκτρολόγιο (tabindex) και λύνει το "νεκρό" κλικ στα iPhone
+    inner.setAttribute("tabindex", "0");
+    inner.setAttribute("role", "button");
+
+    // Τοπική μνήμη για την κάθε κάρτα
+    let shuffled = shuffleArray(globalFacts);
+    let index = 0;
+    let updateTimer = null;
+
+    // Συνάρτηση που αλλάζει το κείμενο χρησιμοποιώντας ΠΑΝΤΑ το innerHTML
+    const updateText = () => {
+      if (index >= shuffled.length) {
+        shuffled = shuffleArray(globalFacts);
+        index = 0;
+      }
+      textEl.innerHTML = shuffled[index];
+      index++;
+    };
+
+    // Αρχική φόρτωση του πρώτου κειμένου
+    updateText();
+
+    // Η Λογική της Περιστροφής
+  // Η Λογική της Περιστροφής
+    const toggleFlip = () => {
+      const isFlipped = inner.classList.contains("kf-is-flipped");
+      const willBeFlipped = !isFlipped;
+      
+      inner.classList.toggle("kf-is-flipped", willBeFlipped);
+      inner.setAttribute("aria-pressed", String(willBeFlipped));
+
+      // FIX: Ακυρώνουμε προηγούμενο timer αν γίνει απανωτό κλικ (Spam Click)
+      if (updateTimer) clearTimeout(updateTimer);
+
+      // FIX: Αλλάζουμε το κείμενο ΜΟΝΟ όταν η κάρτα ΚΛΕΙΝΕΙ (!willBeFlipped), 
+      // ώστε να ετοιμαστεί κρυφά το επόμενο fact χωρίς να "κάψουμε" το τωρινό!
+      if (!willBeFlipped) {
+        updateTimer = setTimeout(updateText, 350);
+      }
+    };
+
+  // Κλικ με το ποντίκι / δάχτυλο
+    inner.addEventListener("click", () => {
+      // Αν ο χρήστης έχει επιλέξει (μαρκάρει) κείμενο, αγνοούμε το κλικ για να μη γυρίσει η κάρτα απότομα
+      if (window.getSelection().toString().trim().length > 0) return;
+      
+      toggleFlip();
+    });
+
+   // Κλικ με το πληκτρολόγιο (Προσβασιμότητα)
+    inner.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        toggleFlip();
+      } else if (e.key === "Escape") {
+        if (inner.classList.contains("kf-is-flipped")) {
+          toggleFlip(); // Χρησιμοποιούμε τη σωστή συνάρτηση για να κλείσει και να ανανεωθεί σωστά
+        }
+      }
+    });
+
+ 
+  };
+
+const init = async () => {
+    const KF_CACHE_KEY = "dimper_kf_v1";
+    try {
+      const raw = sessionStorage.getItem(KF_CACHE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && (Date.now() - parsed.ts < 1800000) && Array.isArray(parsed.db) && parsed.db.length) {
+          globalFacts = parsed.db;
+        }
+      }
+    } catch (e) {}
+
+    if (!globalFacts.length) {
+      try {
+        const response = await fetch(JSON_URL);
+        if (response.ok) {
+          const data = await response.json();
+          globalFacts = data.kidsFactsMob || [];
+          if (globalFacts.length) {
+            try { sessionStorage.setItem(KF_CACHE_KEY, JSON.stringify({ ts: Date.now(), db: globalFacts })); } catch (e) {}
+          }
+        }
+      } catch (e) {
+        console.error("Σφάλμα φόρτωσης δεδομένων:", e);
+      }
+    }
+
+    if (globalFacts.length === 0) {
+      globalFacts = ["Δε βρέθηκαν πληροφορίες αυτή τη στιγμή. Δοκιμάστε ξανά αργότερα!"];
+    }
+
+    setupWidget("mob");
+    setupWidget("desk");
+  };
+
+ const bootKf = () => {
+    const boxes = [document.getElementById("kf-wrapper-mob"), document.getElementById("kf-wrapper-desk")].filter(Boolean);
+    if (!boxes.length) return;
+    observeNearStable(boxes, init, "350px");
+  };
+
+ scheduleBelowFold(bootKf);
+})();
+
+;(() => {
+  // mythakikinola3
+    "use strict";
+const CONFIG = Object.freeze({
+        jsonUrl: 'https://cdn.jsdelivr.net/gh/valantish-sys/pieria-map@main/questionsDbpc2.json' // <-- Πρόσθεσε εδώ το link σου!
+    });
+
+   
+const DataEngine = {
+        questionsArray: [],
+       fetchQuestions: async () => {
+              const MYTH_CACHE_KEY = 'dimper_myth_v1';
+              try {
+                const raw = sessionStorage.getItem(MYTH_CACHE_KEY);
+                if (raw) {
+                  const parsed = JSON.parse(raw);
+                  if (parsed && (Date.now() - parsed.ts < 1800000) && Array.isArray(parsed.db) && parsed.db.length) {
+                    DataEngine.questionsArray = parsed.db;
+                    return;
+                  }
+                }
+              } catch (e) {}
+
+              try {
+                const response = await fetch(CONFIG.jsonUrl);
+                if (!response.ok) throw new Error("Αποτυχία λήψης δεδομένων.");
+                const data = await response.json();
+                
+                DataEngine.questionsArray = data.questionsDb || [];
+                
+                if (DataEngine.questionsArray.length === 0) {
+                    throw new Error("Το JSON είναι άδειο ή δομικά μη έγκυρο.");
+                }
+                try { sessionStorage.setItem(MYTH_CACHE_KEY, JSON.stringify({ ts: Date.now(), db: DataEngine.questionsArray })); } catch (e) {}
+            } catch (error) {
+                console.error("Το API (Quiz) απέτυχε. Φόρτωση Fallback:", error);
+               DataEngine.questionsArray = [
+                    { 
+                        text: "Αδυναμία φόρτωσης ερωτήσεων. Παρακαλώ ελέγξτε τη σύνδεσή σας στο διαδίκτυο.", 
+                        type: "error", // Αλλάζουμε τον τύπο 
+                        icon: "⚠️", 
+                        exp: "Δοκιμάστε να ανανεώσετε τη σελίδα (F5).",
+                        isError: true // ΔΙΟΡΘΩΣΗ: Προσθήκη flag για να το αναγνωρίζει το UI ως σφάλμα
+                    }
+                ];
+            }
+        }
+    };
+    const Utils = {
+        shuffleArray: (array) => {
+            const newArr = [...array];
+            for (let i = newArr.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [newArr[i], newArr[j]] = [newArr[j], newArr[i]];
+            }
+            return newArr;
+        }
+    };
+
+   // 2. Η Έξυπνη Μηχανή (Δημιουργεί ανεξάρτητο Quiz για PC και Κινητό)
+    const initQuizWidget = (suffix) => {
+        const localDOM = {
+            display: document.getElementById(`question-display${suffix}`),
+            feedback: document.getElementById(`quiz-feedback${suffix}`),
+            iconSpan: document.getElementById(`q-icon${suffix}`),
+            expBox: document.getElementById(`explanation-box${suffix}`),
+            expText: document.getElementById(`explanation-text${suffix}`),
+            btnRow: document.getElementById(`action-buttons${suffix}`),
+            stats: document.getElementById(`quiz-stats${suffix}`),
+            qContainer: document.getElementById(`question-container${suffix}`)
+        };
+
+        // Αν δεν βρει το συγκεκριμένο widget στη σελίδα, απλά το αγνοεί!
+     if (Object.values(localDOM).some(el => el === null)) return;
+
+        // Ξεχωριστό "σκορ" και πρόοδος για κάθε widget!
+        const state = { questions: [], index: 0, score: 0, current: null };
+
+       const loadNext = () => {
+            if (state.index >= state.questions.length) {
+                state.questions = Utils.shuffleArray(DataEngine.questionsArray);
+                state.index = 0;
+                state.score = 0; // ΔΙΟΡΘΩΣΗ: Μηδενισμός του σκορ στην επανεκκίνηση του quiz!
+            }
+
+            state.current = state.questions[state.index];
+            state.index++;
+
+          localDOM.display.innerHTML = state.current.text; 
+            localDOM.iconSpan.innerHTML = state.current.icon || ""; // ΔΙΟΡΘΩΣΗ: Αποτρέπει την εκτύπωση της λέξης 'undefined'
+            localDOM.feedback.innerHTML = "";
+            localDOM.stats.innerHTML = `Σκορ: <strong>${state.score}</strong>`;
+
+            // ΔΙΟΡΘΩΣΗ: Αν είναι μήνυμα σφάλματος, κρύψε τα κουμπιά και δείξε κατευθείαν την εξήγηση
+            if (state.current.isError) {
+                localDOM.btnRow.style.display = "none";
+                localDOM.expText.innerHTML = state.current.exp;
+                localDOM.expBox.style.display = "block";
+            } else {
+                localDOM.btnRow.style.display = "flex";
+                localDOM.expBox.style.display = "none"; 
+            }
+
+            localDOM.qContainer.classList.remove("question-anim");
+            localDOM.iconSpan.classList.remove("question-anim");
+            void localDOM.qContainer.offsetWidth; // Trigger reflow 
+            localDOM.qContainer.classList.add("question-anim");
+            localDOM.iconSpan.classList.add("question-anim");
+        };
+
+        const processChoice = (userChoice) => {
+            localDOM.btnRow.style.display = "none";
+            
+            // ΔΙΟΡΘΩΣΗ: Ασφαλής σύγκριση! Αποτρέπει σφάλματα από booleans, κεφαλαία ή τυχαία κενά στο JSON.
+            const safeUserChoice = String(userChoice).trim().toLowerCase();
+            const safeCorrectChoice = String(state.current.type).trim().toLowerCase();
+
+            if (safeUserChoice === safeCorrectChoice) { 
+                state.score++;
+                localDOM.feedback.innerHTML = "Σωστά! ✅"; 
+                localDOM.feedback.style.color = "#27ae60"; 
+            } else { 
+                localDOM.feedback.innerHTML = "Λάθος! ❌"; 
+                localDOM.feedback.style.color = "#e74c3c"; 
+            }
+            
+           // ΔΙΟΡΘΩΣΗ: Αν η ερώτηση δεν έχει επεξήγηση, δείχνει προεπιλεγμένο μήνυμα αντί για 'undefined'
+            localDOM.expText.innerHTML = state.current.exp || "Δεν υπάρχει επιπλέον εξήγηση."; 
+            localDOM.expBox.style.display = "block";
+            localDOM.stats.innerHTML = `Σκορ: <strong>${state.score}</strong>`;
+        };
+
+        // Αρχικοποίηση
+        state.questions = Utils.shuffleArray(DataEngine.questionsArray);
+        if (state.questions.length > 0) {
+            loadNext();
+        }
+
+        // Event Listeners ΜΟΝΟ για το συγκεκριμένο widget
+        localDOM.btnRow.addEventListener("click", (e) => {
+            const btn = e.target.closest("button");
+            if (!btn || !btn.dataset.choice) return;
+            processChoice(btn.dataset.choice);
+        });
+
+        localDOM.expBox.addEventListener("click", (e) => {
+            const nextBtn = e.target.closest("button");
+            if (nextBtn && nextBtn.dataset.action === "next") {
+                loadNext();
+            }
+        });
+    };
+
+ // 3. ΕΚΚΙΝΗΣΗ (Universal App)
+    const UniversalApp = {
+        init: async () => {
+            if (!document.getElementById("question-display") && !document.getElementById("question-display-mobile")) return;
+            // Κατεβάζουμε το JSON ΜΟΝΟ ΜΙΑ ΦΟΡΑ από το internet
+            await DataEngine.fetchQuestions();
+
+            // Η Έξυπνη Λούπα: Το κενό "" είναι για το PC, το "-mobile" για το κινητό!
+            const platforms = ["", "-mobile"];
+            platforms.forEach(suffix => initQuizWidget(suffix));
+        }
+    };
+
+ const bootMythQuiz = () => {
+        const boxes = [document.getElementById("glass-quiz-wrapper"), document.getElementById("glass-quiz-wrapper-mobile")].filter(Boolean);
+        if (!boxes.length) return;
+        observeNearStable(boxes, UniversalApp.init, "350px");
+    };
+
+ scheduleBelowFold(bootMythQuiz);
+
+})();
+
+;(() => {
+    "use strict";
+   // eksipnes
+    const CONFIG = Object.freeze({
+        labels: ["Διαπαιδαγώγηση", "Ψυχολογία", "Σχολείο", "Υγεία", "Παιχνίδι", "Σελίδες", "Γενικά"],
+        maxResults: 3,
+        defaultEmoji: "📌"
+    });
+
+    const Utils = {
+        parseTitle: (rawTitle) => {
+            let emoji = CONFIG.defaultEmoji;
+            let text = rawTitle.trim();
+          // Υποστηρίζει πλέον και τα σύνθετα Emojis (επαγγέλματα, χρώμα δέρματος) χωρίς να τα κόβει
+            const emojiMatch = text.match(/^([\p{Extended_Pictographic}\p{Emoji_Presentation}\u200D\uFE0F\p{Emoji_Modifier}]+)\s*(.*)/u);
+            if (emojiMatch) {
+                emoji = emojiMatch[1];
+                text = emojiMatch[2];
+            }
+            return { emoji, text };
+        }
+    };
+
+    const App = {
+        widgets: [],
+        seenUrls: new Set(), // Κοινή μνήμη για να αποφεύγουμε διπλότυπα
+        
+        init: () => {
+            // 1. Δήλωση των διαθέσιμων widgets (PC & Mobile)
+            const widgetConfigs = [
+                { hub: "smart-hub", toggle: "hub-toggle", content: "hub-content", dynamic: "dynamic-posts-container" },
+                { hub: "smart-hub-mobile", toggle: "hub-toggle-mobile", content: "hub-content-mobile", dynamic: "dynamic-posts-container-mobile" }
+            ];
+
+            // 2. Έξυπνη αναζήτηση στη σελίδα (Κρατάει μόνο όσα υπάρχουν στο HTML)
+            widgetConfigs.forEach(conf => {
+                const hubEl = document.getElementById(conf.hub);
+                if (hubEl) {
+                    App.widgets.push({
+                        hub: hubEl,
+                        toggle: document.getElementById(conf.toggle),
+                        content: document.getElementById(conf.content),
+                        dynamicContainer: document.getElementById(conf.dynamic)
+                    });
+                }
+            });
+
+            if (App.widgets.length === 0) return; // Αν δε βρει κανένα, δεν κάνει τίποτα.
+
+    App.setupUI();
+            App.recordExistingLinks();
+
+            let fetched = false;
+            const triggerFetchOnce = () => {
+                if (fetched) return;
+                fetched = true;
+                App.fetchPosts();
+            };
+            App.widgets.forEach(w => {
+                if (w.content?.classList.contains('open')) {
+                    triggerFetchOnce();
+                } else {
+                    ['pointerenter', 'touchstart', 'focusin', 'click'].forEach(evt => {
+                        w.hub.addEventListener(evt, triggerFetchOnce, { once: true, passive: true });
+                    });
+                }
+            });
+        },
+      setupUI: () => {
+            App.widgets.forEach(w => {
+                if (w.toggle && w.content) {
+                    w.toggle.addEventListener('click', () => {
+                        w.content.classList.toggle("open");
+                        w.toggle.classList.toggle("active");
+                    });
+                }
+            });
+
+            document.addEventListener('click', (e) => {
+                if (e.target.closest?.('#mobile-speed-dial, #fab-overlay, #a11y-menu, #search-pop, #contact-options, #lib-options, #share-options')) return;
+                App.widgets.forEach(w => {
+                    if (!w.content?.classList.contains('open') || !w.hub || w.hub.contains(e.target)) return;
+                    const hubRect = w.hub.getBoundingClientRect();
+                    const needsScrollAnchor = hubRect.top < 0 && (hubRect.bottom <= 0 || e.clientY > hubRect.bottom);
+                    if (needsScrollAnchor) {
+                        const anchor = w.hub.closest('.widget')?.nextElementSibling || document.getElementById('Blog1');
+                        const prevTop = anchor ? anchor.getBoundingClientRect().top : null;
+                        w.content.style.transition = 'none';
+                        w.content.classList.remove('open');
+                        w.toggle?.classList.remove('active');
+                        if (anchor && prevTop !== null) {
+                            const deltaY = anchor.getBoundingClientRect().top - prevTop;
+                            if (Math.abs(deltaY) > 1) {
+                                const htmlEl = document.documentElement;
+                                const prevBeh = htmlEl.style.scrollBehavior;
+                                htmlEl.style.scrollBehavior = 'auto';
+                                window.scrollBy(0, deltaY);
+                                htmlEl.style.scrollBehavior = prevBeh;
+                            }
+                        }
+                        requestAnimationFrame(() => { w.content.style.transition = ''; });
+                    } else {
+                        w.content.classList.remove('open');
+                        w.toggle?.classList.remove('active');
+                    }
+                });
+            }, { passive: true });
+        },
+
+        recordExistingLinks: () => {
+            // 4. Καταγραφή υπαρχόντων links και από τα δύο widgets 
+            App.widgets.forEach(w => {
+                const existingLinks = w.hub.querySelectorAll('.hub-links a');
+                existingLinks.forEach(a => App.seenUrls.add(a.href.split('?')[0].split('#')[0]));
+            });
+        },
+
+        fetchPosts: async () => {
+            try {
+                const HUB1_CACHE_KEY = 'dimper_eksipnes_v1';
+                let itemsData = null;
+
+                try {
+                    const raw = sessionStorage.getItem(HUB1_CACHE_KEY);
+                    if (raw) {
+                        const parsed = JSON.parse(raw);
+                        if (parsed && (Date.now() - parsed.ts < 600000) && Array.isArray(parsed.items)) {
+                            itemsData = parsed.items;
+                        }
+                    }
+                } catch (e) {}
+
+           if (!itemsData) {
+                    const shared = SharedBlogData.peekCachedPostsSummary();
+                    if (shared) {
+                        itemsData = [];
+                        const fetchedSet = new Set();
+                        CONFIG.labels.forEach(lbl => {
+                            let cnt = 0;
+                            for (let i = 0; i < shared.length && cnt < CONFIG.maxResults; i++) {
+                                const tup = shared[i];
+                                const cats = tup[4] ? tup[4].split("|") : [];
+                                if (!cats.includes(lbl)) continue;
+                                cnt++;
+                                const cleanLink = (tup[2] || "").split('?')[0].split('#')[0];
+                                if (!cleanLink || fetchedSet.has(cleanLink)) continue;
+                                fetchedSet.add(cleanLink);
+                                const { emoji, text } = Utils.parseTitle(tup[1] || "");
+                                itemsData.push({ href: tup[2], cleanLink, emoji, text });
+                            }
+                        });
+                    } else {
+                        const combinedQuery = CONFIG.labels.map(encodeURIComponent).join('|');
+                        const res = await fetch(`/feeds/posts/summary/-/${combinedQuery}?alt=json&max-results=40`).catch(() => null);
+                        const data = res && res.ok ? await res.json() : null;
+                        itemsData = [];
+                        const fetchedSet = new Set();
+                        const perLabelCount = {};
+                        (data?.feed?.entry || []).forEach(entry => {
+                            const entryCats = (entry.category || []).map(c => c.term);
+                            const matchedLabels = CONFIG.labels.filter(l => entryCats.includes(l) && (perLabelCount[l] || 0) < CONFIG.maxResults);
+                            if (!matchedLabels.length) return;
+                            matchedLabels.forEach(l => { perLabelCount[l] = (perLabelCount[l] || 0) + 1; });
+                            const linkObj = entry.link?.find(l => l.rel === 'alternate');
+                            if (!linkObj) return;
+                            const cleanLink = linkObj.href.split('?')[0].split('#')[0];
+                            if (fetchedSet.has(cleanLink)) return;
+                            fetchedSet.add(cleanLink);
+                            const { emoji, text } = Utils.parseTitle(entry.title?.$t || "");
+                            itemsData.push({ href: linkObj.href, cleanLink, emoji, text });
+                        });
+                    }
+
+                    try {
+                        sessionStorage.setItem(HUB1_CACHE_KEY, JSON.stringify({ ts: Date.now(), items: itemsData }));
+                    } catch (e) {}
+                }
+
+                const listItems = [];
+                itemsData.forEach(({ href, cleanLink, emoji, text }) => {
+                    if (App.seenUrls.has(cleanLink)) return;
+                    App.seenUrls.add(cleanLink);
+                    const li = document.createElement('li');
+                    li.innerHTML = `<a href="${href}"><span class="hub-ic">${emoji}</span><span class="hub-tx"></span></a>`;
+                    li.querySelector('.hub-tx').innerHTML = text;
+                    listItems.push(li);
+                });
+
+                if (listItems.length > 0) {
+                    App.widgets.forEach(w => {
+                        if (w.dynamicContainer) {
+                            const fragment = document.createDocumentFragment();
+                            listItems.forEach(li => fragment.appendChild(li.cloneNode(true)));
+                            w.dynamicContainer.appendChild(fragment);
+                        }
+                    });
+                }
+            } catch (err) {}
+        }
+    };
+
+   scheduleBelowFold(App.init);
+})();
+
+
+;(() => {
+    "use strict";
+
+    // ALERT
+    const CONFIG = Object.freeze({
+        SELECTORS: {
+            BAR: "#school-alert-bar",
+            TEXT: "#alert-text-message",
+            CLOSE_BTN: ".alert-close-btn" // Βάλε αυτή την κλάση στο X κουμπί σου
+        },
+        STORAGE_KEY: "school_alert_dismissed",
+        STORAGE_HOURS: 24, // Πόσες ώρες να μην ξαναβγεί αν το κλείσει ο χρήστης
+        IGNORE_WORDS: ["ΕΔΩ ΓΡΑΦΕΙΣ"]
+    });
+
+    // 2. ENGINE ΚΛΑΣΗ
+    class AlertEngine {
+        constructor() {
+            this.hasInitialized = false;
+        }
+
+        init() {
+            // Guard: Αποφυγή διπλής εκτέλεσης (από DOMContentLoaded και Load)
+            if (this.hasInitialized) return;
+            
+            const alertBar = document.querySelector(CONFIG.SELECTORS.BAR);
+            const alertTextElem = document.querySelector(CONFIG.SELECTORS.TEXT);
+
+            // Error Checking: Αν δεν υπάρχουν τα στοιχεία στο HTML, σταμάτα ομαλά
+            if (!alertBar || !alertTextElem) return;
+
+         this.hasInitialized = true;
+            const text = (alertTextElem.textContent || "").trim();
+
+            // Έλεγχος αν πρέπει να κρυφτεί (Άδειο, #, λέξεις-κλειδιά, ή αν το έχει ήδη κλείσει)
+            if (this.shouldHide(text)) {
+                alertBar.style.display = "none";
+                return;
+            }
+
+            // ΕΞΥΠΝΗ ΜΕΤΑΚΙΝΗΣΗ (στην αρχή του body)
+            document.body.insertBefore(alertBar, document.body.firstChild);
+            alertBar.style.display = "flex";
+
+            // Event Delegation για το κλείσιμο (χωρίς onclick="" στο HTML)
+            alertBar.addEventListener("click", (e) => {
+                if (e.target.closest(CONFIG.SELECTORS.CLOSE_BTN)) {
+                    this.dismiss(alertBar);
+                }
+            });
+        }
+
+        shouldHide(text) {
+            // Αν το έχει κλείσει πρόσφατα
+            if (this.checkMemory()) return true;
+            // Αν το κείμενο είναι άδειο ή αρχίζει από #
+            if (!text || text.startsWith("#")) return true;
+            // Αν περιέχει απαγορευμένες λέξεις
+            if (CONFIG.IGNORE_WORDS.some(word => text.includes(word))) return true;
+            
+            return false;
+        }
+
+        dismiss(alertBar) {
+            alertBar.style.display = "none";
+            // Αποθήκευση στο localStorage της τρέχουσας ώρας + διάρκεια
+            const expiry = Date.now() + (CONFIG.STORAGE_HOURS * 60 * 60 * 1000);
+            localStorage.setItem(CONFIG.STORAGE_KEY, expiry.toString());
+        }
+
+        checkMemory() {
+            const storedTime = localStorage.getItem(CONFIG.STORAGE_KEY);
+            if (!storedTime) return false;
+            
+            // Έλεγχος αν έχει λήξει η "μνήμη" (π.χ. πέρασαν 24 ώρες)
+            if (Date.now() > parseInt(storedTime, 10)) {
+                localStorage.removeItem(CONFIG.STORAGE_KEY);
+                return false;
+            }
+            return true; // Το θυμάται, άρα κρατάμε τη μπάρα κλειστή
+        }
+    }
+
+    // 3. BOOTSTRAP: Ασφαλής εκκίνηση
+    const app = new AlertEngine();
+
+   if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", () => app.init(), { once: true });
+    } else {
+        app.init();
+    }
+
+})();
+
+;(() => {
+  "use strict";
+
+  // floatvelosw
+
+  const CONFIG = Object.freeze({
+    showThreshold: 1400, // Στα πόσα pixels scroll να εμφανιστεί (από 400 το πήγες 1400)
+    debounceDelay: 150
+  });
+
+  // ==========================================
+  // 2. DOM CACHE
+  // ==========================================
+  const DOM = {
+    btn: null,
+    progressCircle: null
+  };
+
+  // ==========================================
+  // 3. UTILITIES
+  // ==========================================
+  const Utils = {
+    debounce: (func, delay) => {
+      let timeout;
+      return (...args) => {
+        clearTimeout(timeout);
+        timeout = setTimeout(() => func.apply(this, args), delay);
+      };
+    }
+  };
+
+  // ==========================================
+  // 4. BACK TO TOP MANAGER
+  // ==========================================
+const ScrollManager = {
+    ticking: false,
+    cachedDocHeight: 1,
+    isDesktop: window.innerWidth > 768,
+    runtimeBound: false,
+
+    refreshHeight: () => {
+      ScrollManager.isDesktop = window.innerWidth > 768;
+      if (ScrollManager.isDesktop) {
+        ScrollManager.cachedDocHeight = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+      }
+    },
+    ensureDesktopReady: () => {
+      if (!ScrollManager.isDesktop || ScrollManager.runtimeBound) return;
+      ScrollManager.runtimeBound = true;
+      ScrollManager.buildDOM();
+      window.addEventListener('scroll', ScrollManager.onScroll, { passive: true });
+      observeBodyResize(Utils.debounce(() => {
+        ScrollManager.refreshHeight();
+        ScrollManager.updateUI();
+      }, CONFIG.debounceDelay));
+      DOM.btn.addEventListener('click', ScrollManager.scrollToTop);
+    },
+    init: () => {
+      ScrollManager.setupEvents();
+      if (ScrollManager.isDesktop) {
+        ScrollManager.ensureDesktopReady();
+        window.requestAnimationFrame(() => {
+          ScrollManager.refreshHeight();
+          ScrollManager.updateUI();
+        });
+      }
+    },
+
+    buildDOM: () => {
+      let btn = document.querySelector('.toTopBtn');
+      if (!btn) {
+        btn = document.createElement('button');
+        btn.className = 'toTopBtn';
+        btn.type = 'button';
+        btn.setAttribute('aria-label', 'Επιστροφή στην κορυφή');
+        
+        btn.innerHTML = `
+          <svg viewBox="0 0 100 100">
+            <circle class="bg-circle" cx="50" cy="50" r="45" />
+            <circle class="progress-circle" cx="50" cy="50" r="45" 
+                    pathLength="100" stroke-dasharray="100" stroke-dashoffset="100" />
+          </svg>
+          <svg class="arrow-icon" viewBox="0 0 24 24">
+            <path d="m16 12-4-4-4 4M12 16V8"/>
+          </svg>`;
+        
+        document.body.appendChild(btn);
+      }
+
+      DOM.btn = btn;
+      DOM.progressCircle = btn.querySelector('.progress-circle');
+    },
+
+isShown: false,
+  lastOffset: -1,
+
+updateUI: () => {
+      if (!ScrollManager.isDesktop) {
+        ScrollManager.ticking = false;
+        return;
+      }
+      const scrollY = window.scrollY;
+      if (scrollY > CONFIG.showThreshold) {
+        if (!ScrollManager.isShown) {
+          ScrollManager.isShown = true;
+          DOM.btn.classList.add('show');
+        }
+        if (DOM.progressCircle) {
+          const progress = Math.max(0, Math.min(100, (scrollY / ScrollManager.cachedDocHeight) * 100));
+          const offset = Math.round((100 - progress) * 2) / 2;
+          if (offset !== ScrollManager.lastOffset) {
+            ScrollManager.lastOffset = offset;
+            DOM.progressCircle.style.strokeDashoffset = offset;
+          }
+        }
+      } else if (ScrollManager.isShown) {
+        ScrollManager.isShown = false;
+        DOM.btn.classList.remove('show');
+      }
+
+      ScrollManager.ticking = false;
+    },
+
+   onScroll: () => {
+      if (!ScrollManager.isDesktop || ScrollManager.ticking) return;
+      window.requestAnimationFrame(ScrollManager.updateUI);
+      ScrollManager.ticking = true;
+    },
+    scrollToTop: () => {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    },
+
+ setupEvents: () => {
+      const onResize = Utils.debounce(() => {
+        ScrollManager.refreshHeight();
+        if (ScrollManager.isDesktop) {
+          ScrollManager.ensureDesktopReady();
+          ScrollManager.updateUI();
+        }
+      }, CONFIG.debounceDelay);
+      window.addEventListener('resize', onResize, { passive: true });
+    }
+  };
+
+  // ==========================================
+  // 5. BOOTSTRAP
+  // ==========================================
+  scheduleBelowFold(ScrollManager.init);
+
+})();
+
+
+;(() => {
+    "use strict";
+
+   const CONFIG = {
+        storageKey: "mobi_glass_subscribed_v3", 
+        hideDays: 30
+    };
+
+    let _noiseTile = null;
+    let _probeCanvas = null;
+    let _probeCtx = null;
+
+    const getNoiseTile = () => {
+        if (_noiseTile) return _noiseTile;
+        _noiseTile = document.createElement('canvas');
+        _noiseTile.width = 64;
+        _noiseTile.height = 64;
+        const nCtx = _noiseTile.getContext('2d');
+        for (let i = 0; i < 110; i++) {
+            nCtx.fillStyle = Math.random() > 0.5 ? 'rgba(255,255,255,0.4)' : 'rgba(0,0,0,0.1)';
+            nCtx.fillRect(Math.random() * 64, Math.random() * 64, 2, 2);
+        }
+        return _noiseTile;
+    };
+
+    window._paintScratchFoil = (canvasEl, brushWidth) => {
+        const ctx = canvasEl.getContext('2d');
+        if (!ctx) return null;
+        const w = canvasEl.width;
+        const h = canvasEl.height;
+        ctx.globalCompositeOperation = 'source-over';
+        const gradient = ctx.createLinearGradient(0, 0, w, h);
+        gradient.addColorStop(0, '#bdc3c7');
+        gradient.addColorStop(0.5, '#e0e0e0');
+        gradient.addColorStop(1, '#95a5a6');
+        ctx.fillStyle = gradient;
+        ctx.fillRect(0, 0, w, h);
+
+        const pat = ctx.createPattern(getNoiseTile(), 'repeat');
+        if (pat) {
+            ctx.fillStyle = pat;
+            ctx.fillRect(0, 0, w, h);
+        }
+
+        ctx.fillStyle = '#444';
+        ctx.font = 'bold 28px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('\u2728 ΞΥΣΕ ΕΔΩ \u2728', w / 2, h / 2);
+
+        ctx.globalCompositeOperation = 'destination-out';
+        ctx.lineJoin = 'round';
+        ctx.lineCap = 'round';
+        ctx.lineWidth = brushWidth;
+        return ctx;
+    };
+
+    const checkCanvasClearedFast = (sourceCanvas) => {
+        if (!_probeCanvas) {
+            _probeCanvas = document.createElement('canvas');
+            _probeCanvas.width = 32;
+            _probeCanvas.height = 32;
+            _probeCtx = _probeCanvas.getContext('2d', { willReadFrequently: true });
+        }
+        _probeCtx.clearRect(0, 0, 32, 32);
+        _probeCtx.drawImage(sourceCanvas, 0, 0, 32, 32);
+        const pixels = _probeCtx.getImageData(0, 0, 32, 32).data;
+        let clearPixels = 0;
+        for (let i = 3; i < pixels.length; i += 4) {
+            if (pixels[i] < 64) clearPixels++;
+        }
+        return (clearPixels / 1024) * 100;
+    };
+
+    //newletter
+    function initWidget(prefix) {
+        
+        // 2. Κάνουμε τα IDs δυναμικά βάζοντας το prefix μπροστά
+        const DOM = {
+            wrapper: document.getElementById(`${prefix}-glass-wrapper`),
+            toggleBtn: document.getElementById(`${prefix}-toggle-btn`),
+            formView: document.getElementById(`${prefix}-form-view`),
+            scratchView: document.getElementById(`${prefix}-scratch-view`),
+            
+            input: document.getElementById(`${prefix}-glass-input`),
+            noticeWrap: document.getElementById(`${prefix}-glass-notice-wrap`),
+            submitBtn: document.getElementById(`${prefix}-glass-submit-btn`),
+            icon: document.getElementById(`${prefix}-glass-icon`),
+            form: document.getElementById(`${prefix}-glass-form`),
+
+            canvas: document.getElementById(`${prefix}-scratch-canvas`),
+            bgImage: document.getElementById(`${prefix}-scratch-bg`),
+            postTitle: document.getElementById(`${prefix}-scratch-title-overlay`),
+            postLink: document.getElementById(`${prefix}-scratch-link`),
+            area: document.getElementById(`${prefix}-scratch-area`)
+        };
+
+        // 3. Αν δεν βρει το HTML του συγκεκριμένου widget στη σελίδα, σταματάει
+        if (!DOM.wrapper) return;
+
+        // 4. Όλες οι μεταβλητές μπαίνουν ΕΔΩ ΜΕΣΑ, ώστε το κάθε widget να έχει τις δικές του!
+        let scratchCtx = null;
+        let isDrawing = false;
+     let isRevealed = false; 
+        let currentView = 'form';
+       let listenersAdded = false;
+        let revealTimeout = null; 
+        let cachedEntries = null; // ΝΕΟ: Μνήμη για να μην κατεβάζουμε ξανά τα ίδια άρθρα
+
+     const WidgetManager = {
+        init: () => {
+       
+         if (!DOM.wrapper) return;
+            // Αφήνουμε το string κενό ώστε να αφαιρεθεί το inline style
+            // και να αφήσουμε τα CSS Media Queries να εμφανίσουν/κρύψουν το σωστό widget!
+            DOM.wrapper.style.display = '';
+
+            let hideUntil = null;
+            try {
+                hideUntil = localStorage.getItem(CONFIG.storageKey);
+            } catch(e) { console.warn("To localStorage μπλοκαρίστηκε."); }
+            
+            const now = new Date().getTime();
+            
+            // Αν είναι γραμμένος βλέπει κατευθείαν το Ξυστό!
+            if (hideUntil && now < parseInt(hideUntil, 10)) {
+                WidgetManager.setView('scratch');
+            } else {
+                WidgetManager.setView('form');
+            }
+
+            DOM.toggleBtn.addEventListener('click', () => {
+                WidgetManager.setView(currentView === 'form' ? 'scratch' : 'form');
+            });
+
+            WidgetManager.setupForm();
+        },
+
+        setView: (view) => {
+            currentView = view;
+            if (view === 'scratch') {
+                DOM.formView.style.display = 'none';
+                DOM.scratchView.style.display = 'block';
+                DOM.toggleBtn.innerHTML = '✏️';
+                DOM.toggleBtn.title = 'Εγγραφή στα νέα / Επεξεργασία';
+                
+           if (isRevealed || !scratchCtx) {
+                    const bootScratch = () => {
+                        ScratchManager.initCanvas();
+                        ScratchManager.fetchPost();
+                    };
+                    if (!scratchCtx) {
+                        observeNearStable(DOM.wrapper, bootScratch, "250px");
+                    } else {
+                        bootScratch();
+                    }
+                }
+            } else {
+                DOM.scratchView.style.display = 'none';
+                DOM.formView.style.display = 'block';
+                DOM.toggleBtn.innerHTML = '🎁';
+                DOM.toggleBtn.title = 'Παίξε το Ξυστό!';
+            }
+        },
+
+        setupForm: () => {
+          DOM.input?.addEventListener("focus", () => {
+                DOM.noticeWrap?.classList.add(`${prefix}-open`); // Δυναμικό Class
+            }, { once: true });
+
+            DOM.input?.addEventListener("input", (e) => {
+                const val = e.target.value.trim();
+                if (val.includes("@") && val.includes(".")) DOM.submitBtn?.removeAttribute("disabled");
+                else DOM.submitBtn?.setAttribute("disabled", "true");
+            });
+
+     DOM.form?.addEventListener("submit", () => {
+                if (DOM.submitBtn) DOM.submitBtn.setAttribute("disabled", "true");
+                // ΠΡΟΣΟΧΗ: ΔΕΝ βάζουμε e.preventDefault() εδώ!
+                if (prefix === 'mobi' && navigator.vibrate) navigator.vibrate([50,50,50]);
+                
+                if (DOM.icon) {
+                    DOM.icon.innerHTML = "✈️";
+                    DOM.icon.classList.add(`${prefix}-fly-away`); 
+                }
+
+              const msToHide = CONFIG.hideDays * 24 * 60 * 60 * 1000;
+                try {
+                    localStorage.setItem(CONFIG.storageKey, (new Date().getTime() + msToHide).toString());
+                } catch(e) { console.warn("To localStorage μπλοκαρίστηκε."); }
+
+                setTimeout(() => {
+                   if (DOM.icon) {
+                        DOM.icon.innerHTML = "✉️";
+                        DOM.icon.classList.remove(`${prefix}-fly-away`); 
+                    }
+                 if (DOM.submitBtn) {
+                        DOM.submitBtn.innerHTML = `Εγγραφή <span id="${prefix}-glass-arrow">➔</span>`;
+                        DOM.submitBtn.setAttribute("disabled", "true");
+                    }
+                    if (DOM.input) {
+                        DOM.input.value = "";
+                    }
+
+                    WidgetManager.setView('scratch');
+                }, 2000);
+            });
+        }
+    };
+
+  const ScratchManager = {
+        initCanvas: () => {
+            // Μικρή καθυστέρηση για να ανοίξει σωστά το block πριν πάρει διαστάσεις
+           setTimeout(() => {
+                // Προσθήκη ελέγχου: Ακυρώνει τη δημιουργία του καμβά αν ο χρήστης άλλαξε ξανά προβολή στα 50ms που μεσολάβησαν
+                if(!DOM.canvas || !DOM.area || currentView !== 'scratch') return;
+            
+                if (revealTimeout) clearTimeout(revealTimeout);
+                
+                DOM.canvas.style.transition = 'none'; 
+                DOM.canvas.style.display = 'block';
+                DOM.canvas.style.opacity = '1';
+                DOM.postTitle.style.opacity = "0";
+                isRevealed = false;
+
+            const rect = DOM.area.getBoundingClientRect();
+                if (rect.width <= 0 || rect.height <= 0) return;
+                DOM.canvas.width = rect.width;
+                DOM.canvas.height = rect.height;
+
+                scratchCtx = window._paintScratchFoil(DOM.canvas, prefix === 'desk' ? 50 : 40);
+                if (!scratchCtx) return;
+
+                // Βάζουμε τα events μόνο την πρώτη φορά!
+                if (!listenersAdded) {
+                    DOM.canvas.addEventListener('mousedown', ScratchManager.startDraw);
+                    DOM.canvas.addEventListener('touchstart', ScratchManager.startDraw, { passive: false }); // SOS για κινητά
+                    
+                    window.addEventListener('mouseup', ScratchManager.stopDraw);
+                    window.addEventListener('touchend', ScratchManager.stopDraw);
+                    
+                    DOM.canvas.addEventListener('mousemove', ScratchManager.draw);
+                    DOM.canvas.addEventListener('touchmove', ScratchManager.draw, { passive: false });
+                    listenersAdded = true;
+                }
+            }, 50);
+        },
+
+       getMousePos: (evt) => {
+            const rect = DOM.canvas.getBoundingClientRect();
+            let clientX, clientY;
+            if (evt.touches) {
+                clientX = evt.touches[0].clientX;
+                clientY = evt.touches[0].clientY;
+            } else {
+                clientX = evt.clientX;
+                clientY = evt.clientY;
+            }
+            
+            // Υπολογισμός κλίμακας (scale) για απόλυτη ακρίβεια ακόμα και αν αλλάξει μέγεθος η οθόνη
+            const scaleX = DOM.canvas.width / rect.width;
+            const scaleY = DOM.canvas.height / rect.height;
+            
+            return { 
+                x: (clientX - rect.left) * scaleX, 
+                y: (clientY - rect.top) * scaleY 
+            };
+        },
+
+        startDraw: (e) => {
+            if (isRevealed) return;
+            if (e.cancelable) e.preventDefault(); // Κλειδώνει το σκρολάρισμα
+            isDrawing = true;
+            const pos = ScratchManager.getMousePos(e);
+            scratchCtx.beginPath();
+            scratchCtx.moveTo(pos.x, pos.y);
+            // Σβήνει και με ένα απλό πάτημα (touch tap)
+            scratchCtx.lineTo(pos.x + 1, pos.y + 1);
+            scratchCtx.stroke();
+        },
+
+      stopDraw: () => { 
+            if (!isDrawing) return; // Αποτρέπει τη σάρωση αν ο χρήστης δεν ζωγράφιζε στον καμβά!
+            isDrawing = false; 
+            ScratchManager.checkReveal();
+        },
+
+    lastCheckTs: 0,
+
+      draw: (e) => {
+            if (!isDrawing || isRevealed) return;
+            if (e.cancelable) e.preventDefault(); 
+            const pos = ScratchManager.getMousePos(e);
+            scratchCtx.lineTo(pos.x, pos.y);
+            scratchCtx.stroke();
+            scratchCtx.beginPath();
+            scratchCtx.moveTo(pos.x, pos.y);
+
+            const nowTs = performance.now();
+            if (nowTs - ScratchManager.lastCheckTs > 220) {
+                ScratchManager.lastCheckTs = nowTs;
+                ScratchManager.checkReveal();
+            }
+        },
+
+       checkReveal: () => {
+            if (isRevealed || !scratchCtx || DOM.canvas.width === 0 || DOM.canvas.height === 0) return;
+            if (checkCanvasClearedFast(DOM.canvas) > 80) { 
+                isRevealed = true;
+                DOM.canvas.style.transition = 'opacity 0.6s ease';
+                DOM.canvas.style.opacity = '0';
+                DOM.postTitle.style.opacity = "1"; 
+                revealTimeout = setTimeout(() => DOM.canvas.style.display = 'none', 600);
+            }
+        },
+
+     fetchPost: () => {
+            DOM.postTitle.innerHTML = "Φόρτωση δράσης... 🔍";
+            DOM.bgImage.style.backgroundImage = "none";
+            DOM.postLink.href = "#";
+
+            const SCRATCH_CACHE_KEY = 'dimper_scratch_v1';
+
+            const renderRandomAction = (actionList) => {
+                cachedEntries = actionList;
+                if (actionList && actionList.length > 0) {
+                    const pick = actionList[Math.floor(Math.random() * actionList.length)];
+                    DOM.postTitle.innerHTML = pick.t || "Σχολική Δράση";
+                    if (pick.u) DOM.postLink.href = pick.u;
+                    if (pick.i) {
+                        DOM.bgImage.style.backgroundImage = `url('${pick.i}')`;
+                    } else {
+                        DOM.bgImage.style.backgroundColor = '#34495e';
+                    }
+                } else {
+                    DOM.postTitle.innerHTML = "Δεν βρέθηκαν δράσεις!";
+                    DOM.bgImage.style.backgroundColor = '#27ae60';
+                }
+            };
+
+            if (cachedEntries) {
+                setTimeout(() => renderRandomAction(cachedEntries), 60);
+                return;
+            }
+
+         try {
+                const rawSc = sessionStorage.getItem(SCRATCH_CACHE_KEY);
+                if (rawSc) {
+                    const parsedSc = JSON.parse(rawSc);
+                    if (parsedSc && (Date.now() - parsedSc.ts < 900000) && Array.isArray(parsedSc.items) && parsedSc.items.length) {
+                        renderRandomAction(parsedSc.items);
+                        return;
+                    }
+                }
+            } catch (e) {}
+
+          const shared = SharedBlogData.peekCachedPostsSummary();
+            if (shared) {
+                const fromShared = shared.filter(tup => {
+                    const c = (tup[4] || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+                    return c.includes("δρασει");
+                }).map(tup => ({
+                    t: tup[1] || "Σχολική Δράση",
+                    u: tup[2] || "#",
+                    i: tup[3]
+                        ? tup[3].replace(/\/(s\d+|w\d+-h\d+)[^\/]*\//, "/s600-rw/").replace(/=(?:[swh]\d+[^/?#]*|d)$/i, "=s600-rw").replace("/default.jpg", "/hqdefault.jpg")
+                        : ""
+                }));
+                if (fromShared.length) {
+                    try { sessionStorage.setItem(SCRATCH_CACHE_KEY, JSON.stringify({ ts: Date.now(), items: fromShared })); } catch (e) {}
+                    renderRandomAction(fromShared);
+                    return;
+                }
+            }
+
+            (async () => {
+                try {
+                    const STC_LABELS_KEY = 'dimper_stc_labels_v1';
+                    let actionLabels = null;
+                    try {
+                        const rawLbl = sessionStorage.getItem(STC_LABELS_KEY);
+                        if (rawLbl) {
+                            const parsedLbl = JSON.parse(rawLbl);
+                            if (parsedLbl && (Date.now() - parsedLbl.ts < 1800000) && Array.isArray(parsedLbl.labels) && parsedLbl.labels.length) {
+                                actionLabels = parsedLbl.labels;
+                            }
+                        }
+                    } catch (e) {}
+
+                    if (!actionLabels) {
+                        const catRes = await fetch('/feeds/posts/summary?alt=json&max-results=0');
+                        if (catRes.ok) {
+                            const catData = await catRes.json();
+                            const found = (catData.feed?.category || [])
+                                .map(c => c.term)
+                                .filter(term => term && term.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().includes("δρασει"));
+                            if (found.length) {
+                                actionLabels = found;
+                                try { sessionStorage.setItem(STC_LABELS_KEY, JSON.stringify({ ts: Date.now(), labels: found })); } catch (e) {}
+                            }
+                        }
+                    }
+
+                    const feedUrl = (actionLabels && actionLabels.length)
+                        ? `/feeds/posts/summary/-/${actionLabels.map(encodeURIComponent).join('|')}?alt=json&max-results=150`
+                        : `/feeds/posts/summary?q=${encodeURIComponent('δράσεις')}&alt=json&max-results=150`;
+
+                    const r = await fetch(feedUrl);
+                    if (!r.ok) throw new Error("HTTP");
+                    const data = await r.json();
+                    const actionList = (data.feed?.entry || []).filter(entry =>
+                        entry.category?.some(cat => {
+                            const term = (cat.term || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+                            return term.includes("δρασει");
+                        })
+                    ).map(entry => {
+                        const linkObj = entry.link?.find(l => l.rel === "alternate");
+                        let imgUrl = "";
+                        if (entry.media$thumbnail?.url) {
+                            imgUrl = entry.media$thumbnail.url
+                                .replace(/\/(s\d+|w\d+-h\d+)[^\/]*\//, "/s600-rw/")
+                                .replace(/=(?:[swh]\d+[^/?#]*|d)$/i, "=s600-rw")
+                                .replace("/default.jpg", "/hqdefault.jpg");
+                        }
+                        return { t: entry.title?.$t || "Σχολική Δράση", u: linkObj ? linkObj.href : "#", i: imgUrl };
+                    });
+
+                    if (actionList.length) {
+                        try { sessionStorage.setItem(SCRATCH_CACHE_KEY, JSON.stringify({ ts: Date.now(), items: actionList })); } catch (e) {}
+                    }
+                    renderRandomAction(actionList);
+                } catch (e) {
+                    DOM.postTitle.innerHTML = "Σφάλμα φόρτωσης.";
+                }
+            })();
+        }
+    }; // <-- Εδώ κλείνει το ScratchManager
+
+        // Τρέχουμε την αρχικοποίηση του συγκεκριμένου widget!
+        WidgetManager.init();
+
+    } // <-- ΕΔΩ ΚΛΕΙΝΕΙ Η function initWidget(prefix) { ΠΟΥ ΑΝΟΙΞΑΜΕ ΣΤΟ ΒΗΜΑ 1
+
+  // Φτιάχνουμε μια συνάρτηση που τρέχει και τα δύο (κινητό και υπολογιστή)
+    function startWidgets() {
+        runAfterLibCss(() => {
+            initWidget('mobi');
+            initWidget('desk');
+        });
+    }
+   scheduleBelowFold(startWidgets);
+})();
+
+;(() => {
+  'use strict';
+  const initInfiniteScroll = () => {
+
+    // infinite
+  
+    if (document.getElementById('infinite-scroll-sentinel')) return;
+
+    const path = window.location.pathname;
+    if (path.match(/\/\d{4}\/\d{2}\/.*\.html/) || path.match(/\/p\/.*\.html/)) return;
+  
+  const postsContainer = document.querySelector('.widget.Blog') || document.querySelector('.blog-posts') || document.querySelector('#main') || document.querySelector('.main-inner');
+    const loadMoreBtn = document.querySelector('.blog-pager-older-link a') || document.querySelector('.blog-pager-older-link');
+    
+    if (!postsContainer || !loadMoreBtn) return;
+
+  // ΔΙΟΡΘΩΣΗ BUG 1: Αφαιρέθηκε το παγκόσμιο μπλοκάρισμα για να λειτουργούν τα πλαϊνά widgets.
+    let isFetching = false;
+    let resizeDebounceTimer; // ΝΕΑ ΔΙΟΡΘΩΣΗ: Παγκόσμιο χρονόμετρο για να μην συγκρούονται οι αναρτήσεις
+    const originalBtnText = loadMoreBtn.innerHTML;
+    loadMoreBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        if (!isFetching) loadNextPage();
+    });
+   // Τα στυλ του Infinite Scroll φορτώνουν πλέον από το ola214.min.css
+
+  // 4. Δημιουργία αόρατου σημείου ελέγχου (Sentinel)
+    const sentinel = document.createElement('div');
+    sentinel.id = 'infinite-scroll-sentinel';
+    sentinel.setAttribute('aria-hidden', 'true'); // Φιλικό προς Screen Readers
+    sentinel.style.cssText = 'height: 1px; width: 100%; pointer-events: none; visibility: hidden; margin: 0; padding: 0; clear: both; grid-column: 1 / -1;';
+    postsContainer.appendChild(sentinel);
+    const endOfPosts = () => {
+
+      // Προστασία πλοήγησης: Κρύβουμε αυστηρά ΜΟΝΟ το δοχείο των παλαιότερων αναρτήσεων 
+        // ώστε να παραμείνει ορατό το κουμπί των "Νεότερων Αναρτήσεων" και της "Αρχικής".
+        if (loadMoreBtn.parentElement && (loadMoreBtn.parentElement.classList.contains('blog-pager-older-link') || loadMoreBtn.parentElement.id === 'blog-pager-older-link')) {
+            loadMoreBtn.parentElement.style.setProperty('display', 'none', 'important');
+        }
+        
+        loadMoreBtn.style.setProperty('display', 'none', 'important');
+        sentinel.remove();     // Διαγραφή από το DOM (Εξοικονόμηση πόρων)
+        observer.disconnect(); // Σταματάμε να "ακούμε" το scroll
+    };
+  // 5. Βελτιστοποιημένη Φόρτωση με Async/Await
+    const loadNextPage = async () => {
+      
+        const currentHref = loadMoreBtn.getAttribute('data-safe-url') || loadMoreBtn.href || (loadMoreBtn.querySelector('a') ? loadMoreBtn.querySelector('a').href : null);
+        if (isFetching || !currentHref) return;
+        
+    loadMoreBtn.setAttribute('data-safe-url', currentHref);
+        isFetching = true;
+        let hasError = false; 
+        observer.unobserve(sentinel);
+        
+        // ΝΕΑ ΔΙΟΡΘΩΣΗ: Αποτροπή μπλοκαρίσματος "Mixed Content" από τον browser. 
+        // Αναγκάζει τους παλιούς HTTP συνδέσμους να γίνουν HTTPS.
+        let nextUrl = currentHref;
+        if (window.location.protocol === 'https:' && nextUrl.startsWith('http://')) {
+            nextUrl = nextUrl.replace('http://', 'https://');
+        }
+    
+        loadMoreBtn.classList.add('infinite-btn-loading');
+        loadMoreBtn.innerHTML = '<span aria-live="polite">⏳ Φόρτωση επόμενων...</span>';
+
+        try {
+            const response = await fetch(nextUrl);
+            if (!response.ok) throw new Error(`Network response error: ${response.status}`);
+            
+            const html = await response.text();
+    
+            const doc = new DOMParser().parseFromString(html, "text/html");
+            
+        const newDocContainer = doc.querySelector('.widget.Blog') || doc.querySelector('.blog-posts') || doc.querySelector('#main') || doc.querySelector('.main-inner');
+            // Προσθήκη επιλογέων για το Blogger Mobile Theme και απλά custom themes
+            const rawNewPosts = newDocContainer ? newDocContainer.querySelectorAll('.date-outer, .post-outer, article.post, .post, .mobile-date-outer, .mobile-post-outer') : [];
+         
+            const postsArray = Array.from(rawNewPosts).filter(post => !post.parentElement.closest('.date-outer, .post-outer, article.post, .post, .mobile-date-outer, .mobile-post-outer'));
+            
+            if (postsArray.length > 0) {
+                // ΒΕΛΤΙΣΤΟΠΟΙΗΣΗ 1: Χρήση DocumentFragment (Μηδενικό reflow - άριστο Performance)
+                const fragment = document.createDocumentFragment();
+
+                postsArray.forEach(post => {
+                    post.classList.add('infinite-post-hidden');
+            
+                    post.querySelectorAll('script').forEach(oldScript => {
+           
+                    // ΝΕΑ ΔΙΟΡΘΩΣΗ: Έλεγχος για διπλότυπα εργαλεία ΟΧΙ ΜΟΝΟ στη ζωντανή σελίδα, 
+                        // αλλά ΚΑΙ μέσα στο ίδιο το "πακέτο" των νέων άρθρων (fragment).
+                        if (oldScript.src && (Array.from(document.scripts).some(s => s.src === oldScript.src) || Array.from(fragment.querySelectorAll('script')).some(s => s.src === oldScript.src))) {
+                            oldScript.remove();
+                            return;
+                        }
+
+                       const newScript = document.createElement('script');
+                        Array.from(oldScript.attributes).forEach(attr => newScript.setAttribute(attr.name, attr.value));
+              
+                 if (newScript.src) {
+                            newScript.async = false;
+                            newScript.textContent = oldScript.textContent;
+                        } else {
+                            // Αναγνώριση του τύπου του script
+                            const scriptType = (oldScript.getAttribute('type') || '').toLowerCase();
+                            const isExecutableJS = !scriptType || scriptType === 'text/javascript' || scriptType === 'application/javascript' || scriptType === 'module';
+
+                       if (isExecutableJS && oldScript.textContent.trim() !== '') {
+                                // ΝΕΑ ΔΙΟΡΘΩΣΗ (BLOB): Μετατροπή των εσωτερικών scripts σε εικονικά εξωτερικά.
+                                // Αναγκάζει τον browser να περιμένει να κατέβουν πρώτα οι βιβλιοθήκες!
+                                const blob = new Blob([oldScript.textContent], { type: 'text/javascript' });
+                                const blobUrl = URL.createObjectURL(blob);
+                                newScript.src = blobUrl;
+                                newScript.async = false; 
+                                
+                                // Απελευθέρωση της μνήμης (Memory Management) μόλις το script εκτελεστεί.
+                                newScript.onload = () => URL.revokeObjectURL(blobUrl);
+                                newScript.onerror = () => URL.revokeObjectURL(blobUrl);
+                            } else {
+                                // Τα JSON-LD (SEO) και τα HTML Templates παραμένουν άθικτα,
+                                // και χωρίς τα άγκιστρα {} της αρχικής έκδοσης!
+                                newScript.textContent = oldScript.textContent;
+                            }
+                    }
+                        oldScript.parentNode.replaceChild(newScript, oldScript);
+                    });
+
+                    post.querySelectorAll('a[imageanchor="1"], a[href$=".jpg"], a[href$=".png"], a[href$=".jpeg"]').forEach(link => {
+                        link.setAttribute('target', '_blank');
+                        link.setAttribute('rel', 'noopener noreferrer');
+                    });
+                    
+                   fragment.appendChild(post);
+                });
+
+            fragment.querySelectorAll('.mobile-index-thumbnail img').forEach(img => {
+                    const ds = img.getAttribute('data-src');
+                    const s = ds || img.getAttribute('src') || '';
+                    if (!s || s.startsWith('data:')) return;
+                    if (ds) img.removeAttribute('data-src');
+                    if (!img.hasAttribute('loading')) img.setAttribute('loading', 'lazy');
+                    const next = s
+                        .replace(/\/(w\d+-h\d+|s\d+)[^\/]*\//, '/s240-c-rw/')
+                        .replace(/=(?:[swh]\d+[^/?#]*|d)$/i, '=s240-c-rw')
+                        .replace(/(ytimg\.com|youtube\.com)(\/vi\/[^\/]+)\/default\.jpg/i, '$1$2/hqdefault.jpg');
+                    if (!img.dataset.fb) img.dataset.fb = s;
+                    img.src = next;
+                });
+
+                // ΔΙΟΡΘΩΣΗ BUG 5: Πλήρης κάλυψη WebP/srcset, YouTube Iframes, και Backgrounds
+                fragment.querySelectorAll('img[data-src], img[data-original], img[b\\:lazy-src], img[data-srcset], source[data-srcset], iframe[data-src], [data-bg]').forEach(el => {
+                    const realSrc = el.getAttribute('data-src') || el.getAttribute('data-original') || el.getAttribute('b:lazy-src');
+                    const realSrcset = el.getAttribute('data-srcset');
+                    const realBg = el.getAttribute('data-bg');
+
+                    if (realSrc && el.tagName !== 'SOURCE') {
+                        if ((el.tagName === 'IMG' || el.tagName === 'IFRAME') && !el.hasAttribute('loading')) {
+                            el.setAttribute('loading', 'lazy');
+                        }
+                        el.src = realSrc;
+                        el.removeAttribute('data-src'); el.removeAttribute('data-original'); el.removeAttribute('b:lazy-src');
+                    }
+                    if (realSrcset) {
+                        el.srcset = realSrcset;
+                        el.removeAttribute('data-srcset');
+                    }
+                    if (realBg) {
+                        el.style.backgroundImage = `url('${realBg}')`;
+                        el.removeAttribute('data-bg');
+                    }
+                    el.classList.remove('lazy', 'lazyload', 'lazy-hidden');
+                    el.classList.add('lazyloaded');
+                });
+
+                fragment.querySelectorAll('img:not([loading]), iframe:not([loading])').forEach(el => {
+                    el.setAttribute('loading', 'lazy');
+                });
+                fragment.querySelectorAll('.post-body img, .entry-content img').forEach(img => {
+                    if (!img.hasAttribute('decoding')) img.setAttribute('decoding', 'async');
+                    optimizePostImg(img);
+                });
+
+                const rawCurrentPosts = postsContainer.querySelectorAll('.date-outer, .post-outer, article.post, .post, .mobile-date-outer, .mobile-post-outer');
+            
+                const currentPostsArray = Array.from(rawCurrentPosts).filter(post => !post.parentElement.closest('.date-outer, .post-outer, article.post, .post, .mobile-date-outer, .mobile-post-outer'));
+                const lastPost = currentPostsArray[currentPostsArray.length - 1];
+       
+                if (typeof document.write === 'function' && !window.isDocWriteSafeguarded) {
+                    document.write = function() { console.warn('Αποτράπηκε page wipe από καθυστερημένο document.write'); };
+                    document.writeln = function() {};
+                    window.isDocWriteSafeguarded = true; // Κλειδώνει οριστικά για όση ώρα ο χρήστης είναι στη σελίδα
+                }
+
+          if (lastPost) {
+                    lastPost.after(fragment);
+                } else {
+                    // Εισαγωγή των νέων άρθρων ΠΡΙΝ από τον αισθητήρα, ώστε 
+                    // το sentinel να παραμένει πάντα στον απόλυτο πάτο του δοχείου.
+                    postsContainer.insertBefore(fragment, sentinel);
+                }
+
+                requestAnimationFrame(() => {
+                    requestAnimationFrame(() => {
+                       postsArray.forEach((post, index) => {
+                            // Εμφάνιση του καθενός άρθρου με διαφορά 100ms (premium αίσθηση)
+                            setTimeout(() => {
+                                post.classList.remove('infinite-post-hidden');
+                                post.classList.add('infinite-post-visible');
+                                
+                                // Αφαίρεση της κλάσης μόλις ολοκληρωθεί το animation (1 δευτερόλεπτο).
+                                // Αυτό απελευθερώνει την ανάρτηση ώστε να λειτουργούν άψογα τα native hover εφέ του θέματος.
+                                setTimeout(() => {
+                                    post.classList.remove('infinite-post-visible');
+                                }, 1000);
+                            }, index * 100); 
+                        });
+                    });
+                });
+
+           
+    document.dispatchEvent(new CustomEvent('newPostsLoaded', { detail: { posts: postsArray } }));
+
+               setTimeout(() => {
+                   postsArray.forEach(post => {
+                       if (window.twttr && window.twttr.widgets && typeof window.twttr.widgets.load === 'function') window.twttr.widgets.load(post);
+                       if (window.FB && window.FB.XFBML && typeof window.FB.XFBML.parse === 'function') window.FB.XFBML.parse(post);
+                   });
+                   if (window.instgrm && window.instgrm.Embeds && typeof window.instgrm.Embeds.process === 'function') window.instgrm.Embeds.process();
+               }, 500);
+                const newLink = doc.querySelector('.blog-pager-older-link a') || doc.querySelector('.blog-pager-older-link [href]') || doc.querySelector('.blog-pager-older-link');
+                
+                // Προσθήκη .getAttribute('href') για αποφυγή σφαλμάτων "about:blank" από τον DOMParser
+                const newHref = newLink ? (newLink.getAttribute('href') || newLink.href || (newLink.querySelector('a') ? newLink.querySelector('a').getAttribute('href') || newLink.querySelector('a').href : null)) : null;
+
+              if (newHref && newHref !== nextUrl) {
+    
+                    loadMoreBtn.innerHTML = originalBtnText; 
+
+                    loadMoreBtn.href = newHref;
+                    if (loadMoreBtn.querySelector('a')) loadMoreBtn.querySelector('a').href = newHref;
+                    
+                    // ΚΡΙΣΙΜΗ ΔΙΟΡΘΩΣΗ: Ενημερώνουμε το data-safe-url για να μην διαβάζει τα παλιά άρθρα!
+                    loadMoreBtn.setAttribute('data-safe-url', newHref);
+                    
+                } else {
+                    endOfPosts();
+                }
+            } else {
+                endOfPosts();
+            }
+
+       } catch (error) {
+            console.error("Infinite Scroll Error:", error);
+            hasError = true; // Καταγράφουμε το σφάλμα
+            // FAIL-SAFE / ERROR RECOVERY: Επιτρέπει στον χρήστη να ξαναπροσπαθήσει χωρίς να σπάσει η σελίδα
+            loadMoreBtn.innerHTML = '⚠️ Σφάλμα σύνδεσης. Πατήστε για επανάληψη.';
+            
+     } finally {
+            // Εκτελείται ΠΑΝΤΑ (Επαναφορά μεταβλητών & CSS)
+            loadMoreBtn.classList.remove('infinite-btn-loading');
+     
+            setTimeout(() => {
+                isFetching = false;
+                if (sentinel.parentNode && !hasError) observer.observe(sentinel);
+            }, 500);
+        }
+    };
+
+  // 6. Τέλειος Intersection Observer
+    const observer = new IntersectionObserver((entries) => {
+        if (entries[0].isIntersecting) {
+            loadNextPage();
+        }
+    }, {
+        rootMargin: window.innerWidth <= 768 ? '600px 0px' : '1000px 0px'
+    });
+
+  observer.observe(sentinel);
+};
+
+scheduleBelowFold(initInfiniteScroll);
+ })(); 
+
+;(() => {
+  'use strict';
+  //reactionsneo
+    // ==========================================
+    // 1. CONFIGURATION & STATE
+    // ==========================================
+    const CONFIG = Object.freeze({
+       SELECTORS: {
+            // Αφαιρέθηκε το .date-outer διότι συγχωνεύει καταστροφικά τα άρθρα της ίδιας ημέρας
+            ARTICLE_CONTAINER: '.post-outer, .post, article, .blog-post, .mobile-post-outer',
+            POST_LINK: 'h3 a, .post-title a, .entry-title a, a[href*=".html"]',
+            POST_BODY: '.post-body, .entry-content, .post-footer',
+            READ_MORE_TRIGGER: '.jump-link, .mobile-index-arrow, .mobile-link-button'
+        },
+        LABELS: {
+            READ_MORE: '<span class="icon">🔍</span> ΔΙΑΒΑΣΤΕ ΠΕΡΙΣΣΟΤΕΡΑ',
+            LOADING: '<span class="icon">⏳</span> ΦΟΡΤΩΣΗ...',
+            CLOSE: '<span class="icon">✖</span> ΚΛΕΙΣΙΜΟ'
+        },
+     DEBOUNCE_MS: 250,
+        // Αποθηκεύει το πραγματικό αρχικό URL (π.χ. σελίδα 2 ή ετικέτα) για να το επαναφέρει σωστά στο κλείσιμο!
+        BASE_URL: window.location.pathname + window.location.search
+    });
+
+    const Utils = {
+        debounce: (func, wait) => {
+            let timeout;
+            return function executedFunction(...args) {
+                const later = () => { clearTimeout(timeout); func(...args); };
+                clearTimeout(timeout);
+                timeout = setTimeout(later, wait);
+            };
+        },
+      cleanString: (str) => {
+            return str.replace(/["'«»“”‘’]/g, '').replace(/\s+/g, ' ').trim();
+        },
+      getTopArticles: (roots = null) => {
+            if (Array.isArray(roots) && roots.length) {
+                const found = [];
+                roots.forEach(r => {
+                    if (r.matches?.(CONFIG.SELECTORS.ARTICLE_CONTAINER)) found.push(r);
+                    else r.querySelectorAll?.(CONFIG.SELECTORS.ARTICLE_CONTAINER).forEach(el => found.push(el));
+                });
+                return found.filter(el => !el.parentElement?.closest(CONFIG.SELECTORS.ARTICLE_CONTAINER));
+            }
+            return Array.from(document.querySelectorAll(CONFIG.SELECTORS.ARTICLE_CONTAINER))
+                .filter(el => !el.parentElement?.closest(CONFIG.SELECTORS.ARTICLE_CONTAINER));
+        },
+ getPostPath: (container) => {
+            try { 
+                // [ΝΕΟ] Αν είναι άρθρο γονέων από τη Firebase, δίνουμε το δικό του ID για τα Emojis!
+                if (container.dataset.firebaseId) {
+                    return 'parent_post_' + container.dataset.firebaseId;
+                }
+
+                // 1. Δοκιμάζουμε ΠΡΩΤΑ να πάρουμε το ID από τον τίτλο (h3 a, .post-title a)
+                // Αυτό λειτουργεί τέλεια στην Αρχική σελίδα, αλλά ΚΑΙ στα Σχετικά Άρθρα (Sidebar)
+                const titleLink = container.querySelector('h3 a, .post-title a, .entry-title a');
+                if (titleLink && titleLink.href) {
+                    const url = new URL(titleLink.href);
+                    url.hash = ''; 
+                    return url.pathname;
+                }
+
+            // Τότε δίνουμε το URL του browser, ΜΟΝΟ εφόσον αυτό το container είναι το ΚΕΝΤΡΙΚΟ
+                if (window.location.pathname.includes('.html') && container.querySelector(CONFIG.SELECTORS.POST_BODY)) {
+                    return window.location.pathname;
+                }
+
+                // 3. Fallback ασφαλείας
+                const anyLink = container.querySelector(CONFIG.SELECTORS.POST_LINK);
+                if (anyLink && anyLink.href && !anyLink.closest(CONFIG.SELECTORS.POST_BODY)) {
+                    const url = new URL(anyLink.href);
+                    url.hash = '';
+                    return url.pathname;
+                }
+
+                return null;
+            } catch(e) { return null; }
+        }
+    };
+
+    // ==========================================
+    // 3. LIGHTBOX ENGINE (Αυτόνομο Module)
+    // ==========================================
+  class LightboxEngine {
+        constructor() {
+            this.galleryData = [];
+            this.currentIndex = 0;
+            this.overlay = null;
+            this.touchStartX = 0;
+            
+            // Binding για να μπορούμε να αφαιρέσουμε τον Listener (Memory Leak Fix)
+            this.handleKeydown = this.handleKeydown.bind(this);
+            this.close = this.close.bind(this);
+        }
+
+        static toLbImg(url, isThumb = false) {
+            if (!url || url.startsWith('data:')) return url;
+            if (url.includes('res.cloudinary.com') && url.includes('/upload/')) {
+                const tr = isThumb
+                    ? '/upload/c_fill,w_150,h_150,f_auto,q_auto/'
+                    : `/upload/c_limit,w_${window.innerWidth <= 868 ? 1080 : 1600},f_auto,q_auto/`;
+                return url.replace(/\/upload\/(?:c_(?:limit|fill),(?:w_\d+,)?(?:h_\d+,)?f_auto,q_auto\/)?/, tr);
+            }
+            if (/(?:blogger\.googleusercontent\.com|bp\.blogspot\.com)/i.test(url)) {
+                const sz = isThumb ? '150-c-rw' : `${window.innerWidth <= 868 ? 1080 : 1600}-rw`;
+                if (/\/(w\d+-h\d+|s\d+)[^\/]*\//.test(url)) {
+                    return url.replace(/\/(w\d+-h\d+|s\d+)[^\/]*\//, `/s${sz}/`);
+                }
+                if (/=(?:[swh]\d+[^/?#]*|d)$/i.test(url)) {
+                    return url.replace(/=(?:[swh]\d+[^/?#]*|d)$/i, `=s${sz}`);
+                }
+                if (/\/img\/a\/[A-Za-z0-9_-]+$/i.test(url)) {
+                    return `${url}=s${sz}`;
+                }
+            }
+            return url;
+        }
+
+        init(mediaNodes) {
+            this.galleryData = [];
+            mediaNodes.forEach((node) => {
+                const tag = node.tagName.toLowerCase();
+             if (tag === 'img') {
+                    const realSrc = node.dataset.origSrc || node.getAttribute('data-src') || node.getAttribute('data-original-src') || node.src;
+                    if (realSrc.includes('tracker') || realSrc.includes('blank.gif')) return;
+                    if (!node.hasAttribute('data-src') && !node.hasAttribute('data-original-src') && node.naturalWidth > 0 && node.naturalWidth < 40) return;
+
+                    let src = realSrc;
+                    const pLink = node.closest('a');
+                    if (pLink && pLink.href && (pLink.href.match(/\.(jpe?g|png|gif|webp)(\?.*)?$/i) || pLink.href.includes('googleusercontent.com/img/') || pLink.href.includes('bp.blogspot.com/'))) src = pLink.href;
+
+                    const rawThumb = node.src || realSrc;
+                    this.galleryData.push({
+                        type: 'image',
+                        src: LightboxEngine.toLbImg(src, false),
+                        rawSrc: src,
+                        thumb: LightboxEngine.toLbImg(rawThumb, true),
+                        rawThumb: rawThumb,
+                        el: node
+                    });
+                    
+                    // Απενεργοποίηση default link και Event Delegation trigger
+                   
+                    node.style.cursor = 'zoom-in';
+                    node.dataset.lightboxIndex = this.galleryData.length - 1;
+                    
+        } else if (tag === 'iframe') {
+                    let vidSrc = node.src.startsWith('//') ? 'https:' + node.src : node.src;
+                    
+                    // Αποκλεισμός εκπαιδευτικών εργαλείων (Forms, PDFs, Wordwall). Επιτρέπονται ΑΥΣΤΗΡΑ μόνο βίντεο πλατφόρμες.
+                    if (!vidSrc.match(/youtube(?:-nocookie)?\.com|youtu\.be|vimeo\.com|dailymotion\.com/i)) return;
+                    
+           let thumbSrc = 'https://via.placeholder.com/150x100/333333/FFFFFF?text=VIDEO';
+                    // ΔΙΟΡΘΩΣΗ: Προσθήκη υποστήριξης 'shorts' στη Regex και υποχρεωτική μετατροπή σε ασφαλές 'embed' URL
+                    const ytMatch = vidSrc.match(/(?:youtube(?:-nocookie)?\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?|shorts)\/|.*[?&]v=)|youtu\.be\/)([^"&?\/\s]{11})/i);
+                  if (ytMatch && ytMatch[1]) {
+                        thumbSrc = `https://img.youtube.com/vi/${ytMatch[1]}/hqdefault.jpg`;
+                        
+                        let extraParams = "?autoplay=1"; // Άμεση αναπαραγωγή για αποφυγή διπλού κλικ
+                        const timeMatch = vidSrc.match(/[?&](t|start)=([^&]+)/i);
+                        const listMatch = vidSrc.match(/[?&]list=([^&]+)/i);
+                        
+                        // Μετατροπή μορφής 1m20s σε δευτερόλεπτα
+                        if (timeMatch) {
+                            let tStr = timeMatch[2], seconds = 0;
+                            if (tStr.includes('m')) {
+                                let parts = tStr.split('m');
+                                seconds = parseInt(parts[0]) * 60 + parseInt(parts[1] || 0);
+                            } else {
+                                seconds = parseInt(tStr) || 0;
+                            }
+                            if (seconds > 0) extraParams += `&start=${seconds}`;
+                        }
+                        if (listMatch) extraParams += `&list=${listMatch[1]}`;
+                        
+                        vidSrc = `https://www.youtube.com/embed/${ytMatch[1]}${extraParams}`;
+                    }
+                    
+                    this.galleryData.push({ type: 'video', src: vidSrc, thumb: thumbSrc, el: node });
+                }
+            });
+        }
+
+   // Η ΝΕΑ δυναμική μέθοδος open (The Patch)
+        open(clickedElement) {
+            // ΔΙΟΡΘΩΣΗ: Αποτροπή διπλού tap (το οποίο προκαλεί διπλό pushState και μολύνει / "σπάει" το ιστορικό)
+            if (document.body.classList.contains('lb-active')) return;
+            
+            // 1. Βρίσκουμε ΟΛΟΚΛΗΡΟ το άρθρο (περίληψη + fetch) για να συλλέξουμε ΟΛΕΣ τις εικόνες
+            const wrapper = clickedElement.closest(CONFIG.SELECTORS.ARTICLE_CONTAINER);
+if (!wrapper) return;
+// Στοχεύουμε ΜΟΝΟ το κυρίως κείμενο για να μην ρουφάει εικονίδια Share, Avatars ή Σχετικά Άρθρα
+// Στοχεύουμε δυναμικά το κυρίως κείμενο χρησιμοποιώντας τον επιλογέα από το CONFIG
+const bodySelectors = CONFIG.SELECTORS.POST_BODY.split(',').map(s => `${s.trim()} img, ${s.trim()} iframe`).join(', ');
+const mediaNodes = Array.from(wrapper.querySelectorAll(`${bodySelectors}, .scrollable-article-area img, .scrollable-article-area iframe`));
+            this.init(mediaNodes);
+
+            if (this.galleryData.length === 0) return;
+
+         // 3. Βρίσκουμε ποια ακριβώς εικόνα πατήθηκε για να ξεκινήσουμε από αυτή
+            this.currentIndex = this.galleryData.findIndex(item => item.el === clickedElement);
+            if (this.currentIndex === -1) return; // Ακύρωση ανοίγματος αν η εικόνα απορρίφθηκε από το φίλτρο
+
+     // 4. Εμφάνιση
+            this.buildDOM();
+            this.bindEvents();
+            this.updateMedia();
+            
+            window._modalBackGuard?.open('art-lb', () => this.close(true), this.overlay);
+        }
+
+       buildDOM() {
+            // Αποτροπή δημιουργίας "ζόμπι" επικαλύψεων σε περίπτωση διπλού tap στο κινητό
+            const existingOverlay = document.querySelector('.my-custom-lightbox');
+            if (existingOverlay) existingOverlay.remove();
+
+  this.overlay = document.createElement('div');
+            this.overlay.className = 'my-custom-lightbox';
+            // ΑΦΑΙΡΕΘΗΚΕ το touch-action: pinch-zoom διότι κλειδώνει τη μετακίνηση (panning) με 1 δάχτυλο!
+            
+            let html = `<div class="my-custom-lightbox-close">&times;</div>`;
+            if (this.galleryData.length > 1) {
+                html += `
+                    <div class="my-custom-lightbox-counter"><span id="lb-current-idx">${this.currentIndex + 1}</span> / ${this.galleryData.length}</div>
+                    <div class="my-custom-lightbox-prev">&#10094;</div>
+                    <div class="my-custom-lightbox-next">&#10095;</div>
+                `;
+            }
+            html += `<div class="my-custom-lightbox-img-container"></div>`;
+
+           if (this.galleryData.length > 1) {
+                html += `<div class="my-custom-lightbox-thumbnails">`;
+                this.galleryData.forEach((gItem, tIndex) => {
+                    const videoClass = gItem.type === 'video' ? 'is-video-thumb' : '';
+                    const safeFb = (gItem.rawThumb || '').replace(/"/g, '&quot;');
+                    html += `<div class="thumb-wrapper ${videoClass}" data-index="${tIndex}"><img src="${gItem.thumb}" data-fb="${safeFb}" loading="lazy" decoding="async" class="my-lb-thumb" onerror="this.onerror=null;if(this.dataset.fb&&this.src!==this.dataset.fb)this.src=this.dataset.fb;"></div>`;
+                });
+                html += `</div>`;
+            }
+
+            this.overlay.innerHTML = html;
+            document.body.classList.add("lb-active");
+            document.body.appendChild(this.overlay);
+            
+            // Trigger reflow for transition
+            requestAnimationFrame(() => this.overlay.classList.add('show'));
+        }
+
+        updateMedia() {
+            const containerDiv = this.overlay.querySelector('.my-custom-lightbox-img-container');
+            const counterSpan = this.overlay.querySelector('#lb-current-idx');
+            const thumbWrappers = this.overlay.querySelectorAll('.thumb-wrapper');
+
+         containerDiv.style.opacity = '0';
+            
+            // Ακύρωση προηγούμενης εντολής για αποφυγή "σπασίματος" σε γρήγορα Swipe / Κλικ
+            if (this.mediaTimeout) clearTimeout(this.mediaTimeout);
+            
+        // ΑΚΑΡΙΑΙΑ ενημέρωση της διεπαφής (Αριθμός & Μικρογραφία) έξω από την καθυστέρηση!
+            if (counterSpan) counterSpan.innerText = this.currentIndex + 1;
+            thumbWrappers.forEach(t => t.classList.remove('active'));
+            if (thumbWrappers[this.currentIndex]) {
+                thumbWrappers[this.currentIndex].classList.add('active');
+                thumbWrappers[this.currentIndex].scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+            }
+
+          this.mediaTimeout = setTimeout(() => {
+                if (!this.overlay) return; // Αποτροπή crash αν έκλεισε το Lightbox στο ενδιάμεσο
+                const currentMedia = this.galleryData[this.currentIndex];
+                
+         if (currentMedia.type === 'image') {
+                    const safeFb = (currentMedia.rawSrc || '').replace(/"/g, '&quot;');
+                    containerDiv.innerHTML = `<img src="${currentMedia.src}" data-fb="${safeFb}" class="my-lb-media" alt="Gallery Image" draggable="false" onerror="this.onerror=null;if(this.dataset.fb&&this.src!==this.dataset.fb)this.src=this.dataset.fb;">`;
+                } else {
+                    containerDiv.innerHTML = `<iframe src="${currentMedia.src}" class="my-lb-media" frameborder="0" allow="autoplay; encrypted-media" allowfullscreen></iframe>`;
+                }
+                
+                containerDiv.style.opacity = '1';
+            }, 200);
+        }
+
+        bindEvents() {
+            document.addEventListener('keydown', this.handleKeydown);
+            
+         const containerDiv = this.overlay.querySelector('.my-custom-lightbox-img-container');
+           
+           // ΔΙΟΡΘΩΣΗ: Αποτρέπουμε τον browser από το να κάνει "Πίσω" (Native Gesture) όταν ο χρήστης κάνει Swipe
+        // ΔΙΟΡΘΩΣΗ: Αποτρέπουμε το "Πίσω" στο swipe 1 δαχτύλου, αλλά αφήνουμε ελεύθερο το Pinch-to-Zoom 2 δαχτύλων!
+           this.overlay.addEventListener('touchmove', e => {
+               if (e.touches && e.touches.length > 1) {
+                   this.touchStartX = null;
+                   return;
+               }
+               if (!e.target.closest('.my-custom-lightbox-thumbnails') && !(window.visualViewport && window.visualViewport.scale > 1.05)) {
+                   if (e.cancelable) e.preventDefault();
+               }
+           }, { passive: false });
+           
+            // Εφαρμογή των events σε ΟΛΟ το overlay, ώστε το swipe να δουλεύει ακόμα και πάνω στο μαύρο κενό!
+        this.overlay.addEventListener('touchstart', e => {
+                // Εξαίρεση της μπάρας μικρογραφιών: Το σκρολάρισμά τους ΔΕΝ πρέπει να αλλάζει την κεντρική φωτογραφία
+                if (e.target.closest('.my-custom-lightbox-thumbnails')) {
+                    this.touchStartX = null;
+                    return;
+                }
+                
+                if (e.touches && e.touches.length > 1) {
+                    this.touchStartX = null; // Διαγραφή παλιών συντεταγμένων λόγω Multi-Touch
+                    return; 
+                }
+                this.touchStartX = e.changedTouches[0].screenX;
+                this.touchStartY = e.changedTouches[0].screenY;
+            }, {passive: true});
+            
+         this.overlay.addEventListener('touchend', e => {
+                if (e.touches && e.touches.length > 0) return;
+                if (this.touchStartX === null) return; // Ακύρωση του Swipe αν προηγήθηκε Zoom
+                
+                if (e.changedTouches && e.changedTouches.length > 1) return; 
+                this.handleSwipe(e.changedTouches[0].screenX, e.changedTouches[0].screenY);
+            }, {passive: true});
+}
+     handleKeydown(e) {
+            // ΔΙΟΡΘΩΣΗ: Προσθήκη preventDefault() για να αποτραπεί η ακούσια οριζόντια κύλιση 
+            // του βασικού άρθρου στο παρασκήνιο, όταν ο χρήστης αλλάζει φωτογραφίες.
+            if (e.key === 'ArrowRight') { e.preventDefault(); this.navigate(1); }
+            if (e.key === 'ArrowLeft') { e.preventDefault(); this.navigate(-1); }
+            if (e.key === 'Escape') { e.preventDefault(); this.close(); }
+        }
+
+       handleSwipe(touchEndX, touchEndY) {
+            const swipeThreshold = 50;
+            const diffX = touchEndX - this.touchStartX;
+            const diffY = touchEndY - this.touchStartY;
+            
+  // Μετακίνηση ελέγχου στην αρχή! Ολική αποτροπή Swipe (και αλλαγής εικόνας ΚΑΙ κλεισίματος) όταν υπάρχει ζουμ.
+            if (window.visualViewport && window.visualViewport.scale > 1.05) return;
+
+         // ΟΛΙΚΗ αποτροπή (τόσο αλλαγής εικόνας όσο και κλεισίματος) όταν ο χρήστης έχει κάνει ζουμ!
+            if (window.visualViewport && window.visualViewport.scale > 1.05) return;
+
+            if (Math.abs(diffY) > Math.abs(diffX) * 1.5) {
+                // Κλείσιμο του Lightbox αν ο χρήστης σύρει το δάχτυλο έντονα κάθετα (Standard Mobile UX)
+                if (Math.abs(diffY) > swipeThreshold) this.close();
+                return;
+            }
+
+            if (diffX < -swipeThreshold) this.navigate(1);
+            if (diffX > swipeThreshold) this.navigate(-1);
+        }
+
+        navigate(direction) {
+            this.currentIndex += direction;
+            if (this.currentIndex < 0) this.currentIndex = this.galleryData.length - 1;
+            if (this.currentIndex >= this.galleryData.length) this.currentIndex = 0;
+            this.updateMedia();
+        }
+
+close(isPopState = false) {
+            if (!this.overlay) return;
+            if (isPopState !== true) window._modalBackGuard?.close('art-lb');
+            if (this.mediaTimeout) {
+                clearTimeout(this.mediaTimeout);
+                this.mediaTimeout = null;
+            }
+            const overlayToRemove = this.overlay;
+            this.overlay = null;
+            this.galleryData = [];
+
+            overlayToRemove.classList.remove('show');
+            document.body.classList.remove("lb-active");
+            document.removeEventListener('keydown', this.handleKeydown);
+            
+            setTimeout(() => {
+                overlayToRemove.querySelectorAll('img, iframe').forEach(m => m.removeAttribute('src'));
+                if (overlayToRemove.parentNode) overlayToRemove.remove();
+            }, 300);
+        }
+    }
+
+    // Instantiation του κεντρικού Lightbox
+    const AppLightbox = new LightboxEngine();
+
+
+class ArticleEngine {
+        static scan(roots = null) {
+            const isIncremental = Boolean(Array.isArray(roots) && roots.length);
+            const isHome = window.location.pathname === '/' || window.location.pathname === '';
+            const blogNearTop = !isHome || document.body.classList.contains('mob-gadgets-hidden');
+            Utils.getTopArticles(roots).forEach((post, postIdx) => {
+                const mobThumb = post.querySelector('.mobile-index-thumbnail img');
+                const thumbInFlight = !isIncremental && blogNearTop && postIdx < 2;
+                if (mobThumb && !mobThumb.complete && !thumbInFlight) {
+                    const s = mobThumb.getAttribute('src') || '';
+                    const next = s
+                        .replace(/\/(w\d+-h\d+|s\d+)[^\/]*\//, '/s240-c-rw/')
+                        .replace(/=(?:[swh]\d+[^/?#]*|d)$/i, '=s240-c-rw')
+                        .replace(/(ytimg\.com|youtube\.com)(\/vi\/[^\/]+)\/default\.jpg/i, '$1$2/hqdefault.jpg');
+                    if (next && next !== s) {
+                        if (!mobThumb.dataset.fb) mobThumb.dataset.fb = s;
+                        mobThumb.src = next;
+                    }
+                }
+            post.querySelectorAll('.post-body img, .entry-content img').forEach((img, imgIdx) => {
+                    if (!img.hasAttribute('decoding')) img.setAttribute('decoding', 'async');
+                    const isLazyTarget = isIncremental || !blogNearTop || postIdx > 0 || imgIdx > 0;
+                    if (isLazyTarget && !img.hasAttribute('loading')) {
+                        img.setAttribute('loading', 'lazy');
+                    }
+                    if (!img.complete) {
+                        optimizePostImg(img);
+                    }
+                });
+              post.querySelectorAll('.post-body iframe, .entry-content iframe').forEach(ifr => {
+                    const s = ifr.getAttribute('src') || '';
+                    if (s && /^https?:\/\//i.test(s) && !ifr.hasAttribute('loading')) {
+                        ifr.setAttribute('loading', 'lazy');
+                    }
+                });
+                // GUARD: Αν έχει ήδη κλάση 'processed' ή βρει ήδη το κουμπί, σταμάτα!
+                if (post.classList.contains('article-processed') || post.querySelector('.custom-read-more')) return;
+                
+             const linkElem = post.querySelector(CONFIG.SELECTORS.POST_LINK);
+                const postBody = post.querySelector(CONFIG.SELECTORS.POST_BODY); // Χρήση του δυναμικού επιλογέα!
+                if (!linkElem || !postBody) return;
+
+              const moreTriggers = post.querySelectorAll(CONFIG.SELECTORS.READ_MORE_TRIGGER);
+                
+              // Αν ΔΕΝ υπάρχει κόψιμο στο άρθρο, το μαρκάρουμε ως ολοκληρωμένο και φεύγουμε.
+                if (moreTriggers.length === 0) {
+                    post.classList.add('article-processed');
+                    return;
+                }
+                
+                // Απόκρυψη ΟΛΩΝ των αυθεντικών κουμπιών για να μην υπάρχουν διπλότυπα
+                moreTriggers.forEach(trigger => trigger.style.display = 'none');
+
+             // Κατάργηση της βίαιης μετακίνησης κόμβων γιατί εξαφανίζει τις διαφημίσεις! Μαρκάρουμε απευθείας το postBody.
+                if (!postBody.classList.contains('summary-wrapper')) {
+                    postBody.classList.add('summary-wrapper');
+                }
+
+            // Δημιουργία Κουμπιού
+                const btn = document.createElement('div');
+                btn.className = 'custom-read-more';
+                btn.dataset.url = linkElem.href;
+                btn.innerHTML = CONFIG.LABELS.READ_MORE;
+                postBody.appendChild(btn);
+                
+                // Σημειώνουμε το post ότι επεξεργάστηκε
+                post.classList.add('article-processed');
+            });
+        }
+
+        static async handleInteraction(btn) {
+            // GUARD: Αν ο χρήστης πατήσει γρήγορα πολλές φορές, σταματάμε τα διπλά κλικ!
+            if (btn.classList.contains('is-loading')) return;
+
+            const post = btn.closest(CONFIG.SELECTORS.ARTICLE_CONTAINER);
+            const wrapper = post.querySelector('.fetched-content-wrapper');
+            const url = btn.dataset.url;
+
+            // TOGGLE: Αν είναι ήδη ανοιχτό, κλείστο
+            if (btn.dataset.loaded === "true" && wrapper) {
+                if (wrapper.classList.contains('is-open')) {
+                    ArticleEngine.close(post, btn);
+                } else {
+                    ArticleEngine.open(post, btn, wrapper, url);
+                }
+                return;
+            }
+
+            // FETCH: Αν δεν έχει φορτωθεί, φέρτο
+            btn.classList.add('is-loading');
+            btn.innerHTML = CONFIG.LABELS.LOADING;
+
+         try {
+                const resp = await fetch(url);
+                // Αν η σελίδα έχει διαγραφεί ή σφάλμα, πετάμε Error για να πάει ο χρήστης στο fallback
+                if (!resp.ok) throw new Error("HTTP Status: " + resp.status);
+                const html = await resp.text();
+               const doc = new DOMParser().parseFromString(html, 'text/html');
+                // Πρέπει να χρησιμοποιείται ο δυναμικός επιλογέας από τα Settings
+                const fetchedBody = doc.querySelector(CONFIG.SELECTORS.POST_BODY);
+                
+                // Προστασία: Αν δεν εντοπιστεί περιεχόμενο, πετάμε σφάλμα για να γίνει Fallback redirect 
+                if (!fetchedBody) throw new Error("Δεν εντοπίστηκε περιεχόμενο.");
+
+             ArticleEngine.processFetchedContent(fetchedBody, post.querySelector('.summary-wrapper'));
+
+         fetchedBody.querySelectorAll('img, iframe').forEach(el => {
+                    const realSrc = el.getAttribute('data-src') || el.getAttribute('data-original-src');
+                    if (realSrc && el.src !== realSrc) {
+                        el.src = realSrc;
+                        if (el.tagName.toLowerCase() === 'img') el.removeAttribute('srcset');
+                    }
+                    if (!el.hasAttribute('loading')) el.setAttribute('loading', 'lazy');
+                    if (el.tagName.toLowerCase() === 'img' && !el.hasAttribute('decoding')) el.setAttribute('decoding', 'async');
+                });
+
+                const div = document.createElement('div');
+                div.className = 'fetched-content-wrapper';
+                div.innerHTML = `<div class="fetched-content-inner"><div class="scrollable-article-area">${fetchedBody.innerHTML}</div></div>`;
+                div.querySelectorAll('.scrollable-article-area img').forEach(img => {
+                    img.style.cursor = 'zoom-in';
+                    optimizePostImg(img);
+                });
+
+                // Προστασία διάταξης: Εισάγουμε το νέο κείμενο ΠΑΝΩ από το widget ψηφοφορίας, ώστε το widget να καταλήγει πάντα στον πάτο!
+                const fbWidget = btn.parentNode.querySelector('.smart-feedback-container');
+                if (fbWidget) {
+                    btn.parentNode.insertBefore(div, fbWidget);
+                } else {
+                    btn.parentNode.insertBefore(div, btn);
+                }
+                btn.dataset.loaded = "true";
+
+                const originalWrite = document.write;
+                document.write = function() { console.warn('Αποτράπηκε document.write από widget'); };
+
+            const executeScriptsSequentially = async () => {
+                    const scripts = Array.from(div.querySelectorAll('script'));
+                    for (const oldScript of scripts) {
+                        // ΔΙΟΡΘΩΣΗ: Αφαίρεση του ελέγχου `includes('document.write')`. 
+                        // Το document.write έχει ΗΔΗ εξουδετερωθεί με ασφάλεια. Διαγράφοντας ολόκληρο 
+                        // το script καταστρέφονται εκπαιδευτικά widgets που το περιέχουν έστω και σε σχόλια!
+                        
+                        await new Promise(resolve => {
+                            const newScript = document.createElement('script');
+                            Array.from(oldScript.attributes).forEach(attr => newScript.setAttribute(attr.name, attr.value));
+                            newScript.innerHTML = oldScript.innerHTML;
+                            
+                           let resolved = false;
+                            const safeResolve = () => { if (!resolved) { resolved = true; resolve(); } };
+                            
+                            // Timeout ασφαλείας 4 δευτερολέπτων για να μην κολλήσει το άρθρο αιωνίως λόγω πεσμένων servers!
+                            const fallbackTimeout = setTimeout(safeResolve, 4000);
+
+                            if (newScript.hasAttribute('src')) {
+                                newScript.onload = () => { clearTimeout(fallbackTimeout); safeResolve(); };
+                                newScript.onerror = () => { clearTimeout(fallbackTimeout); safeResolve(); };
+                            }
+                            
+                            if (oldScript.parentNode) oldScript.parentNode.replaceChild(newScript, oldScript);
+                            
+                            if (!newScript.hasAttribute('src')) { clearTimeout(fallbackTimeout); safeResolve(); }
+                        });
+                    }
+              };
+            await executeScriptsSequentially();
+                
+                // ΕΠΑΝΑΦΟΡΑ του document.write για να μην καταρρεύσουν τα widgets της πλαϊνής στήλης του blog!
+                document.write = originalWrite;
+                
+           // Social Plugins & Embeds (Προσθήκη υποστήριξης για δυναμικά Tweets & Instagram)
+                if (window.FB && window.FB.XFBML) window.FB.XFBML.parse(div);
+                if (window.twttr && window.twttr.widgets) window.twttr.widgets.load(div);
+                if (window.instgrm && window.instgrm.Embeds) window.instgrm.Embeds.process();
+
+                // Άνοιγμα με μικρή καθυστέρηση για το CSS transition
+                requestAnimationFrame(() => ArticleEngine.open(post, btn, div, url));
+
+  } catch(err) {
+                console.error("Article Fetch Error:", err);
+                btn.classList.remove('is-loading'); 
+                
+                btn.innerHTML = '<span class="icon">🔄</span> ΑΝΑΚΑΤΕΥΘΥΝΣΗ...';
+                window.location.href = url;
+                
+                // Επαναφορά του αρχικού κειμένου λίγο μετά, ώστε αν ο χρήστης επιστρέψει 
+                // με το πλήκτρο "Πίσω" (BFCache), το κουμπί να δείχνει ξανά σωστά!
+                setTimeout(() => { btn.innerHTML = CONFIG.LABELS.READ_MORE; }, 1000);
+            }
+        }
+static processFetchedContent(fetchedBody, summaryWrap) {
+            // Το 'script' αφαιρέθηκε από τη διαγραφή ώστε να επιβιώσουν και να εκτελεστούν τα social media embeds
+            fetchedBody.querySelectorAll('a[name="more"], [id^="more-"], .jump-link').forEach(n => n.remove());
+
+       // Αλγόριθμος "Χειρουργικής Αφαίρεσης" TreeWalker
+            const clone = summaryWrap.cloneNode(true);
+            const rmBtn = clone.querySelector('.custom-read-more');
+            if (rmBtn) rmBtn.remove(); // Αφαιρούμε το κουμπί από τον κλώνο για να γίνει σωστή ταύτιση κειμένου
+      clone.querySelectorAll('script, style').forEach(el => el.remove());
+          let summaryCleanText = clone.textContent.replace(/[\s\.\…]+$/, '').trim();
+          let words = summaryCleanText.split(/\s+/);
+            let textToMatch = words.join(' ');
+            let cleanTextToMatch = Utils.cleanString(textToMatch);
+
+         let walker = document.createTreeWalker(fetchedBody, NodeFilter.SHOW_TEXT, {
+              acceptNode: function(node) {
+                  if (node.parentNode && (node.parentNode.tagName === 'SCRIPT' || node.parentNode.tagName === 'STYLE')) {
+                      return NodeFilter.FILTER_REJECT;
+                  }
+                  return NodeFilter.FILTER_ACCEPT;
+              }
+          }, false);
+            let runningText = "";
+            let nodesToRemove = [];
+            let stopNow = false;
+
+            while (walker.nextNode() && !stopNow) {
+                let node = walker.currentNode;
+                let nodeText = node.nodeValue;
+                for (let i = 0; i < nodeText.length; i++) {
+                    runningText += nodeText[i];
+                    let currentCompare = Utils.cleanString(runningText);
+                    
+                if (cleanTextToMatch.startsWith(currentCompare)) {
+                        continue;
+                    } else {
+                        // Αφαιρούμε το ελαττωματικό lastWord.length για να κοπεί το κείμενο στο σωστό σημείο
+                        node.nodeValue = nodeText.substring(i);
+                        stopNow = true;
+                        break;
+                    }
+                }
+                if (!stopNow) nodesToRemove.push(node);
+            }
+            
+            nodesToRemove.forEach(n => { if (n.parentNode) n.nodeValue = ""; });
+
+      // Προστασία Media (Αφαίρεση διπλότυπων)
+            const summaryMedia = Array.from(summaryWrap.querySelectorAll('img, iframe'));
+            fetchedBody.querySelectorAll('img, iframe').forEach(m => {
+                const getFilename = (url) => { try { return new URL(url).pathname.split('/').pop().split('=')[0]; } catch(e) { return url; } };
+                
+                const duplicateIndex = summaryMedia.findIndex(sm => {
+                    if (sm.tagName !== m.tagName) return false;
+                    const smSrc = sm.getAttribute('data-src') || sm.src;
+                    const mSrc = m.getAttribute('data-src') || m.src;
+                    if (!mSrc || mSrc.includes('data:image') || mSrc.includes('blank.gif')) return false;
+                    
+                    // Για iframes (πχ Google Forms) απαιτείται απόλυτη ταύτιση όλου του URL
+                    if (m.tagName.toLowerCase() === 'iframe') return smSrc === mSrc;
+                    return getFilename(smSrc) === getFilename(mSrc);
+                });
+                
+               if (duplicateIndex !== -1) {
+                    summaryMedia.splice(duplicateIndex, 1);
+                    
+                    const parentA = m.closest('a');
+                    // ΔΙΟΡΘΩΣΗ: Αν η εικόνα ήταν μόνη της μέσα σε έναν σύνδεσμο, διαγράφουμε ολόκληρο 
+                    // τον σύνδεσμο για να μην δημιουργηθούν αόρατα "νεκρά" σημεία και κενά.
+                    if (parentA && parentA.children.length === 1 && parentA.textContent.trim() === '') {
+                        parentA.remove();
+                    } else {
+                        m.remove();
+                    }
+                }
+            });
+          
+        }
+
+   static _pushedArtHistory = false;
+        static _ignoreArtPop = false;
+
+      static open(post, btn, wrapper, url) {
+            wrapper.classList.add('is-open'); 
+            
+            wrapper.querySelectorAll('iframe').forEach(ifr => {
+                if (ifr.dataset.tempSrc && !ifr.hasAttribute('src')) ifr.setAttribute('src', ifr.dataset.tempSrc);
+            });
+            btn.classList.remove('is-loading');
+            btn.innerHTML = CONFIG.LABELS.CLOSE;
+            post.classList.add('is-expanded');
+            try {
+                const safeUrl = new URL(url, window.location.origin);
+                const nextPath = safeUrl.pathname + safeUrl.search;
+                if (window.location.pathname + window.location.search !== nextPath) {
+                    if (ArticleEngine._pushedArtHistory && window.history.state && window.history.state.art) {
+                        window.history.replaceState({ art: url }, '', nextPath);
+                    } else {
+                        window.history.pushState({ art: url }, '', nextPath);
+                        ArticleEngine._pushedArtHistory = true;
+                    }
+                }
+            } catch(e) {}
+            wrapper.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+
+      static close(post, btn, isPopState = false) {
+            const wrapper = post.querySelector('.fetched-content-wrapper');
+            if (wrapper) {
+                wrapper.classList.remove('is-open');
+                wrapper.querySelectorAll('iframe').forEach(ifr => {
+                    if (ifr.hasAttribute('src') && ifr.src.match(/youtube(?:-nocookie)?\.com|youtu\.be|vimeo\.com|dailymotion\.com|soundcloud\.com/i)) {
+                        ifr.dataset.tempSrc = ifr.src;
+                        const clone = ifr.cloneNode(true);
+                        clone.removeAttribute('src');
+                        ifr.parentNode.replaceChild(clone, ifr);
+                    }
+                });
+                wrapper.querySelectorAll('audio, video').forEach(media => media.pause());
+            }
+            if (btn) btn.innerHTML = CONFIG.LABELS.READ_MORE;
+            if (post) post.classList.remove('is-expanded');
+
+            if (!isPopState && window.location.pathname + window.location.search !== CONFIG.BASE_URL) {
+                if (ArticleEngine._pushedArtHistory && window.history.state && window.history.state.art) {
+                    ArticleEngine._pushedArtHistory = false;
+                    ArticleEngine._ignoreArtPop = true;
+                    try {
+                        window.history.back();
+                    } catch (e) {
+                        ArticleEngine._ignoreArtPop = false;
+                        window.history.replaceState(null, '', CONFIG.BASE_URL);
+                    }
+                    setTimeout(() => { ArticleEngine._ignoreArtPop = false; }, 350);
+                } else {
+                    window.history.replaceState(null, '', CONFIG.BASE_URL);
+                }
+            }
+        }
+
+    static closeAllOpened(e) {
+            const isPopState = e && e.type === 'popstate';
+            document.querySelectorAll('.fetched-content-wrapper.is-open').forEach(wrapper => {
+                const post = wrapper.closest(CONFIG.SELECTORS.ARTICLE_CONTAINER);
+                const btn = post.querySelector('.custom-read-more');
+                
+                // Προστασία: Αν πατήθηκε το "Πίσω" και το άρθρο ταυτίζεται με το τρέχον ενεργό URL, ΜΗΝ το κλείσεις!
+                if (isPopState && btn && btn.dataset.url && btn.dataset.url.split('#')[0] === window.location.href.split('#')[0]) return;
+                
+                // [ΝΕΟ] Αν είναι τοπικό άρθρο Firebase, έκλεισέ το αθόρυβα
+                if (wrapper.classList.contains('local-content-wrapper')) {
+                    wrapper.style.display = 'none';
+                    wrapper.classList.remove('is-open');
+                    if (btn) btn.innerHTML = CONFIG.LABELS.READ_MORE;
+                    if (post) post.classList.remove('is-expanded');
+                } else {
+                    ArticleEngine.close(post, btn, isPopState);
+                }
+            });
+        }
+    }
+
+class FeedbackEngine {
+        static scan(roots = null) {
+            if (!this.observer) {
+                const runFetchForDiv = (div, obs) => {
+                    if (div.dataset.rxLoaded === '1') return;
+                    div.dataset.rxLoaded = '1';
+                    obs.unobserve(div);
+                    const safePostId = div.dataset.postid;
+                    fetchPostReactionsLite(safePostId).then((d) => {
+                        if (div.dataset.justVoted) return;
+                        const sLove = div.querySelector('.count-love'); if (sLove && sLove.textContent === '-') sLove.textContent = d.love || 0;
+                        const sFunny = div.querySelector('.count-funny'); if (sFunny && sFunny.textContent === '-') sFunny.textContent = d.funny || 0;
+                        const sWow = div.querySelector('.count-wow'); if (sWow && sWow.textContent === '-') sWow.textContent = d.wow || 0;
+                    });
+                };
+
+                this.observer = new IntersectionObserver((entries, obs) => {
+                    entries.forEach(entry => {
+                        const div = entry.target;
+                        if (!entry.isIntersecting) {
+                            if (div._rxWaitTimer) {
+                                clearTimeout(div._rxWaitTimer);
+                                div._rxWaitTimer = null;
+                            }
+                            return;
+                        }
+                        if (div.dataset.rxLoaded === '1') return;
+
+                        loadReactionsSs();
+                        if (_reactionsMemCache.has(div.dataset.postid) || performance.now() >= _fastScrollingUntil) {
+                            runFetchForDiv(div, obs);
+                        } else if (!div._rxWaitTimer) {
+                            const waitCalm = () => {
+                                div._rxWaitTimer = null;
+                                if (div.dataset.rxLoaded === '1') return;
+                                const r = div.getBoundingClientRect();
+                                const vh = window.innerHeight || document.documentElement.clientHeight;
+                                if (r.bottom < -200 || r.top > vh + 200) return;
+                                if (performance.now() < _fastScrollingUntil) {
+                                    div._rxWaitTimer = setTimeout(waitCalm, 140);
+                                    return;
+                                }
+                                runFetchForDiv(div, obs);
+                            };
+                            div._rxWaitTimer = setTimeout(waitCalm, 180);
+                        }
+                    });
+                }, { rootMargin: '200px' });
+            }
+            Utils.getTopArticles(roots).forEach(container => {
+                if (container.querySelector('.smart-feedback-container')) return;
+
+                const postId = Utils.getPostPath(container);
+                if (!postId || postId === '/' || postId.length < 3) return;
+
+             const safePostId = decodeURIComponent(postId).replace(/[\.\#\$\[\]\/]/g, '_');
+                const target = container.querySelector(CONFIG.SELECTORS.POST_BODY);
+                
+                // ΠΡΟΣΤΑΣΙΑ: Αποτροπή έγχυσης Emojis σε μικρά Widgets της πλαϊνής στήλης!
+                if (!target) return;
+                
+                let hasVoted = false;
+                try { hasVoted = localStorage.getItem('feedback_' + safePostId); } catch(e) {}
+                const div = document.createElement('div');
+                div.className = `smart-feedback-container ${hasVoted ? 'voted' : ''}`;
+                
+                // Προσθήκη κενού προς τα κάτω για ωραία στοίχιση πάνω από το "Διαβάστε Περισσότερα"
+                div.style.marginBottom = "15px"; 
+                div.dataset.postid = safePostId;
+
+                const btnStyle = hasVoted ? "opacity: 0.8; pointer-events: none;" : "";
+                
+                // Δημιουργούμε το div με παύλες αρχικά, μέχρι να τα φέρει το Lazy Load
+                div.innerHTML = `
+             <div class="smart-feedback-buttons" style="${btnStyle}" data-postid="${safePostId}">
+                        <!-- Προσθήκη type="button" για αποτροπή ακούσιας ανανέωσης σελίδας (form submit) -->
+                        <button type="button" class="smart-feedback-btn" data-type="love"><span>❤️</span><span class="count-love">-</span></button>
+                        <button type="button" class="smart-feedback-btn" data-type="funny"><span>😂</span><span class="count-funny">-</span></button>
+                        <button type="button" class="smart-feedback-btn" data-type="wow"><span>😮</span><span class="count-wow">-</span></button>
+                    </div>`;
+                
+              const readMoreBtn = target.querySelector('.custom-read-more');
+                if (readMoreBtn) {
+                    target.insertBefore(div, readMoreBtn);
+                } else {
+                    target.appendChild(div);
+                }
+                
+                // Ξεκινάμε την παρακολούθηση (Lazy Load)
+                this.observer.observe(div);
+            });
+        }
+
+    static async handleReaction(btn) {
+            const mainContainer = btn.closest('.smart-feedback-container');
+            if (mainContainer.classList.contains('voted') || mainContainer.dataset.votingNow === "1") return;
+            mainContainer.dataset.votingNow = "1";
+
+            const db = await getReactionsDbAsync();
+            delete mainContainer.dataset.votingNow;
+            if (!db || mainContainer.classList.contains('voted')) return;
+
+            // --- ΠΡΟΣΘΗΚΗ ΑΜΕΣΗΣ ΔΟΝΗΣΗΣ ΓΙΑ ΤΙΣ ΑΝΤΙΔΡΑΣΕΙΣ ---
+            if (navigator.vibrate) navigator.vibrate(15);
+            
+            const btnContainer = btn.closest('.smart-feedback-buttons');
+        
+            const safePostId = btnContainer.dataset.postid;
+            const type = btn.dataset.type;
+            const spanCount = btn.querySelector('span:last-child');
+            const emojiSymbol = btn.querySelector('span:first-child').innerText;
+            
+         // --- ΕΦΕ PARTICLES (Emojis που πετάγονται!) ---
+         // --- ΕΦΕ PARTICLES (Emojis που πετάγονται!) ---
+            const btnRect = btn.getBoundingClientRect();
+            const startLeft = `${btnRect.left + 15}px`;
+            const startTop = `${btnRect.top}px`;
+            for (let i = 0; i < 4; i++) {
+                const particle = document.createElement('div');
+                particle.innerText = emojiSymbol;
+                particle.style.cssText = `position:fixed;left:${startLeft};top:${startTop};font-size:24px;pointer-events:none;z-index:9999;will-change:transform,opacity;transition:transform 0.8s cubic-bezier(0.25, 1, 0.5, 1), opacity 0.8s ease;`;
+                document.body.appendChild(particle);
+
+                setTimeout(() => {
+                    particle.style.transform = `translate3d(${(Math.random() - 0.5) * 60}px, -${Math.random() * 50 + 40}px, 0) scale(1.5)`;
+                    particle.style.opacity = '0';
+                }, 20);
+                setTimeout(() => particle.remove(), 800);
+            }
+            // ----------------------------------------------
+
+     spanCount.innerText = "..";
+            btnContainer.style.pointerEvents = 'none'; 
+            
+         // ΑΜΕΣΟ (Σύγχρονο) κλείδωμα πριν φύγει το αίτημα δικτύου, για 100% προστασία από spamming
+mainContainer.classList.add('voted');
+mainContainer.dataset.justVoted = "true";
+
+          const reactionRef = db.ref('reactions/' + safePostId + '/' + type);
+            const totalRef = db.ref('stats/total_reactions');
+            totalRef.transaction((currentTotal) => { return (currentTotal || 0) + 1; })
+            .then(res => {
+                if (res.committed) window.dispatchEvent(new CustomEvent('totalReactionSync', { detail: { newTotal: res.snapshot.val() } }));
+            }).catch(() => {});
+
+            reactionRef.transaction((currentCount) => { return (currentCount || 0) + 1; })
+            .then((result) => {
+                // Προστασία API: Ακύρωση του συγχρονισμού UI αν η Firebase απέρριψε την εγγραφή (αποτροπή ψευδούς reactionSync)
+                if (!result.committed) throw new Error("Transaction not committed by Firebase");
+                // Το νέο νούμερο που μόλις καταγράφηκε στη βάση
+                const newCount = result.snapshot.val();
+                spanCount.innerText = newCount;
+                
+              try { localStorage.setItem('feedback_' + safePostId, 'voted'); } catch(e) {}
+                mainContainer.classList.add('voted');
+                btnContainer.style.opacity = "0.8";
+
+                // ΕΚΠΟΜΠΗ ΣΗΜΑΤΟΣ (Στέλνουμε το νέο αριθμό ώστε να τον ακούσει το Slider)
+                window.dispatchEvent(new CustomEvent('reactionSync', {
+                    detail: { safePostId, type, newCount }
+                }));
+            })
+       .catch((error) => {
+                console.error("Σφάλμα Firebase:", error);
+                btnContainer.style.pointerEvents = 'auto'; 
+                mainContainer.classList.remove('voted'); // Ξεκλείδωμα για να επιτραπεί η δοκιμή ξανά σε σφάλμα
+                if (mainContainer.dataset) delete mainContainer.dataset.justVoted; // Απεγκλωβισμός του state για να συνεχίσει το Lazy Load!
+                spanCount.innerText = "!";
+        });
+        }
+    }
+
+    // ==========================================
+    // 6. PARENT POSTS ENGINE (Άρθρα Γονέων)
+    // ==========================================
+    class ParentPostsEngine {
+        static cachedPosts = [];
+        static isFetching = false;
+        
+        static appConfig = {
+            apiKey: "AIzaSyBYFxqAvOo0T91L2bFrJ6kA_MnI4uR-sAA",
+            databaseURL: "https://anartiseis-7cad1-default-rtdb.europe-west1.firebasedatabase.app"
+        };
+
+        static init() {
+            if (window.location.pathname.match(/\/\d{4}\/\d{2}\/.*\.html/) || window.location.pathname.match(/\/p\/.*\.html/)) return;
+            this.fetchAndInject();
+        }
+
+       static escapeHTML(str) {
+            if (!str) return "";
+            // [ΝΕΟ] Αποκωδικοποίηση σε περίπτωση που η Φόρμα το έστειλε ήδη κωδικοποιημένο (αποφυγή διπλού escaping)
+            let decoded = str.replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&#39;/g, "'").replace(/&quot;/g, '"');
+            // Ξανά κωδικοποίηση (Μέγιστη ασφάλεια αν κάποιος χάκερ παρακάμψει τη φόρμα)
+            return decoded.replace(/[&<>'"]/g, tag => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[tag]));
+        }
+
+      static fetchAndInject() {
+            if (this.isFetching) return;
+            this.isFetching = true;
+
+            SharedBlogData.getApprovedParentPosts().then(dataMap => {
+                this.cachedPosts = [];
+                if (dataMap && typeof dataMap === 'object') {
+                    Object.keys(dataMap).forEach(key => {
+                        this.cachedPosts.push({ id: key, ...dataMap[key] });
+                    });
+                    this.cachedPosts.sort((a, b) => b.timestamp - a.timestamp);
+                }
+                this.placePostsChronologically();
+                this.isFetching = false;
+            }).catch(e => {
+                console.error("ParentPosts Fetch Error:", e);
+                this.isFetching = false;
+            });
+        }
+
+     static placePostsChronologically() {
+            if (!this.cachedPosts || this.cachedPosts.length === 0) return;
+            const blogContainer = document.querySelector('.widget.Blog') || document.querySelector('.blog-posts') || document.querySelector('#main');
+            if (!blogContainer) return;
+
+          const visibleBloggerPosts = Array.from(document.querySelectorAll('.date-outer:not(.fb-injected), .post-outer:not(.fb-injected), article.post:not(.fb-injected), .post:not(.fb-injected), .mobile-date-outer:not(.fb-injected), .mobile-post-outer:not(.fb-injected)'))
+                .filter(post => !post.parentElement.closest('.date-outer, .post-outer, article.post, .post, .mobile-date-outer, .mobile-post-outer'));
+
+            if (visibleBloggerPosts.length === 0) return;
+
+          const grMonths = { 'ιαν': 0, 'φεβ': 1, 'μαρ': 2, 'απρ': 3, 'μαι': 4, 'μαϊ': 4, 'ιουν': 5, 'ιουλ': 6, 'αυγ': 7, 'σεπ': 8, 'οκτ': 9, 'νοε': 10, 'δεκ': 11 };
+            const extractPostTime = (postEl, fallbackTime = 0) => {
+                const timeEl = postEl.querySelector('abbr.published');
+                if (timeEl) {
+                    const parsedIso = Date.parse(timeEl.getAttribute('title') || timeEl.innerText);
+                    if (!isNaN(parsedIso) && parsedIso > 0) return parsedIso;
+                }
+                const headerEl = postEl.querySelector('.date-header span, .date-header');
+                if (headerEl) {
+                    const txt = headerEl.textContent.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+                const mMatch = txt.match(/(\d{1,2})\s+([α-ω]+)\s+(\d{4})/);
+                    if (mMatch) {
+                        const mKey = mMatch[2].startsWith('ιουν') ? 'ιουν' : (mMatch[2].startsWith('ιουλ') ? 'ιουλ' : mMatch[2].slice(0, 3));
+                        if (grMonths[mKey] !== undefined) {
+                            return new Date(parseInt(mMatch[3], 10), grMonths[mKey], parseInt(mMatch[1], 10), 23, 59, 59).getTime();
+                        }
+                    }
+                    const sMatch = txt.match(/(\d{1,2})[\/\-\.](\d{1,2})[\/\-\.](\d{2,4})/);
+                    if (sMatch) {
+                        let yr = parseInt(sMatch[3], 10);
+                        if (yr < 100) yr += 2000;
+                        return new Date(yr, parseInt(sMatch[2], 10) - 1, parseInt(sMatch[1], 10), 23, 59, 59).getTime();
+                    }
+                }
+                return fallbackTime;
+            };
+
+            let rollingTime = 0;
+            const postTimes = visibleBloggerPosts.map(p => {
+                rollingTime = extractPostTime(p, rollingTime);
+                return rollingTime;
+            });
+
+            let oldestTime = 0, newestTime = Date.now();
+            const timestamps = postTimes.filter(t => t > 0);
+
+            if (timestamps.length > 0) {
+                oldestTime = Math.min(...timestamps);
+                newestTime = Math.max(...timestamps);
+            }
+
+         const hasOlderLink = (document.querySelector('.blog-pager-older-link') && document.querySelector('.blog-pager-older-link').style.display !== 'none') || document.getElementById('infinite-scroll-sentinel') !== null;
+            const isHomePage = window.location.pathname === '/' || window.location.pathname === '';
+            let hasNewInsertions = false;
+
+            this.cachedPosts.forEach(fbPost => {
+                if (document.getElementById('fb-post-' + fbPost.id)) return;
+                if (fbPost.timestamp < oldestTime && hasOlderLink) return;
+                if (!isHomePage && fbPost.timestamp > newestTime) return;
+
+              const dateStr = new Date(fbPost.timestamp).toLocaleDateString('el-GR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+                
+           const inlineImgUrl = (fbPost.imageUrl && fbPost.imageUrl.includes('/upload/'))
+                ? fbPost.imageUrl.replace(/\/upload\/(?:c_limit,w_\d+,f_auto,q_auto\/)?/, `/upload/c_limit,${window.innerWidth <= 768 ? 'w_800' : 'w_1000'},f_auto,q_auto/`)
+                : fbPost.imageUrl;
+              const imgHtml = fbPost.imageUrl ? `<a href="${fbPost.imageUrl}" class="parent-post-img"><img src="${inlineImgUrl}" data-src="${inlineImgUrl}" loading="lazy" decoding="async" style="max-width: 100%; border-radius: 8px; margin: 15px auto; display: block; box-shadow: 0 4px 10px rgba(0,0,0,0.1); cursor: zoom-in;"></a>` : '';
+              // [ΝΕΟ] Έλεγχος και δημιουργία HTML για το βίντεο (εφόσον υπάρχει youtubeUrl)
+              let ytHtml = '';
+              if (fbPost.youtubeUrl) {
+                  const ytMatch = fbPost.youtubeUrl.match(/(?:youtube(?:-nocookie)?\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?|shorts)\/|.*[?&]v=)|youtu\.be\/)([^"&?\/\s]{11})/i);
+                  if (ytMatch && ytMatch[1]) {
+                     ytHtml = `<div style="position: relative; padding-bottom: 56.25%; height: 0; overflow: hidden; margin: 15px auto; max-width: 100%; border-radius: 8px; box-shadow: 0 4px 10px rgba(0,0,0,0.1);">
+                                    <iframe loading="lazy" src="https://www.youtube.com/embed/${ytMatch[1]}" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: 0;" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+                                </div>`;
+                  }
+              }
+
+               
+                let safeContent = fbPost.content ? fbPost.content.replace(/<o:p>.*?<\/o:p>/g, '') : "";
+                
+               // Προστασία: Αν το κείμενο γράφτηκε σε απλό κουτί και ΔΕΝ έχει HTML, μετατρέπουμε τα enter σε <br>
+                if (!/<[a-z][\s\S]*>/i.test(safeContent)) {
+                    safeContent = safeContent.replace(/\n/g, '<br>');
+                }
+
+                // [ΝΕΟ 1] Διόρθωση "ορφανών" λιστών: Η φόρμα στέλνει <li> αλλά ξεχνάει να τα βάλει μέσα σε <ul>
+                if (safeContent.includes('<li>')) {
+                    safeContent = safeContent.replace(/(<li>.*?<\/li>)/gi, '<ul style="margin: 8px 0 8px 25px; padding: 0;">$1</ul>');
+                    // Ενώνει τα συνεχόμενα <ul> μεταξύ τους για να μην έχουν αντιαισθητικά κενά
+                    safeContent = safeContent.replace(/<\/ul>\s*(<br>\s*)*<ul[^>]*>/gi, ''); 
+                }
+
+                // [ΝΕΟ 2] Αυτόματα Links: Εντοπίζει "νεκρά" URLs και τα κάνει πατητά, να ανοίγουν σε νέα καρτέλα
+                safeContent = safeContent.replace(/(^|[^"'])(https?:\/\/[^\s<]+)/gi, '$1<a href="$2" target="_blank" rel="noopener noreferrer" style="color: #1e6cff; text-decoration: underline;">$2</a>');
+
+                let firstPart = safeContent, secondPart = "", hasMore = false;
+                
+                if (safeContent.includes('[READ_MORE]')) {
+                    hasMore = true;
+                    let parts = safeContent.split('[READ_MORE]');
+                    firstPart = parts[0].trim();
+                    secondPart = parts.slice(1).join('').trim();
+                }
+
+                const fbEl = document.createElement('div');
+                fbEl.className = 'date-outer fb-injected'; 
+                fbEl.id = 'fb-post-' + fbPost.id;
+                
+                // Δημιουργούμε το HTML ώστε να ταιριάζει απόλυτα και να νομίζει ο κώδικας ότι είναι άρθρο Blogger
+                fbEl.innerHTML = `
+                  <h2 class="date-header"><span>${dateStr}</span></h2>
+                  <div class="date-posts">
+                    <!-- Η κλάση 'article-processed' το προστατεύει από το ArticleEngine (αφού δημιουργούμε μόνοι μας το Read More) -->
+                    <div class="post-outer parent-post article-processed" data-firebase-id="${fbPost.id}">
+                      <div class="post hentry uncustomized-post-template" style="border-left: 5px solid #1e6cff !important; padding: 20px; background: rgba(30,108,255,0.02); border-radius: 12px; box-shadow: 0 5px 15px rgba(0,0,0,0.05); margin-bottom: 25px; animation: fadeUpModern 0.6s ease forwards;">
+                        <h3 class="post-title entry-title" style="margin-bottom: 10px;">
+                          <span style="color: #1e6cff !important; font-weight:bold;">👨‍👩‍👧‍👦 ${this.escapeHTML(fbPost.title)}</span>
+                        </h3>
+                        <div class="post-header">
+                          <div class="post-header-line-1">
+                              <span class="post-author" style="color: #555; font-weight: bold; font-size: 13px;">Από: ${this.escapeHTML(fbPost.author)}</span>
+                              <span class="post-labels" style="float: right;">
+                                <span style="background: rgba(30,108,255,0.1); color: #1e6cff; padding: 4px 10px; border-radius: 12px; font-size: 12px; font-weight: bold;">Η Φωνή σου!</span>
+                              </span>
+                          </div>
+                        </div>
+                     <div class="post-body entry-content summary-wrapper" style="margin-top: 15px; font-size: 110%; line-height: 1.5;">
+                            ${imgHtml}
+                            ${ytHtml}
+                            <!-- ΔΙΟΡΘΩΣΗ 2: Αλλαγή από <p> σε <div> και αφαίρεση του white-space: pre-wrap -->
+                            <!-- [ΝΕΟ 3] Προστέθηκε word-break για να μη "σπάνε" την οθόνη του κινητού τα μεγάλα links! -->
+                            <div style="margin:0; word-break: break-word; overflow-wrap: anywhere;">${firstPart}</div>
+                            ${hasMore ? `
+                            <div class="fetched-content-wrapper local-content-wrapper" style="display:none;">
+                                <div class="fetched-content-inner">
+                                    <div class="scrollable-article-area">
+                                        <!-- ΔΙΟΡΘΩΣΗ 3: Αφαίρεση του pre-wrap και από το δεύτερο μέρος -->
+                                        <div style="margin-top: 15px; padding-top: 15px; border-top: 1px dashed #ddd; word-break: break-word; overflow-wrap: anywhere;">${secondPart}</div>
+                                    </div>
+                                </div>
+                            </div>
+                            <!-- Το 'local-read-more' ενημερώνει το σύστημα να μην ψάξει για Fetch URL -->
+                            <div class="custom-read-more local-read-more">${CONFIG.LABELS.READ_MORE}</div>
+                            ` : ''}
+                        </div>
+                        <div style="clear: both;"></div>
+                      </div>
+                    </div>
+                  </div>
+                `;
+
+             let inserted = false;
+                for (let i = 0; i < visibleBloggerPosts.length; i++) {
+                    const bPost = visibleBloggerPosts[i];
+                    const bpTime = postTimes[i] || 0;
+                    if (fbPost.timestamp > bpTime) {
+                        bPost.parentNode.insertBefore(fbEl, bPost);
+                        inserted = true; break;
+                    }
+                }
+                if (!inserted) {
+                    const sentinel = document.getElementById('infinite-scroll-sentinel');
+                    const pager = document.querySelector('.blog-pager');
+                    if (sentinel) sentinel.parentNode.insertBefore(fbEl, sentinel);
+                    else if (pager) pager.parentNode.insertBefore(fbEl, pager);
+                    else blogContainer.appendChild(fbEl);
+                }
+                hasNewInsertions = true;
+            });
+
+         // Αν μπήκαν νέα άρθρα Firebase, δίνουμε εντολή στη μηχανή να βάλει τα Emojis τους!
+            if (hasNewInsertions) {
+                FeedbackEngine.scan();
+                if (!this._hashScrolled && window.location.hash.startsWith('#fb-post-')) {
+                    const targetEl = document.getElementById(window.location.hash.slice(1));
+                    if (targetEl) {
+                        this._hashScrolled = true;
+                        setTimeout(() => {
+                            targetEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                            setTimeout(() => {
+                                const r = targetEl.getBoundingClientRect();
+                                if (Math.abs(r.top) > 120) targetEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                            }, 450);
+                        }, 120);
+                    }
+                }
+            }
+        }
+    }
+  const AppController = {
+        init: () => {
+            // Αρχική Σάρωση
+            ArticleEngine.scan();  // 1ο: Απομονώνει πρώτα την καθαρή περίληψη
+            FeedbackEngine.scan();
+            
+            // [ΝΕΟ] Εκκίνηση της μηχανής για τα άρθρα γονέων!
+            ParentPostsEngine.init();
+
+            // Setup Global Events & Observers
+            AppController.setupGlobalDelegation();
+          document.addEventListener('newPostsLoaded', (ev) => {
+                const newRoots = ev?.detail?.posts || null;
+                ArticleEngine.scan(newRoots);
+                FeedbackEngine.scan(newRoots);
+                if (ParentPostsEngine.cachedPosts.length > 0) {
+                    setTimeout(() => ParentPostsEngine.placePostsChronologically(), 500);
+                }
+            });
+          window.addEventListener('popstate', (e) => {
+                if (document.body.classList.contains('lb-active')) {
+                    AppLightbox.close(true); 
+                    return; 
+                }
+                if (ArticleEngine._ignoreArtPop) {
+                    ArticleEngine._ignoreArtPop = false;
+                    return;
+                }
+                ArticleEngine._pushedArtHistory = Boolean(e.state && e.state.art);
+                ArticleEngine.closeAllOpened(e);
+                
+                // ΔΙΟΡΘΩΣΗ: Άνοιγμα ξανά του άρθρου αν ο χρήστης πατήσει το πλήκτρο "Πίσω"
+                if (e.state && e.state.art) {
+                    const btn = document.querySelector(`.custom-read-more[data-url="${e.state.art}"]`);
+                    if (btn) {
+                        const wrapper = btn.closest(CONFIG.SELECTORS.ARTICLE_CONTAINER).querySelector('.fetched-content-wrapper');
+                        if (!wrapper || !wrapper.classList.contains('is-open')) ArticleEngine.handleInteraction(btn);
+                    }
+                }
+            });
+            window.addEventListener('reactionSync', (e) => {
+                const { safePostId, type, newCount } = e.detail;
+                
+                // ΣΥΓΧΡΟΝΙΣΜΟΣ ΤΟΠΙΚΗΣ ΜΝΗΜΗΣ: Αποθηκεύουμε την ψήφο ώστε το Feed να τη θυμάται μετά από Refresh/Navigation
+                try { localStorage.setItem('feedback_' + safePostId, 'voted'); } catch(err) {}
+                
+                // Ψάχνουμε τα Emojis στα κλασικά άρθρα (Feed) και τα συγχρονίζουμε
+                document.querySelectorAll('.smart-feedback-buttons').forEach(btnContainer => {
+                    if (btnContainer.dataset.postid === safePostId) {
+                     const mainContainer = btnContainer.closest('.smart-feedback-container');
+                        if (mainContainer) {
+                            mainContainer.classList.add('voted');
+                            mainContainer.dataset.justVoted = "true"; // Αποτροπή διαγραφής της νέας ψήφου από το Lazy Load
+                        }
+                        btnContainer.style.pointerEvents = 'none';
+                        btnContainer.style.opacity = '0.8';
+                        
+                        const countSpan = btnContainer.querySelector(`.smart-feedback-btn[data-type="${type}"] span:last-child`);
+                        // Αλλάζουμε νούμερο μόνο αν δεν ψηφίζει ο χρήστης εκείνη τη στιγμή
+                        if (countSpan && countSpan.innerText !== '..') {
+                            countSpan.textContent = newCount;
+                        }
+                    }
+                });
+            });
+            // ------------------------------------------------
+        },
+
+       setupGlobalDelegation: () => {
+            const liveFetchedWrappers = document.getElementsByClassName('fetched-content-wrapper');
+            // ΕΝΑ ΚΑΙ ΜΟΝΑΔΙΚΟ click listener στο document!
+            document.addEventListener('click', (e) => {
+                
+            // 1. Click σε Smart Feedback Button
+                const feedbackBtn = e.target.closest('.smart-feedback-btn');
+                if (feedbackBtn) {
+                    // ΠΡΟΣΤΑΣΙΑ: Εκτέλεση μόνο αν το κλικ ανήκει στο Feed, αποτρέποντας crash αν το Slider χρησιμοποιεί την ίδια κλάση.
+                    if (!feedbackBtn.closest('.smart-feedback-container')) return;
+                    e.preventDefault(); e.stopPropagation();
+                    FeedbackEngine.handleReaction(feedbackBtn);
+                    return;
+                }
+
+             // 2. Click σε Read More Button
+                const readMoreBtn = e.target.closest('.custom-read-more');
+                if (readMoreBtn) {
+                    e.preventDefault(); e.stopPropagation();
+                    
+                   // Κλείσιμο των υπόλοιπων ανοιχτών άρθρων για εξοικονόμηση μνήμης (RAM) στο κινητό!
+                    document.querySelectorAll('.fetched-content-wrapper.is-open').forEach(wrapper => {
+                        const post = wrapper.closest(CONFIG.SELECTORS.ARTICLE_CONTAINER);
+                        if (post && !post.contains(readMoreBtn)) { 
+                            if (wrapper.classList.contains('local-content-wrapper')) {
+                                wrapper.style.display = 'none';
+                                wrapper.classList.remove('is-open');
+                                const pb = post.querySelector('.custom-read-more');
+                                if (pb) pb.innerHTML = CONFIG.LABELS.READ_MORE;
+                                post.classList.remove('is-expanded');
+                            } else {
+                                ArticleEngine.close(post, post.querySelector('.custom-read-more'), true);
+                            }
+                        }
+                    });
+                    
+                    // [ΝΕΟ] Αν είναι τοπικό άρθρο Firebase (των γονέων), ανοιγοκλείνει ακαριαία χωρίς Fetch!
+                    if (readMoreBtn.classList.contains('local-read-more')) {
+                        const post = readMoreBtn.closest(CONFIG.SELECTORS.ARTICLE_CONTAINER);
+                        const wrapper = post.querySelector('.local-content-wrapper');
+                        
+                        if (wrapper.classList.contains('is-open')) {
+                            wrapper.style.display = 'none';
+                            wrapper.classList.remove('is-open');
+                            readMoreBtn.innerHTML = CONFIG.LABELS.READ_MORE;
+                            post.classList.remove('is-expanded');
+                        } else {
+                            wrapper.style.display = 'block';
+                            wrapper.classList.add('is-open');
+                            readMoreBtn.innerHTML = CONFIG.LABELS.CLOSE;
+                            post.classList.add('is-expanded');
+                            wrapper.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                        }
+                        return;
+                    }
+
+                    ArticleEngine.handleInteraction(readMoreBtn);
+                    return;
+                }
+
+            // 3. Click σε εικόνα/βίντεο (Lightbox)
+                const lightboxImg = e.target.closest('.fetched-content-wrapper img, .post-body img, .entry-content img');
+                if (lightboxImg) {
+                    if (lightboxImg.id === 'p-img-preview' || lightboxImg.id === 'modal-img' || lightboxImg.closest('#p-drop-zone, #p-preview-modal, #school-album, #premium-lib-container, .pieria-mini-lib-widget, [data-no-lightbox]')) return;
+
+                    const mobileCardLink = lightboxImg.closest('.mobile-post-outer > a');
+                    const rawParentLink = lightboxImg.closest('a');
+                    const parentLink = (rawParentLink && rawParentLink !== mobileCardLink) ? rawParentLink : null;
+
+                    // [ΝΕΟ] Επιτρέπουμε στο Lightbox να ανοίγει και τις εικόνες των γονέων (parent-post-img)
+                    const isBloggerImage = parentLink && parentLink.href && (parentLink.href.match(/\.(jpe?g|png|gif|webp)(\?.*)?$/i) || parentLink.href.includes('googleusercontent.com/img/') || parentLink.href.includes('bp.blogspot.com/') || parentLink.classList.contains('parent-post-img'));
+                    
+                    if (parentLink && parentLink.href) {
+                        // Αν είναι εξωτερικό link Ή αν περιέχει εσωτερικό anchor link (εξαιρείται το απλό '#')
+                        const isAnchor = parentLink.href.includes('#') && parentLink.getAttribute('href') !== '#';
+                        if (!isBloggerImage || isAnchor) return; 
+                    }
+
+                    if (mobileCardLink && !lightboxImg.closest('.fetched-content-wrapper')) return;
+
+                    e.preventDefault(); e.stopPropagation();
+                    AppLightbox.open(lightboxImg); 
+                    return;
+                }
+                
+                // 4. Click μέσα στο Lightbox Navigation
+                const lbNext = e.target.closest('.my-custom-lightbox-next');
+                const lbPrev = e.target.closest('.my-custom-lightbox-prev');
+                const lbClose = e.target.closest('.my-custom-lightbox-close');
+                const lbThumb = e.target.closest('.thumb-wrapper');
+                
+                if (document.body.classList.contains('lb-active')) {
+                    if (lbNext) { e.stopPropagation(); AppLightbox.navigate(1); }
+                    else if (lbPrev) { e.stopPropagation(); AppLightbox.navigate(-1); }
+                    else if (lbClose) { AppLightbox.close(); }
+                    else if (lbThumb) { 
+                        e.stopPropagation(); 
+                        AppLightbox.currentIndex = parseInt(lbThumb.dataset.index, 10); 
+                        AppLightbox.updateMedia(); 
+                    }
+                    // Click στο background κλείνει το lightbox
+                    else if (e.target.classList.contains('my-custom-lightbox') || e.target.classList.contains('my-custom-lightbox-img-container')) {
+                        AppLightbox.close();
+                    }
+                    return;
+                }
+
+            // Προστασία Κινητού: Μπλοκάρει τον εξωτερικό σύνδεσμο της κάρτας (.mobile-post-outer)
+              // όταν ο χρήστης πατάει σε απλό κείμενο/κενό μέσα στο ανοιχτό άρθρο ή στα Emojis
+              const insideInjected = e.target.closest('.fetched-content-wrapper, .smart-feedback-container');
+              if (insideInjected && insideInjected.closest('.mobile-post-outer > a')) {
+                  if (!e.target.closest('.fetched-content-wrapper a[href], button, input, select, textarea, label, summary')) {
+                      e.preventDefault();
+                  }
+              }
+
+           // 5. Smart Close Άρθρου (Click εκτός ανοιχτού άρθρου — O(1) έξοδος όταν κανένα άρθρο δεν έχει ανοιχτεί)
+                if (liveFetchedWrappers.length === 0) return;
+                const openWrappers = document.querySelectorAll('.fetched-content-wrapper.is-open');
+                if (openWrappers.length > 0) {
+                    // Ελέγχουμε αν το κλικ έγινε ΜΕΣΑ σε ΟΠΟΙΟΔΗΠΟΤΕ από τα ανοιχτά άρθρα
+                    const clickedInsideAny = Array.from(openWrappers).some(wrapper => {
+                        const currentPost = wrapper.closest(CONFIG.SELECTORS.ARTICLE_CONTAINER);
+                        return currentPost && currentPost.contains(e.target);
+                    });
+                // Διατήρηση State: Αποτροπή κλεισίματος αν το κλικ γίνει σε πλαϊνή στήλη, Widget ή Slider!
+                    const isOutsideWidget = e.target.closest('aside, .sidebar, .widget, .slider');
+                    if (!clickedInsideAny && !isOutsideWidget) {
+                        ArticleEngine.closeAllOpened();
+                    }
+                }
+            });
+        }
+    };
+
+ // Boot App
+    const bootArticles = () => {
+        const isHome = window.location.pathname === '/' || window.location.pathname === '';
+        const blogEl = document.getElementById('Blog1');
+        if (isHome && window.innerWidth <= 768 && blogEl && !document.body?.classList.contains('mob-gadgets-hidden') && !window.location.hash.startsWith('#fb-post-')) {
+            let booted = false;
+            const runOnce = () => {
+                if (booted) return;
+                booted = true;
+                AppController.init();
+            };
+            observeNearStable(blogEl, runOnce, "800px");
+            window.addEventListener('hashchange', () => {
+                if (window.location.hash.startsWith('#fb-post-')) {
+                    runOnce();
+                    setTimeout(() => document.getElementById(window.location.hash.slice(1))?.scrollIntoView({ behavior: 'smooth' }), 120);
+                }
+            });
+        } else {
+            AppController.init();
+        }
+    };
+    if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", bootArticles);
+    } else {
+        bootArticles();
+    }
+
+})();
+  
+
+;(() => {
+  'use strict';
+  //vivliothikikid
+const initPieriaWidget = () => {
+  const widgets = document.querySelectorAll('.pieria-mini-lib-widget');
+  if (!widgets.length || window.pieriaMiniLibLoaded) return;
+  window.pieriaMiniLibLoaded = true;
+
+  const MOTHER_PAGE = "https://dimperist.blogspot.com/p/blog-page_22.html";
+  const errorImg = "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMDAlIiBoZWlnaHQ9IjEwMCUiIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj48cmVjdCB3aWR0aD0iMTAwJSIgaGVpZ2h0PSIxMDAlIiBmaWxsPSIjZTJlOGYwIi8+PHRleHQgeD0iNTAlIiB5PSI1MCUiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXNpemU9IjEwIiBmaWxsPSIjOTRhM2I4IiBkb21pbmFudC1iYXNlbGluZT0ibWlkZGxlIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIj7Oks65zrLOu86vzr88L3RleHQ+PC9zdmc+";
+
+  let started = false;
+  const bootMiniLib = () => {
+    if (started) return;
+    started = true;
+
+    SharedBlogData.getBooksJson()
+    .then(data => {
+      if (!Array.isArray(data)) throw new Error("Τα δεδομένα δεν είναι μορφής Array");
+
+      // 1. Καθαρισμός κενών εγγραφών και τυχαίο ανακάτεμα
+      // (Αν προτιμάς τα πιο πρόσφατα πρώτα αντί για τυχαία σειρά, άλλαξε το .sort(...) σε .reverse())
+      const shuffledBooks = data
+        .filter(book => book && book.title && book.book_url)
+        .sort(() => 0.5 - Math.random());
+
+      // 2. Εποχιακή Προτεραιότητα (Χριστούγεννα, Πάσχα, Καλοκαίρι)
+      const now = new Date();
+      const month = now.getMonth() + 1;
+      const day = now.getDate();
+      let seasonalKeywords = [];
+
+      if ((month === 11 && day >= 18) || month === 12 || (month === 1 && day <= 7)) {
+        seasonalKeywords = [    'χριστουγενν', 'βασιλη', 'πρωτοχρονι', 'καλαντ', 'φατν', 'βηθλεεμ',
+          'τρεισ μαγοι','αγγελακ', 'καμπανακ', 'γιορτιν', 'ξωτικ',
+          'ταρανδ', 'ρουντολφ', 'καρυοθραυστ', 'καλικαντζαρ', 'σκρουτζ',
+          'φρικαντελ', 'χιονανθρωπ', 'στολιδ', 'ελατ', 'μελομακαρον',
+          'κουραμπιε', 'βασιλοπιτ', 'χιον', 'χειμων', 'παγωμεν', 'πολικ','σπηλια', 'βουνοπλαγια', 'τζακι'];
+      } else if ((month === 3 && day >= 26) || month === 4 || (month === 5 && day <= 12)) {
+        seasonalKeywords = ['πασχ', 'αναστασ', 'λαμπαδ', 'λαζαρ', 'μεγαλη εβδομαδ', 'επιταφι',
+          'τσουρεκ', 'αυγο', 'αυγα', 'αβγο', 'αβγα', 'βαμμεν', 'κουνελ',
+          'λαγοσ', 'λαγουδ', 'κοτοπουλ', 'κοτουλ', 'χελιδον', 'πεταλουδ',
+          'μελισσ', 'πασχαλιτσ', 'ανοιξ', 'πρωτομαγι', 'λουλουδ', 'ανθισμ', 'στεφαν'];
+      } else if (month >= 6 && month <= 8) {
+        seasonalKeywords = ['καλοκαιρ', 'διακοπ', 'κατασκηνωσ', 'παγωτ', 'καρπουζ', 'ηλιοσ',
+          'ιουνι', 'ιουλι', 'αυγουστ', 'θαλασσ', 'παραλι', 'κολυμπ',
+          'βουτι', 'αμμουδ', 'αμμοσ', 'κοχυλ', 'κυμα', 'βυθ', 'ωκεαν',
+          'γοργον', 'πειρατ', 'καραβ', 'πλοι', 'βαρκ', 'ναυτ', 'καπεταν',
+         'φαροσ', 'δελφιν', 'φαλαιν', 'καρχαρι', 'χταποδ', 'καβουρ',
+          'αστεριασ', 'ιπποκαμπ', 'ψαρι', 'ψαρακ', 'γλαροσ'];
+      }
+
+      if (seasonalKeywords.length > 0) {
+        const cleanText = str => String(str || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ς/g, "σ");
+        const isSeasonal = title => {
+          const normalizedTitle = cleanText(title);
+          const words = normalizedTitle.split(/[^a-zα-ω0-9]+/).filter(Boolean);
+          return seasonalKeywords.some(kw => {
+            if (kw.includes(' ')) return normalizedTitle.includes(kw);
+            if (kw === 'ελατ') return words.some(w => w.startsWith('ελατο') || w.startsWith('ελατα'));
+            if (kw === 'ανοιξ') return words.some(w => w.startsWith('ανοιξη') || w.startsWith('ανοιξιατ'));
+            return words.some(w => w.startsWith(kw));
+          }) ? 1 : 0;
+        };
+        shuffledBooks.sort((a, b) => isSeasonal(b.title) - isSeasonal(a.title));
+      }
+
+    const widgets = document.querySelectorAll('.pieria-mini-lib-widget');
+      widgets.forEach(widget => initMiniWidget(widget, shuffledBooks));
+    })
+  .catch(err => {
+      console.error("Σφάλμα Mini Widget:", err);
+      document.querySelectorAll('.mini-lib-scroll-area').forEach(area => {
+        area.innerHTML = '<div class="mini-lib-empty">⚠️ Σφάλμα δικτύου. Ελέγξτε τη σύνδεσή σας.</div>';
+      });
+    });
+  };
+
+observeNearStable(Array.from(widgets), bootMiniLib, "350px");
+
+const createSlug = (text) => String(text || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^\p{L}0-9]+/gu, '-').replace(/(^-|-$)+/g, '');
+const cleanStem = s => String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ς/g, "σ");
+
+const RAW_CATEGORIES = {
+  animals: [
+    'ζωο', 'ζωα', 'ζωακ', 'κατοικιδι', 'φαρμ', 'ζουγκλ', 'σκυλ', 'κουταβ', 'γατ', 'ψιψιν',
+    'ποντικ', 'αρουραι', 'χαμστερ', 'κουνελ', 'λαγο', 'λαγου', 'χελων', 'νεροχελων', 'σκαντζοχοιρ',
+    'σκιουρ', 'ασβοσ', 'ασβου', 'καστορ', 'νυφιτσ', 'τυφλοποντικ', 'νυχτεριδ', 'αρκουδ', 'λυκο',
+    'λυκακ', 'λυκαιν', 'αλεπ', 'ελαφ', 'ζαρκαδ', 'αγριογουρουν', 'αλογ', 'πουλαρ', 'πονυ',
+    'γαιδαρ', 'γαιδουρ', 'μουλαρ', 'αγελαδ', 'μοσχαρ', 'ταυρ', 'προβατ', 'αρνι', 'αρνακ',
+    'κατσικ', 'εριφ', 'γουρουν', 'χοιρ', 'λιονταρ', 'λεοντ', 'τιγρ', 'πανθηρ', 'τσιταχ',
+    'ελεφαντ', 'ελμερ', 'καμηλοπαρδαλ', 'ζεβρ', 'ιπποποταμ', 'ρινοκερ', 'μαιμου', 'πιθηκ',
+    'γοριλ', 'χιμπατζ', 'κοαλ', 'καγκουρ', 'βραδυποδ', 'καμηλ', 'φωκι',
+    'πιγκουιν', 'ταρανδ', 'δελφιν', 'φαλαιν', 'καρχαρι', 'χταποδ', 'καλαμαρ', 'σουπι', 'καβουρ',
+    'αστακ', 'γαριδ', 'αστεριασ', 'αχιν', 'ιπποκαμπ', 'μεδουσ', 'σαλιγκαρ', 'βατραχ', 'γυριν',
+    'φιδ', 'σαυρ', 'ιγκουαν', 'χαμαιλεοντ', 'κροκοδειλ', 'δεινοσαυρ', 'πουλι', 'πουλακ', 'πτην',
+    'χελιδον', 'αηδον', 'σπουργιτ', 'κουκουβαγι', 'μπουφο', 'πελαργ', 'γλαρ', 'κυκν', 'αλκυον',
+    'παπι', 'παπακ', 'χηνα', 'χηνεσ', 'χηνο', 'κοτα', 'κοτεσ', 'κοτο', 'κοτουλ', 'κοκορ', 'πετειν', 'γαλοπουλ',
+    'παγων', 'παπαγαλ', 'αετο', 'αετι', 'γερακ', 'περιστερ', 'τρυγον', 'κορακ', 'καρακαξ',
+    'φλαμινγκ', 'στρουθοκαμηλ', 'τρυποκαρυδ', 'κοκκινολαιμ', 'καναριν', 'ψαρι', 'ψαρακ', 'ψαρια',
+    'χρυσοψαρ', 'τριγωνοψαρ', 'ψαροσουπ', 'εντομ', 'μελισσ', 'σφηκ', 'πεταλουδ', 'καμπι',
+    'πασχαλιτσ', 'μυρμηγκ', 'τζιτζικ', 'ακριδ', 'αραχν', 'πυγολαμπιδ', 'λιβελουλ', 'κουνουπ',
+    'μυγα', 'μυγεσ', 'μυγου', 'σκαθαρι', 'σκουληκ'
+  ],
+  fairytales: [
+    'παραμυθ', 'μαγεμ', 'μαγικ', 'μαγει', 'μαγοσ', 'μαγου', 'μαγοι', 'μαγισσ', 'φρικαντελ',
+    'ξορκ', 'ραβδ', 'βασιλια', 'βασιλο', 'βασιλει', 'βασιλισσ', 'πριγκιπ', 'καστρ', 'παλατ',
+    'κορων', 'θρον', 'ιπποτ', 'σπαθ', 'δρακ', 'νεραιδ', 'ξωτικ', 'νανο', 'νανακ', 'γιγαντ',
+    'τερασ', 'τερατ', 'τρολ', 'μονοκερ', 'γοργον', 'πειρατ', 'θησαυρ', 'λυχνο', 'τζινι',
+    'ιπταμεν', 'καθρεφτ', 'κοκκινοσκουφιτσ', 'σταχτοπουτ', 'χιονατ', 'ραπουνζελ', 'πινοκι',
+    'κοντορεβιθουλ', 'κοιμωμεν', 'ασχημοπαπ', 'παπουτσωμεν', 'μολυβενι', 'καρυοθραυστ',
+    'χανσελ', 'γκρετελ', 'αλαντιν', 'πιτερ', 'πητερ', 'ντενεκεδουπολ', 'μυθο', 'μυθολογ',
+    'αισωπ', 'ηρακλ', 'οδυσσε', 'θησε', 'ικαρ', 'δαιδαλ'
+  ],
+  emotions: [
+    'συναισθημ', 'αισθαν', 'νιωθ', 'ψυχη', 'αγαπ', 'καρδι', 'αγκαλ', 'φιλια', 'φιλοσ', 'φιλη',
+    'φιλοι', 'φιλεσ', 'φιλαρακ', 'παρεα', 'μοναξ', 'μονοσ', 'μονη', 'χαρα', 'χαρουμ', 'χαμογελ',
+    'γελι', 'γελα', 'ευτυχ', 'αισιοδοξ', 'λυπη', 'λυπημ', 'δακρ', 'κλαι', 'στεναχωρ', 'απωλει',
+    'θυμο', 'θυμω', 'οργη', 'νευρ', 'τσακωμ', 'καβγα', 'φοβο', 'φοβα', 'φοβιτσ', 'τρομα',
+    'τρομο', 'σκοταδ', 'εφιαλτ', 'αγχο', 'ανησυχ', 'ντροπ', 'ντρεπ', 'ζηλι', 'ζηλευ', 'εγωισμ',
+    'πεισμα', 'υπομον', 'επιμον', 'θαρρο', 'γενναι', 'τολμ', 'αυτοπεποιθησ', 'ονειρ', 'ελπιδ',
+    'ευχη', 'ευχεσ', 'καλοσυν', 'ευγενει', 'ευγενικ', 'συγγνωμ', 'συγχωρ', 'ευχαριστ', 'μοιραζ',
+    'προσφορ', 'γενναιοδωρ', 'βοηθ', 'αλληλεγγυ', 'συνεργασ', 'σεβασμ', 'διαφορετικ', 'μοναδικ',
+    'αποδοχ', 'συμπεριληψ', 'αναπηρ', 'ειρην', 'πολεμ', 'αληθει', 'ψεμα', 'ψεμ', 'ειλικριν',
+    'εκφοβισμ', 'μπουλινγκ', 'bullying', 'δικαιοσυν', 'ελευθερ', 'ενσυναισθησ', 'ευγνωμοσυν'
+  ],
+  nature: [
+    'φυση', 'φυσε', 'περιβαλλον', 'οικολογ', 'ανακυκλωσ', 'ρυπανσ', 'κλιμα', 'πλανητ', 'υδρογει',
+    'δασο', 'δαση', 'δασακ', 'δεντρ', 'πευκ', 'ελατο', 'ελατα', 'βελανιδ', 'ελια', 'ελιεσ', 'αμυγδαλ',
+    'μηλι', 'κερασι', 'κερασια', 'φυλλ', 'κλαδ', 'ριζα', 'ριζεσ', 'σπορο', 'σπορακ', 'φυτο', 'φυτα',
+    'λουλουδ', 'ανθο', 'ανθη', 'ανθισ', 'τριανταφυλλ', 'μαργαριτ', 'ηλιοτροπ', 'παπαρουν',
+    'τουλιπ', 'γιασεμ', 'κηπο', 'λιβαδ', 'αγρο', 'χωραφ', 'βουν', 'κορυφ', 'φαραγγ', 'σπηλι',
+    'ποταμ', 'λιμν', 'καταρρακτ', 'πηγη', 'ρυακ', 'πετρα', 'πετρεσ', 'βραχ', 'χωμα', 'θαλασσ', 'ωκεαν',
+    'κυμα', 'ακρογιαλ', 'παραλι', 'αμμουδ', 'αμμο', 'νησι', 'νησακ', 'βυθο', 'κοχυλ', 'κοραλλ',
+    'φαροσ', 'φαρου', 'ουραν', 'ηλιο', 'ηλιε', 'ηλιαχτ', 'φεγγαρ', 'σελην', 'αστερ', 'αστρο',
+    'αστρα', 'αστερισμ', 'διαστημ', 'γαλαξι', 'κομητ', 'αστροναυτ', 'πυραυλ', 'συννεφ', 'βροχ',
+    'σταγον', 'νερο', 'νερα', 'νερακ', 'ανεμο', 'αερα', 'αερακ', 'αυρα', 'καταιγιδ', 'αστραπ',
+    'κεραυν', 'χιον', 'χιονο', 'παγο', 'παγωμ', 'ομιχλ', 'εποχ', 'ανοιξη', 'ανοιξιατ', 'καλοκαιρ', 'φθινοπωρ', 'χειμων'
+  ],
+  school: [
+    'σχολει', 'σχολικ', 'νηπιαγωγει', 'νηπιαγωγ', 'ταξη', 'ταξε', 'θρανι', 'μαθητ', 'μαθημ',
+    'δασκαλ', 'διευθυντ', 'προαυλι', 'διαλειμμ', 'τσαντ', 'κασετιν', 'μολυβ', 'μαρκαδορ',
+    'πινελ', 'μπογι', 'τετραδι', 'σβυστρ', 'γομα', 'γομεσ', 'πινακ', 'κιμωλι', 'βιβλι',
+    'βιβλιοθηκ', 'αναγνωσ', 'διαβαζ', 'γραμμ', 'αλφαβητ', 'λεξη', 'λεξε', 'λεξουλ', 'αριθμ',
+    'μετρα', 'μετρημ', 'μαθηματικ', 'χρωμ', 'σχημ', 'μουσικ', 'τραγουδ', 'ζωγραφ', 'εκδρομ',
+    'γυμναστ', 'παιχνιδ', 'μπαλ', 'κουκλ', 'ποδηλατ', 'οικογενει', 'σπιτ', 'σπιτακ', 'μαμα',
+    'μητερ', 'μπαμπ', 'πατερ', 'γονει', 'παππου', 'γιαγι', 'αδελφ', 'αδερφ', 'διδυμ', 'ξαδελφ',
+    'ξαδερφ', 'θειοσ', 'θεια', 'μωρ', 'παιδ', 'αγορ', 'κοριτσ', 'γενεθλι', 'μεγαλων', 'δοντ',
+    'δοντακ', 'υπνο', 'καληνυχτ', 'φαγητ', 'λαχανικ', 'φρουτ'
+  ]
+};
+
+let _catKeywordsCache = null;
+const getCategoryKeywords = () => {
+  if (!_catKeywordsCache) {
+    _catKeywordsCache = Object.fromEntries(
+      Object.entries(RAW_CATEGORIES).map(([k, list]) => [k, list.map(cleanStem)])
+    );
+  }
+  return _catKeywordsCache;
+};
+
+ function initMiniWidget(widget, allBooks) {
+    const searchInput = widget.querySelector('.mini-lib-search');
+    const catBar = widget.querySelector('.mini-lib-cats');
+    const grid = widget.querySelector('.mini-lib-grid');
+    const scrollArea = widget.querySelector('.mini-lib-scroll-area');
+    const loader = widget.querySelector('.mini-lib-loader');
+    let activeCategory = 'all';
+    
+  
+
+    if (searchInput) {
+      searchInput.value = '';
+      // ΠΡΟΣΘΗΚΗ: Δυναμική εμφάνιση του συνόλου των βιβλίων στο placeholder
+      searchInput.placeholder = `🔍 Αναζήτηση σε ${allBooks.length} βιβλία...`;
+    }
+    
+  let filteredBooks = [...allBooks];
+    const initialShuffled = [...filteredBooks]; // Κρατάει την αρχική τυχαία σειρά
+    let currentIndex = 0;
+    const BATCH_SIZE = 12; 
+    let isRendering = false;
+    let renderTimeout; // ΠΡΟΣΘΗΚΗ: Θα ελέγχει τη φόρτωση
+    
+const toMiniCoverUrl = (url) => {
+      if (!url || typeof url !== 'string' || url.startsWith('data:')) return errorImg;
+      if (!/(?:blogger\.googleusercontent\.com|bp\.blogspot\.com)/i.test(url) || /-rw(?:\/|$|\?)/i.test(url)) return url;
+      return url
+        .replace(/\/(s\d+|w\d+-h\d+)[^\/]*\//, '/s360-rw/')
+        .replace(/=(?:s\d+|w\d+-h\d+|w\d+|h\d+)[^\/]*$/, '=s360-rw')
+        .replace(/(\/img\/a\/[A-Za-z0-9_-]+)$/, '$1=s360-rw');
+    };
+
+    function createCard(book) {
+      const safeBook = book || {};
+      const a = document.createElement('a');
+      const safeTitle = safeBook.title || "Χωρίς Τίτλο";
+      const rawImg = safeBook.image_url || errorImg;
+      const safeImg = rawImg === errorImg ? errorImg : toMiniCoverUrl(rawImg);
+
+      a.href = `${MOTHER_PAGE}?book=${createSlug(safeTitle)}`;
+      a.className = "mini-book-card";
+      a.title = safeTitle;
+
+      a.innerHTML = `
+        <div class="mini-cover-wrap">
+           <img class="mini-cover" loading="lazy" decoding="async">
+        </div>
+        <h4 class="mini-book-title"></h4>
+      `;
+
+      const imgEl = a.querySelector('.mini-cover');
+      imgEl.onerror = function() {
+        if (safeImg !== rawImg && this.src !== rawImg) {
+          this.src = rawImg;
+          return;
+        }
+        this.onerror = null;
+        this.src = errorImg;
+      };
+      imgEl.src = safeImg;
+      a.querySelector('.mini-book-title').textContent = safeTitle;
+
+      return a;
+    }
+
+    function loadBatch() {
+      if (isRendering || currentIndex >= filteredBooks.length) return;
+      
+      isRendering = true;
+      loader.style.display = 'flex'; 
+      // Αφαιρέθηκε το loader.innerHTML="..." γιατί το spinner υπάρχει ήδη στο HTML!
+
+     renderTimeout = setTimeout(() => {
+        const batch = filteredBooks.slice(currentIndex, currentIndex + BATCH_SIZE);
+        const frag = document.createDocumentFragment();
+        batch.forEach(book => frag.appendChild(createCard(book)));
+        grid.appendChild(frag);
+        currentIndex += BATCH_SIZE;
+        isRendering = false;
+
+        if (currentIndex >= filteredBooks.length) {
+          loader.style.display = 'none';
+        } else {
+          observer.unobserve(loader);
+          observer.observe(loader);
+        }
+      }, 50); 
+    }
+
+    let debounceTimer;
+
+    function applyMiniFilters() {
+      const query = searchInput ? searchInput.value.toLowerCase().trim() : '';
+      const normalizedQuery = cleanStem(query);
+      const catKeywords = activeCategory !== 'all' ? (getCategoryKeywords()[activeCategory] || []) : null;
+
+      if (query === '' && activeCategory === 'all') {
+        filteredBooks = [...initialShuffled];
+      } else {
+        filteredBooks = allBooks.filter(b => {
+          const norm = b._norm || (b._norm = cleanStem(b?.title));
+          const matchSearch = normalizedQuery === '' || norm.includes(normalizedQuery);
+          if (!matchSearch) return false;
+          if (!catKeywords) return true;
+          const words = b._words || (b._words = norm.split(/[^a-zα-ω0-9]+/).filter(Boolean));
+          return words.some(word => catKeywords.some(kw => word.startsWith(kw)));
+        });
+      }
+
+      if (searchInput && query === '') {
+        searchInput.placeholder = `🔍 Αναζήτηση σε ${filteredBooks.length} βιβλία...`;
+      }
+
+      grid.innerHTML = '';
+      currentIndex = 0;
+      scrollArea.scrollTop = 0;  // Για το κάθετο scroll (PC)
+      scrollArea.scrollLeft = 0; // Για το οριζόντιο scroll (Κινητό)
+      isRendering = false;
+
+      if (filteredBooks.length === 0) {
+        grid.innerHTML = '<div class="mini-lib-empty">😕 Δεν βρέθηκε βιβλίο...</div>';
+        loader.style.display = 'none';
+      } else {
+        loadBatch();
+      }
+    }
+
+    if (searchInput) {
+      searchInput.addEventListener('input', () => {
+        clearTimeout(renderTimeout);
+        isRendering = true;
+        loader.style.display = 'flex';
+
+        clearTimeout(debounceTimer);
+        debounceTimer = setTimeout(applyMiniFilters, 250);
+      });
+    }
+
+    if (catBar) {
+      catBar.addEventListener('click', (e) => {
+        const btn = e.target.closest('.mini-cat-btn');
+        if (!btn) return;
+
+        clearTimeout(renderTimeout);
+        clearTimeout(debounceTimer);
+        isRendering = true;
+
+        const selectedCat = btn.dataset.cat || 'all';
+        activeCategory = (activeCategory === selectedCat && selectedCat !== 'all') ? 'all' : selectedCat;
+
+        catBar.querySelectorAll('.mini-cat-btn').forEach(b => {
+          b.classList.toggle('active', b.dataset.cat === activeCategory);
+        });
+
+        // Κεντράρει απαλά το επιλεγμένο κουμπί στην οριζόντια μπάρα του κινητού
+        const activeBtn = catBar.querySelector('.mini-cat-btn.active');
+        if (activeBtn) {
+          const targetScroll = activeBtn.offsetLeft - (catBar.clientWidth / 2) + (activeBtn.offsetWidth / 2);
+          catBar.scrollTo({ left: targetScroll, behavior: 'smooth' });
+        }
+
+        applyMiniFilters();
+      });
+    }
+
+    const observer = new IntersectionObserver(entries => {
+      if (entries[0].isIntersecting && !isRendering) loadBatch();
+    }, { 
+      root: scrollArea, 
+      rootMargin: "150px" 
+    });
+    
+    observer.observe(loader);
+
+    // 🔥 Η ΜΑΓΙΚΗ ΓΡΑΜΜΗ ΠΟΥ ΕΛΕΙΠΕ! 🔥
+    // Φορτώνουμε ρητά τα πρώτα 12 βιβλία με το που ανοίγει η σελίδα, 
+    // για να γεμίσει το κουτί και να δημιουργηθεί το scroll!
+    loadBatch();
+ }
+};
+
+scheduleBelowFold(initPieriaWidget);
+})();
+
+
+;(() => {
+   "use strict";
+
+    // vivliothk
+  // vivliothk
+    const hydrateLazyIframe = (ifr) => {
+        if (!ifr) return;
+        const ds = ifr.getAttribute("data-src");
+        const cs = ifr.getAttribute("src") || "";
+        if (ds && (!cs || cs === "about:blank")) {
+            ifr.src = ds;
+            ifr.removeAttribute("data-src");
+        }
+    };
+
+    const triggerFullscreen = (iframeId) => {
+        const fIframe = document.getElementById(iframeId);
+        if (!fIframe) return;
+        hydrateLazyIframe(fIframe);
+
+        const fallbackOpen = () => {
+            const targetUrl = fIframe.getAttribute("src") || fIframe.getAttribute("data-src");
+            if (targetUrl && targetUrl !== "about:blank") {
+                const newWin = window.open(targetUrl, "_blank");
+                if (!newWin || newWin.closed || typeof newWin.closed === "undefined") {
+                    window.location.href = targetUrl;
+                }
+            }
+        };
+
+        if (fIframe.requestFullscreen) {
+            const p = fIframe.requestFullscreen();
+            // Αν το API υπάρχει αλλά το browser το μπλοκάρει (π.χ. iPhone iframe ή λείπει το allow="fullscreen"), πιάνουμε την αποτυχία!
+            if (p && p.catch) p.catch(fallbackOpen);
+        } else if (fIframe.webkitRequestFullscreen) { // Safari / Chrome
+            const p = fIframe.webkitRequestFullscreen();
+            if (p && p.catch) p.catch(fallbackOpen);
+        } else if (fIframe.mozRequestFullScreen) { // Firefox
+            fIframe.mozRequestFullScreen();
+        } else if (fIframe.msRequestFullscreen) { // IE11
+            fIframe.msRequestFullscreen();
+        } else {
+            // FALLBACK αν δεν υποστηρίζεται καθόλου το API (Παλιά iPhones)
+            fallbackOpen();
+        }
+    };
+
+    // Κρατάμε και τα δύο ονόματα (PC & Mobile) για να λειτουργούν αυτόματα τα κουμπιά στο HTML σου!
+    window.openLibraryFullscreen = () => triggerFullscreen("flipbook-iframe");
+    window.openLibraryFullscreenMobile = () => triggerFullscreen("flipbook-iframe-mobile");
+
+  // 2. Μηχανισμός Ελαφριάς Βιτρίνας YouTube & Κουμπιού Εγγραφής (Κοινός για PC & Mobile)
+    const initApp = () => {
+        const platforms = [
+            { boxId: "video-widget-box", ytId: "yt-player" },
+            { boxId: "video-widget-box-mobile", ytId: "yt-player-mobile" }
+        ];
+
+  const lazyFlipbooks = document.querySelectorAll('#flipbook-iframe[data-src], #flipbook-iframe-mobile[data-src]');
+        if (lazyFlipbooks.length) {
+            if ('IntersectionObserver' in window) {
+                const fbObs = new IntersectionObserver((entries) => {
+                    entries.forEach(ent => {
+                        if (ent.isIntersecting) {
+                            fbObs.unobserve(ent.target);
+                            hydrateLazyIframe(ent.target);
+                        }
+                    });
+                }, { rootMargin: '350px' });
+                lazyFlipbooks.forEach(ifr => fbObs.observe(ifr));
+            } else {
+                lazyFlipbooks.forEach(hydrateLazyIframe);
+            }
+        }
+
+        const iframeBoxes = [];
+
+        platforms.forEach(p => {
+            const box = document.getElementById(p.boxId);
+            if (!box) return;
+            const subBtn = box.querySelector('.video-sub-action');
+            if (subBtn && !subBtn.dataset.listenerAdded) {
+                subBtn.addEventListener('click', () => subBtn.classList.add('is-hidden'));
+                subBtn.dataset.listenerAdded = "true";
+            }
+
+            const ytEl = document.getElementById(p.ytId);
+            if (!ytEl) return;
+
+            if (ytEl.classList.contains("yt-lite-player")) {
+                if (ytEl.dataset.liteBound === "1") return;
+                ytEl.dataset.liteBound = "1";
+                const vid = ytEl.dataset.ytid || "aiD4_p6UzOo";
+                const thumbImg = ytEl.querySelector("img");
+                if (thumbImg) {
+                    const fallbackJpg = `https://i.ytimg.com/vi/${vid}/hqdefault.jpg`;
+                    thumbImg.addEventListener("load", () => {
+                        if (thumbImg.naturalWidth > 0 && thumbImg.naturalWidth <= 120 && thumbImg.src !== fallbackJpg) {
+                            thumbImg.src = fallbackJpg;
+                        }
+                    });
+                    thumbImg.addEventListener("error", () => {
+                        if (thumbImg.src !== fallbackJpg) thumbImg.src = fallbackJpg;
+                    });
+                }
+
+                const activateVideo = () => {
+                    if (subBtn) subBtn.classList.add("is-hidden");
+                    const ifr = document.createElement("iframe");
+                    ifr.id = p.ytId;
+                    ifr.src = `https://www.youtube.com/embed/${vid}?autoplay=1&playsinline=1&rel=0&modestbranding=1&iv_load_policy=3&enablejsapi=1`;
+                    ifr.title = ytEl.getAttribute("aria-label") || "Το σχολείο από ψηλά";
+                    ifr.setAttribute("frameborder", "0");
+                    ifr.setAttribute("allow", "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share");
+                    ifr.setAttribute("allowfullscreen", "");
+                    ifr.style.cssText = "position:absolute;inset:0;width:100%;height:100%;border:0;";
+                    ytEl.replaceWith(ifr);
+                };
+
+                ytEl.addEventListener("click", activateVideo, { once: true });
+                ytEl.addEventListener("keydown", (e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        activateVideo();
+                    }
+                });
+            } else {
+                iframeBoxes.push({ box, p });
+            }
+        });
+
+        if (!iframeBoxes.length) return;
+
+        const setupPlayers = () => {
+            iframeBoxes.forEach(({ box, p }) => {
+                const ytPlayerEl = document.getElementById(p.ytId);
+                if (!ytPlayerEl) return;
+                const subBtn = box.querySelector('.video-sub-action');
+                const initPlayer = () => {
+                    new YT.Player(p.ytId, {
+                        events: {
+                            'onStateChange': (e) => {
+                                if (e.data === 1 && subBtn) subBtn.classList.add('is-hidden');
+                            }
+                        }
+                    });
+                };
+                if (ytPlayerEl.tagName.toLowerCase() === 'iframe') {
+                    const currentSrc = ytPlayerEl.getAttribute('src') || '';
+                    if (currentSrc && !currentSrc.includes('enablejsapi=1')) {
+                        ytPlayerEl.addEventListener('load', initPlayer, { once: true });
+                        ytPlayerEl.src = currentSrc + (currentSrc.includes('?') ? '&' : '?') + 'enablejsapi=1';
+                        return;
+                    }
+                }
+                initPlayer();
+            });
+        };
+
+        let ytBooted = false;
+        const loadYtWhenNear = () => {
+            if (ytBooted) return;
+            ytBooted = true;
+            if (window.YT && window.YT.Player) {
+                setupPlayers();
+            } else {
+                window.ytReadyCallbacks = window.ytReadyCallbacks || [];
+                window.ytReadyCallbacks.push(setupPlayers);
+                if (!window.ytApiLoading) {
+                    window.ytApiLoading = true;
+                    const tag = document.createElement('script');
+                    tag.src = "https://www.youtube.com/iframe_api";
+                    const firstScriptTag = document.getElementsByTagName('script')[0];
+                    firstScriptTag.parentNode.insertBefore(tag, firstScriptTag);
+                    const existingOnReady = window.onYouTubeIframeAPIReady;
+                    window.onYouTubeIframeAPIReady = () => {
+                        if (typeof existingOnReady === 'function') existingOnReady();
+                        window.ytReadyCallbacks.forEach(cb => cb());
+                        window.ytReadyCallbacks = [];
+                    };
+                }
+            }
+        };
+
+        if ('IntersectionObserver' in window) {
+            const ytObs = new IntersectionObserver((entries) => {
+                if (entries.some(e => e.isIntersecting)) {
+                    ytObs.disconnect();
+                    loadYtWhenNear();
+                }
+            }, { rootMargin: '300px' });
+            iframeBoxes.forEach(({ box }) => ytObs.observe(box));
+        } else {
+            loadYtWhenNear();
+        }
+    };
+
+  scheduleBelowFold(initApp);
+})();
+
+
+;(() => {
+    "use strict";
+  // xronokapsoyla
+    const CONFIG = Object.freeze({
+        labels: ["Δράσεις 14-25"], 
+        fallbackImg: "https://images.unsplash.com/photo-1524661135-423995f22d0b?auto=format&fit=crop&w=600&q=80"
+    });
+
+    const DOM = {};
+
+ const Utils = {
+      cleanText: (htmlStr) => {
+            if (!htmlStr) return "";
+            if (!htmlStr.includes('<') && !htmlStr.includes('&')) return htmlStr.replace(/\s+/g, ' ').trim();
+            const spacedStr = htmlStr.replace(/<\/?(p|div|br|h[1-6]|li|blockquote|table|tr|th|td|ul|ol)[^>]*>/gi, ' ');
+            const doc = new DOMParser().parseFromString(spacedStr, 'text/html');
+            doc.querySelectorAll('script, style').forEach(el => el.remove());
+            return (doc.body.textContent || doc.body.innerText || "").replace(/\s+/g, ' ').trim();
+        }
+    };
+
+  const STC_CARD_KEY = 'dimper_stc_card_v1';
+
+  const MobileDataEngine = {
+      isFetching: false,
+      validLabels: null,
+      lastSharedUrl: "",
+      fetchPosts: async (forceReRoll = false) => {
+            if (MobileDataEngine.isFetching) return;
+            MobileDataEngine.isFetching = true;
+
+            try {
+                if (!forceReRoll) {
+                    try {
+                        const rawCard = sessionStorage.getItem(STC_CARD_KEY);
+                        if (rawCard) {
+                            const c = JSON.parse(rawCard);
+                            if (c && (Date.now() - c.ts < 300000) && c.link && c.link !== "#") {
+                                MobileUIEngine.updateCard(c.img, c.title, c.desc, c.badge, c.date, c.link, true);
+                                return;
+                            }
+                        }
+                    } catch (e) {}
+                }
+                // Fast-path: 0 αιτήματα δικτύου αν έχει ήδη κατέβει το κοινό ιστορικό αναρτήσεων!
+                const shared = SharedBlogData.peekCachedPostsSummary();
+                if (shared) {
+                    const actionTuples = shared.filter(tup => {
+                        const normCats = (tup[4] || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+                        return normCats.includes("δρασει") && tup[3];
+                    });
+                    if (actionTuples.length > 0) {
+                        const nowMs = Date.now();
+                        const olderTuples = actionTuples.filter(tup => (nowMs - new Date(tup[0]).getTime()) / 86400000 > 365);
+                        const pool = (olderTuples.length > 0 && Math.random() > 0.15) ? olderTuples : actionTuples;
+                        let pick = pool[Math.floor(Math.random() * pool.length)];
+                        if (pool.length > 1 && pick[2] === MobileDataEngine.lastSharedUrl) {
+                            pick = pool[(pool.indexOf(pick) + 1) % pool.length];
+                        }
+                        MobileDataEngine.lastSharedUrl = pick[2];
+
+                      const imgSrc = pick[3]
+                            .replace(/\/(s\d+|w\d+-h\d+)[^\/]*\//, "/s600-rw/")
+                            .replace(/=(?:[swh]\d+[^/?#]*|d)$/i, "=s600-rw")
+                            .replace("/default.jpg", "/hqdefault.jpg")
+                            .replace(/^http:\/\//i, "https://");
+                        let desc = pick[5] || "";
+                        if (desc.length > 80) {
+                            const lastSpace = desc.lastIndexOf(" ", 80);
+                            desc = desc.substring(0, lastSpace > 0 ? lastSpace : 80) + "...";
+                        }
+                        const pubDate = new Date(pick[0]);
+                        const months = ['Ιαν', 'Φεβ', 'Μάρ', 'Απρ', 'Μάι', 'Ιούν', 'Ιούλ', 'Αύγ', 'Σεπ', 'Οκτ', 'Νοέ', 'Δεκ'];
+                        const dateStr = `${months[pubDate.getMonth()]} ${pubDate.getFullYear()}`;
+                        const diffDays = (nowMs - pubDate.getTime()) / 86400000;
+                        const yearsAgo = Math.max(0, Math.floor(diffDays / 365.25));
+                        const badgeText = yearsAgo === 0 ? "Πρόσφατο" : yearsAgo === 1 ? "Πέρυσι" : `${yearsAgo} Χρόνια Πριν`;
+
+                        MobileUIEngine.updateCard(imgSrc, pick[1] || "Χωρίς Τίτλο", desc, badgeText, dateStr, pick[2] || "#");
+                        return;
+                    }
+                }
+
+                if (!MobileDataEngine.validLabels) {
+                    const STC_LABELS_KEY = 'dimper_stc_labels_v1';
+                    try {
+                        const rawLbl = sessionStorage.getItem(STC_LABELS_KEY);
+                        if (rawLbl) {
+                            const parsedLbl = JSON.parse(rawLbl);
+                            if (parsedLbl && (Date.now() - parsedLbl.ts < 1800000) && Array.isArray(parsedLbl.labels) && parsedLbl.labels.length) {
+                                MobileDataEngine.validLabels = parsedLbl.labels;
+                            }
+                        }
+                    } catch (e) {}
+
+                    if (!MobileDataEngine.validLabels) {
+                        const catRes = await fetch('/feeds/posts/summary?alt=json&max-results=0');
+                        const catData = await catRes.json();
+                        const allCategories = catData.feed.category || [];
+
+                        MobileDataEngine.validLabels = allCategories
+                            .map(c => c.term)
+                            .filter(term => {
+                                const cleanTerm = term.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+                                return cleanTerm.includes("δρασει");
+                            });
+
+                        if (MobileDataEngine.validLabels.length === 0) {
+                            MobileDataEngine.validLabels = CONFIG.labels;
+                        }
+                        try { sessionStorage.setItem(STC_LABELS_KEY, JSON.stringify({ ts: Date.now(), labels: MobileDataEngine.validLabels })); } catch (e) {}
+                    }
+                }
+
+                const randomLabel = MobileDataEngine.validLabels[Math.floor(Math.random() * MobileDataEngine.validLabels.length)];
+                const encodedLabel = encodeURIComponent(randomLabel);
+
+                // Άμεσο φίλτρο παλιών αναρτήσεων (>1 έτους) απευθείας στο API χωρίς επαναληπτικές κληρώσεις!
+              // Άμεσο φίλτρο παλιών αναρτήσεων (>1 έτους) μέσω ελαφριάς σύνοψης (/summary)
+                const preferOlder = Math.random() > 0.15;
+                let publishedMax = preferOlder ? new Date(Date.now() - 365 * 86400000).toISOString() : "";
+                let metaUrl = `/feeds/posts/summary/-/${encodedLabel}?alt=json&max-results=1${publishedMax ? `&published-max=${encodeURIComponent(publishedMax)}` : ""}`;
+                let metaData = await fetch(metaUrl).then(r => r.json());
+                let totalPosts = parseInt(metaData.feed?.openSearch$totalResults?.$t || "0", 10);
+
+                if (totalPosts === 0 && publishedMax) {
+                    publishedMax = "";
+                    metaData = await fetch(`/feeds/posts/summary/-/${encodedLabel}?alt=json&max-results=1`).then(r => r.json());
+                    totalPosts = parseInt(metaData.feed?.openSearch$totalResults?.$t || "0", 10);
+                }
+                if (totalPosts === 0) throw new Error("Δεν βρέθηκαν αναρτήσεις.");
+
+                let randomIndex = Math.floor(Math.random() * totalPosts) + 1;
+                if (totalPosts > 1 && randomIndex === MobileDataEngine.lastIndex) {
+                    randomIndex = (randomIndex % totalPosts) + 1;
+                }
+                MobileDataEngine.lastIndex = randomIndex;
+
+                let currentIndex = randomIndex;
+                while (currentIndex > 500) {
+                    let skipUrl = `/feeds/posts/summary/-/${encodedLabel}?alt=json&max-results=1&start-index=500`;
+                    if (publishedMax) skipUrl += `&published-max=${encodeURIComponent(publishedMax)}`;
+                    const skipData = await fetch(skipUrl).then(r => r.json());
+                    if (!skipData.feed?.entry?.length) {
+                        currentIndex = 1;
+                        publishedMax = "";
+                        break;
+                    }
+                    publishedMax = skipData.feed.entry[0].published.$t;
+                    currentIndex -= 499;
+                }
+
+                let finalUrl = `/feeds/posts/summary/-/${encodedLabel}?alt=json&max-results=1&start-index=${currentIndex}`;
+                if (publishedMax) finalUrl += `&published-max=${encodeURIComponent(publishedMax)}`;
+                const finalData = await fetch(finalUrl).then(r => r.json());
+
+                let entry = finalData.feed?.entry?.[0];
+                if (!entry) {
+                    const safeData = await fetch(`/feeds/posts/summary/-/${encodedLabel}?alt=json&max-results=1`).then(r => r.json());
+                    entry = safeData.feed?.entry?.[0];
+                    if (!entry) throw new Error("Δεν βρέθηκαν καθόλου αναρτήσεις.");
+                }
+
+                if (!entry.media$thumbnail && !entry.content?.$t) {
+                    const altHref = entry.link?.find(l => l.rel === 'alternate')?.href;
+                    if (altHref) {
+                        try {
+                            const pPath = new URL(altHref, window.location.origin).pathname;
+                            const fullRes = await fetch(`/feeds/posts/default?alt=json&path=${encodeURIComponent(pPath)}`);
+                            if (fullRes.ok) {
+                                const fullJson = await fullRes.json();
+                                if (fullJson?.feed?.entry?.[0]?.content) entry.content = fullJson.feed.entry[0].content;
+                            }
+                        } catch (e) {}
+                    }
+                }
+
+                MobileDataEngine.processSingleEntry(entry);
+
+            } catch (err) {
+                console.warn('Χρονοκάψουλα:', err.message);
+                MobileUIEngine.updateCard(
+                    CONFIG.fallbackImg, 
+                    "Σφάλμα Φόρτωσης", 
+                    "Δεν μπορέσαμε να ανακτήσουμε τη μνήμη.", 
+                    "Σφάλμα", 
+                    "--", 
+                    "#"
+                );
+            } finally {
+                MobileDataEngine.isFetching = false;
+            }
+        },
+
+      processSingleEntry: (entry) => {
+            if (!entry) return;
+            
+            // Η έτοιμη συνάρτηση Utils.cleanText αποκωδικοποιεί τα HTML Entities με ασφάλεια
+            const title = Utils.cleanText(entry.title?.$t) || 'Χωρίς Τίτλο';
+          // Ασφαλής πλοήγηση στον πίνακα link με χρήση Optional Chaining (?.)
+            const postLink = entry.link?.find(l => l.rel === 'alternate')?.href || '#';
+
+            let imgSrc = CONFIG.fallbackImg;
+  if (entry.media$thumbnail) {
+                imgSrc = entry.media$thumbnail.url
+                    .replace(/\/(s\d+|w\d+-h\d+)[^\/]*\//, "/s600-rw/")
+                    .replace(/=(?:[swh]\d+[^/?#]*|d)$/i, "=s600-rw");
+              // Αναβάθμιση ανάλυσης για τις μικρογραφίες ενσωματωμένων βίντεο YouTube (από 120p σε 480p)
+                if (imgSrc.includes('youtube.com') || imgSrc.includes('ytimg.com')) {
+                    // ΝΕΟ: Η κάθετος (/) διασφαλίζει ότι αντικαθίσταται αυστηρά ΜΟΝΟ το ακριβές αρχείο
+                    imgSrc = imgSrc.replace('/default.jpg', '/hqdefault.jpg');
+                }
+         } else if (entry.content?.$t) {
+                // Επιτρέπουμε τόσο τα μονά όσο και τα διπλά εισαγωγικά, καθιστώντας την αναζήτηση case-insensitive (i)
+                const imgMatch = entry.content.$t.match(/<img[^>]+src=["']([^"'>]+)["']/i);
+                if (imgMatch) imgSrc = imgMatch[1];
+            }
+
+            // Αυτόματη μετατροπή σε HTTPS για αποφυγή σφαλμάτων Mixed Content σε αναρτήσεις παλιών ετών
+            imgSrc = imgSrc.replace(/^http:\/\//i, 'https://');
+
+          // Ελέγχουμε πρώτα το summary.$t (απαραίτητο για άρθρα με 'read more' break)
+        // Ελέγχουμε πρώτα το summary.$t (απαραίτητο για άρθρα με 'read more' break)
+            let desc = Utils.cleanText(entry.summary?.$t || entry.content?.$t || "");
+            if (desc.length > 80) {
+                // Εύρεση του τελευταίου κενού διαστήματος πριν τον 80ο χαρακτήρα για να μην κόβονται λέξεις
+                const lastSpace = desc.lastIndexOf(' ', 80);
+                desc = desc.substring(0, lastSpace > 0 ? lastSpace : 80) + '...';
+            }
+            const pubDate = new Date(entry.published.$t);
+            const months = ['Ιαν', 'Φεβ', 'Μάρ', 'Απρ', 'Μάι', 'Ιούν', 'Ιούλ', 'Αύγ', 'Σεπ', 'Οκτ', 'Νοέ', 'Δεκ'];
+            const dateStr = `${months[pubDate.getMonth()]} ${pubDate.getFullYear()}`;
+            
+         // Υπολογισμός με βάση τις πραγματικές ημέρες, ώστε τα άρθρα της ίδιας σχολικής χρονιάς να μην εμφανίζονται ως "Πέρυσι" τον χειμώνα
+         // Υπολογισμός με βάση τις πραγματικές ημέρες, ώστε τα άρθρα της ίδιας σχολικής χρονιάς να μην εμφανίζονται ως "Πέρυσι" τον χειμώνα
+            const diffDays = (new Date() - pubDate) / (1000 * 60 * 60 * 24);
+            const yearsAgo = Math.max(0, Math.floor(diffDays / 365.25)); // ΝΕΟ: Αποτροπή παραγωγής αρνητικών αριθμών (-1)
+            let badgeText = yearsAgo === 0 ? "Πρόσφατο" : yearsAgo === 1 ? "Πέρυσι" : `${yearsAgo} Χρόνια Πριν`;
+
+            MobileUIEngine.updateCard(imgSrc, title, desc, badgeText, dateStr, postLink);
+        }
+    };
+
+ const MobileUIEngine = {
+        updateCard: (img, title, desc, badge, date, link, skipSave = false) => {
+            DOM.imgs.forEach(el => {
+                el.src = img;
+                el.onerror = () => {
+                    el.src = CONFIG.fallbackImg;
+                    el.onerror = null;
+                };
+            });
+            DOM.titles.forEach(el => el.innerText = title);
+            DOM.descs.forEach(el => el.innerText = desc || "Διαβάστε περισσότερα...");
+            DOM.badges.forEach(el => el.innerText = badge);
+            DOM.dates.forEach(el => el.innerText = date);
+            DOM.btnLinks.forEach(el => el.href = link);
+            if (!skipSave && link && link !== "#") {
+                try {
+                    sessionStorage.setItem(STC_CARD_KEY, JSON.stringify({ ts: Date.now(), img, title, desc, badge, date, link }));
+                } catch (e) {}
+            }
+        },
+
+      createDust: () => {
+            DOM.widgets.forEach(widget => {
+                if (widget.querySelector('.stc-dust')) return;
+                widget.style.overflow = "hidden"; 
+                widget.style.position = "relative"; 
+                const initPaused = widget._stcInView === false ? "paused" : "";
+                const fragment = document.createDocumentFragment();
+                for (let i = 0; i < 15; i++) {
+                    let dust = document.createElement("div");
+                    dust.className = "stc-dust";
+                    dust.style.pointerEvents = "none";
+                    dust.style.width = dust.style.height = (Math.random() * 4 + 1) + "px";
+                    dust.style.left = (Math.random() * 100) + "%";
+                    dust.style.top = (Math.random() * 100) + "%";
+                    dust.style.animationDuration = (Math.random() * 10 + 5) + "s";
+                    dust.style.animationDelay = (Math.random() * 5) + "s";
+                    if (initPaused) dust.style.animationPlayState = initPaused;
+                    fragment.appendChild(dust);
+                }
+                widget.appendChild(fragment);
+            });
+        },
+
+        createArrowHint: (engineRef) => {
+            DOM.widgets.forEach(widget => {
+                if (widget.querySelector('.stc-arrow')) return; 
+                
+                const arrow = document.createElement('div');
+                arrow.className = 'stc-arrow'; // Το κάναμε class αντί για id για να παίζει παντού
+                arrow.innerHTML = '&#10095;'; 
+                
+                arrow.style.cssText = `
+                    position: absolute; right: 15px; top: 50%; margin-top: -20px;
+                    color: rgba(255, 255, 255, 0.8); font-size: 26px; cursor: pointer;
+                    z-index: 20; user-select: none; padding: 10px; text-shadow: 0 2px 4px rgba(0,0,0,0.5);
+                `;
+                
+               arrow.addEventListener('click', (e) => {
+                    e.preventDefault(); e.stopPropagation();
+                    engineRef.triggerReRoll();
+                });
+
+                widget.appendChild(arrow);
+                
+          if (typeof arrow.animate === 'function') {
+                    arrow._anim = arrow.animate([
+                        { transform: 'translateX(0)', opacity: 0.5 },
+                        { transform: 'translateX(6px)', opacity: 1 },
+                        { transform: 'translateX(0)', opacity: 0.5 }
+                    ], { duration: 1500, iterations: Infinity, easing: 'ease-in-out' });
+                    if (!widget._stcInView) arrow._anim.pause();
+                }
+            });
+        }
+    };
+const SwipeEngine = {
+        startX: 0,
+        startY: 0,
+        isDragging: false, // <-- Προστέθηκε για το PC!
+        isZooming: false, // <-- ΝΕΟ: Παρακολούθηση κατάστασης ζουμ
+        
+  init: () => {
+            DOM.widgets.forEach(widget => {
+                // Επιτρέπει το κάθετο scroll ΚΑΙ τη μεγέθυνση (pinch-to-zoom)
+                widget.style.touchAction = "pan-y pinch-zoom";
+                
+             // --- 1. ΑΦΗ (ΚΙΝΗΤΟ) ---
+                widget.addEventListener('touchstart', (e) => {
+                    if (e.touches.length > 1) {
+                        SwipeEngine.isZooming = true;
+                        return; // Ακύρωση ανίχνευσης αν χρησιμοποιούνται πολλά δάχτυλα (π.χ. Ζουμ)
+                    }
+                    SwipeEngine.isZooming = false; // Επαναφορά σε κανονικό άγγιγμα
+                    SwipeEngine.startX = e.changedTouches[0].screenX;
+                    SwipeEngine.startY = e.changedTouches[0].screenY;
+                }, { passive: true });
+                
+             widget.addEventListener('touchend', (e) => {
+                    // Ενσωμάτωση του ελέγχου isZooming για πλήρη αποτροπή swipe αν προηγήθηκε ζουμ
+                    if (e.changedTouches.length > 1 || e.touches.length > 0 || SwipeEngine.isZooming) return; 
+                    
+                    const endX = e.changedTouches[0].screenX;
+                    const endY = e.changedTouches[0].screenY;
+                    
+                   // ΜΕΣΑ ΣΤΟ touchend (ΚΙΝΗΤΟ)
+                    const deltaX = Math.abs(SwipeEngine.startX - endX);
+                    const deltaY = Math.abs(SwipeEngine.startY - endY);
+                    
+                    // Απαιτούμε η οριζόντια κίνηση (swipe) να είναι τουλάχιστον διπλάσια από την κάθετη (scroll)
+                    if (deltaX > 50 && deltaX > deltaY * 2) SwipeEngine.triggerReRoll();
+                }, { passive: true });
+
+                // --- 2. ΠΟΝΤΙΚΙ (ΥΠΟΛΟΓΙΣΤΗΣ) ---
+                widget.style.cursor = "grab";
+                widget.style.userSelect = "none";
+                widget.ondragstart = () => false;
+
+                widget.addEventListener('mousedown', (e) => {
+                    if (e.target.closest('a') || e.button !== 0) return;
+                    SwipeEngine.isDragging = true;
+                    SwipeEngine.startX = e.pageX;
+                    SwipeEngine.startY = e.pageY;
+                    widget.style.cursor = "grabbing";
+                });
+            });
+
+            // Το mouseup μπαίνει στο window για να μην κολλάει αν βγει το ποντίκι έξω
+            window.addEventListener('mouseup', (e) => {
+                if (!SwipeEngine.isDragging) return;
+                SwipeEngine.isDragging = false;
+                
+                DOM.widgets.forEach(w => w.style.cursor = "grab");
+           const deltaX = Math.abs(SwipeEngine.startX - e.pageX);
+                const deltaY = Math.abs(SwipeEngine.startY - e.pageY);
+                // Ακυρώνουμε την αλλαγή αν ο χρήστης απλώς μαρκάρει κείμενο προς αντιγραφή
+                const hasSelectedText = window.getSelection().toString().trim().length > 0;
+                if (deltaX > 80 && deltaX > deltaY && !hasSelectedText) SwipeEngine.triggerReRoll();
+            });
+        },
+        
+     triggerReRoll: () => {
+            if (MobileDataEngine.isFetching) return;
+            SwipeEngine.lastSwipeTs = Date.now();
+            document.querySelectorAll('.stc-polaroid.is-revealed').forEach(p => p.classList.remove('is-revealed'));
+            
+            DOM.widgets.forEach(widget => {
+          
+                widget.style.transition = "opacity 0.3s";
+                widget.style.opacity = "0.5";
+                widget.style.pointerEvents = "none"; // Αποτροπή κλικ κατά τη διάρκεια της φόρτωσης
+            });
+            
+         DOM.titles.forEach(title => title.innerText = "Αναζήτηση μνήμης...");
+            
+            MobileDataEngine.fetchPosts(true).finally(() => {
+                DOM.widgets.forEach(widget => {
+                    widget.style.opacity = "1";
+                    widget.style.pointerEvents = ""; // Επαναφορά της δυνατότητας κλικ μόλις ολοκληρωθεί
+                });
+                MobileUIEngine.createDust(); 
+            });
+        }
+    };
+
+   const MobileApp = {
+        init: () => {
+            // Χρησιμοποιούμε querySelectorAll για να πιάσουμε ΚΑΙ του PC ΚΑΙ του κινητού
+            DOM.widgets = document.querySelectorAll("#stc-widget, #stc-widget-mobile");
+            if (DOM.widgets.length === 0) return;
+
+            DOM.imgs = document.querySelectorAll("#stc-image, #stc-image-mobile");
+            DOM.titles = document.querySelectorAll("#stc-title, #stc-title-mobile");
+            DOM.descs = document.querySelectorAll("#stc-desc, #stc-desc-mobile");
+            DOM.badges = document.querySelectorAll("#stc-badge, #stc-badge-mobile");
+            DOM.dates = document.querySelectorAll("#stc-date, #stc-date-mobile");
+            DOM.btnLinks = document.querySelectorAll("#stc-btn-link, #stc-btn-link-mobile");
+
+    MobileUIEngine.createArrowHint(SwipeEngine);
+            SwipeEngine.init();
+
+            document.addEventListener('click', (e) => {
+                if (!window.matchMedia('(hover: none), (pointer: coarse)').matches) return;
+                if (Date.now() - (SwipeEngine.lastSwipeTs || 0) < 450) return;
+                const card = e.target.closest('.stc-polaroid');
+                if (card) {
+                    if (e.target.closest('.stc-btn') && card.classList.contains('is-revealed')) return;
+                    e.preventDefault();
+                    card.classList.toggle('is-revealed');
+                } else {
+                    document.querySelectorAll('.stc-polaroid.is-revealed').forEach(p => p.classList.remove('is-revealed'));
+                }
+            });
+
+            let stcBooted = false;
+            const bootStc = () => {
+                if (stcBooted) return;
+                stcBooted = true;
+                MobileUIEngine.createDust();
+                MobileDataEngine.fetchPosts();
+            };
+
+     observeNearStable(Array.from(DOM.widgets), bootStc, "350px");
+        if ('IntersectionObserver' in window) {
+              const animObs = new IntersectionObserver((entries) => {
+                    entries.forEach(entry => {
+                        entry.target._stcInView = entry.isIntersecting;
+                        const playState = entry.isIntersecting ? '' : 'paused';
+                        entry.target.querySelectorAll('.stc-dust').forEach(d => { d.style.animationPlayState = playState; });
+                        const arr = entry.target.querySelector('.stc-arrow');
+                        if (arr?._anim) {
+                            if (entry.isIntersecting) arr._anim.play();
+                            else arr._anim.pause();
+                        }
+                    });
+                }, { threshold: 0.05 });
+                DOM.widgets.forEach(w => animObs.observe(w));
+            } else {
+                setTimeout(bootStc, 600);
+            }
+        }
+    };
+
+   scheduleBelowFold(MobileApp.init);
+})();
+
+;(() => {
+  "use strict";
+
+  //sansimeraol
+
+ const CONFIG = Object.freeze({
+    jsonUrl: "https://cdn.jsdelivr.net/gh/valantish-sys/pieria-map@main/historyFactsMobile6.json",
+    defaultFact: "Κάθε μέρα είναι μια ευκαιρία να μελετήσουμε το παρελθόν και να χτίσουμε ένα καλύτερο μέλλον.",
+    storagePrefix: "daily_mission_", // Κοινό πρόθεμα για να μοιράζονται την ίδια αποστολή
+    animDelay: 50,
+    initDelay: 200
+  });
+
+  // Κενή μεταβλητή που θα γεμίσει δυναμικά από το API
+  let DATA = null;
+
+  // ==========================================
+  // 2. UTILS & HELPERS
+  // ==========================================
+  const Utils = {
+    // Κομψή αναζήτηση της κατάλληλης αποστολής με ασφάλεια (Fail-safe)
+    generateMission: (factText) => {
+      const text = factText.toLowerCase();
+      let category = 'default';
+
+      // Σαρώνει τις κατηγορίες μόνο αν τα δεδομένα έχουν φορτώσει σωστά
+    if (DATA && DATA.keywordsMap) {
+       for (const [key, keywords] of Object.entries(DATA.keywordsMap)) {
+          // ΔΙΟΡΘΩΣΗ: Ασφαλής μετατροπή του kw σε String πριν εφαρμοστεί το toLowerCase(),
+          // αποτρέποντας κρασαρίσματα αν το JSON περιέχει αριθμούς/χρονολογίες.
+          if (keywords.some(kw => text.includes(String(kw).toLowerCase()))) {
+            category = key;
+            break;
+          }
+        }
+      }
+
+      const missionsList = (DATA && DATA.missions && DATA.missions[category] && DATA.missions[category].length > 0)
+                           ? DATA.missions[category]
+                           : (DATA && DATA.missions && DATA.missions['default'] && DATA.missions['default'].length > 0)
+                              ? DATA.missions['default']
+                              : ["Μοιράσου τη γνώση! Πες το σημερινό ιστορικό γεγονός σε έναν φίλο."]; // Τελικό Fallback
+
+      return missionsList[Math.floor(Math.random() * missionsList.length)];
+    },
+
+    getDateKey: () => {
+      const today = new Date();
+      return `${today.getMonth()}-${today.getDate()}`;
+    },
+
+   // Καθαρίζει τον browser του κινητού από παλιές αποστολές για εξοικονόμηση χώρου
+    cleanOldStorage: (currentKey) => {
+      try { // ΚΡΙΣΙΜΟ: Προστασία από Fatal Error (SecurityError) αν ο χρήστης μπλοκάρει τα cookies/storage
+        Object.keys(localStorage).forEach(key => {
+          if (key.startsWith(CONFIG.storagePrefix) && key !== currentKey) {
+            localStorage.removeItem(key);
+          }
+        });
+      } catch (e) {
+        console.warn("Το localStorage δεν είναι προσβάσιμο για εκκαθάριση.");
+      }
+    }
+  };
+
+  // ==========================================
+  // 3. WIDGET MANAGER
+  // ==========================================
+const WidgetManager = {
+  init: async () => {
+      const dateKey = Utils.getDateKey();
+      const storageKey = `${CONFIG.storagePrefix}${dateKey}`;
+      const HIST_DAY_KEY = "dimper_sansimera_day_v2";
+      Utils.cleanOldStorage(storageKey);
+
+      let currentFact = null;
+      let savedMission = null;
+      try { savedMission = localStorage.getItem(storageKey); } catch (e) {}
+
+      try {
+        const raw = sessionStorage.getItem(HIST_DAY_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.dk === dateKey && parsed.fact) {
+            currentFact = parsed.fact;
+            if (!savedMission && parsed.mission) savedMission = parsed.mission;
+          }
+        }
+      } catch (e) {}
+
+      if (!currentFact || !savedMission) {
+        try {
+          const response = await fetch(CONFIG.jsonUrl);
+          if (!response.ok) throw new Error("Σφάλμα κατά τη λήψη των δεδομένων.");
+          DATA = await response.json();
+        } catch (error) {
+          console.error("Το API απέτυχε. Φόρτωση Fallback:", error);
+          DATA = { historyFactsMobile: {}, missions: {}, keywordsMap: {} };
+        }
+
+        currentFact = (DATA && DATA.historyFactsMobile && DATA.historyFactsMobile[dateKey])
+          ? DATA.historyFactsMobile[dateKey]
+          : CONFIG.defaultFact;
+
+        if (!savedMission) {
+          savedMission = Utils.generateMission(currentFact);
+          try { localStorage.setItem(storageKey, savedMission); } catch (e) {}
+        }
+
+        DATA = null;
+        try {
+          sessionStorage.removeItem("dimper_sansimera_v1");
+          sessionStorage.setItem(HIST_DAY_KEY, JSON.stringify({ dk: dateKey, fact: currentFact, mission: savedMission }));
+        } catch (e) {}
+      }
+
+      // 3. Εφαρμογή των δεδομένων δυναμικά (mobile και pc)
+      const platforms = ['mobile', 'pc'];
+      platforms.forEach(platform => {
+        const factElement = document.getElementById(`history-fact-${platform}`);
+        const missionElement = document.getElementById(`mission-text-${platform}`);
+        
+        // Αν βρει το κουτάκι του Fact (του PC ή του Mobile), το γεμίζει
+        if (factElement) {
+          factElement.style.opacity = '0';
+          factElement.innerHTML = currentFact;
+          
+          setTimeout(() => {
+            window.requestAnimationFrame(() => {
+              factElement.style.transition = "opacity 0.5s ease";
+              factElement.style.opacity = '1';
+            });
+          }, CONFIG.animDelay);
+        }
+
+        // Αν βρει το κουτάκι του Mission (του PC ή του Mobile), το γεμίζει
+        if (missionElement) {
+          missionElement.innerHTML = savedMission;
+        }
+      });
+    },
+toggleContainer: (event, platform) => {
+      if (platform === 'mobile' && navigator.vibrate) navigator.vibrate(15); 
+      
+      const container = document.getElementById(`mission-container-${platform}`);
+      if (container) container.classList.toggle("open");
+    },
+
+ setupOutsideClick: () => {
+      const mMob = document.getElementById("mission-container-mobile");
+      const mPc = document.getElementById("mission-container-pc");
+      const wMob = document.getElementById("history-wrapper-container-mobile");
+      const wPc = document.getElementById("history-wrapper-container-pc");
+
+      const closeHandler = (event) => {
+        if (!mMob?.classList.contains("open") && !mPc?.classList.contains("open")) return;
+        if (event.target.closest?.('[onclick*="toggleMission"]')) return;
+        if (mMob?.classList.contains("open") && wMob && !wMob.contains(event.target)) mMob.classList.remove("open");
+        if (mPc?.classList.contains("open") && wPc && !wPc.contains(event.target)) mPc.classList.remove("open");
+      };
+
+      document.addEventListener("pointerdown", closeHandler, { passive: true });
+    }
+      };
+
+ // ==========================================
+  // 4. ΕΚΚΙΝΗΣΗ ΛΕΙΤΟΥΡΓΙΩΝ
+  // ==========================================
+  // Εξάγουμε και τα δύο toggle functions παγκοσμίως (window) ώστε να τα βλέπει η HTML του site σου
+  window.toggleMissionMobile = (event) => WidgetManager.toggleContainer(event, 'mobile');
+  window.toggleMissionPC = (event) => WidgetManager.toggleContainer(event, 'pc');
+
+const startWidget = () => {
+    const boxes = [document.getElementById("history-wrapper-container-mobile"), document.getElementById("history-wrapper-container-pc")].filter(Boolean);
+    if (!boxes.length) return;
+
+    const run = () => {
+      WidgetManager.init();
+      WidgetManager.setupOutsideClick();
+    };
+
+   observeNearStable(boxes, run, "350px");
+  };
+
+ scheduleBelowFold(startWidget);
+})();
+// διακοπτης
+;(function() {
+  "use strict";
+  if (window.location.pathname !== "/") return;
+  var initMobileGadgetsSwitch = function() {
+    if (!window.matchMedia("(max-width: 768px)").matches && !document.getElementById("HTML16") && !document.getElementById("eortologio-widget-box-mobile")) return;
+   var mainSection = document.getElementById("main");
+    var statsWidget = document.getElementById("HTML14");
+    var blogWidget = document.getElementById("Blog1");
+    var existingWrap = document.getElementById("mob-gadgets-switch-wrap");
+    if (!mainSection || !statsWidget || !blogWidget || (existingWrap && existingWrap.dataset.bound === "1")) return;
+
+    // Διπλή ασπίδα: μαρκάρουμε τα 4 μόνιμα gadgets και βάσει περιεχομένου (αν αλλάξουν ποτέ ID στο μέλλον)
+    mainSection.querySelectorAll(".school-stats-wrapper, .fb-pro-v1, #school-album, .callout-action").forEach(function(el) {
+      var parentWidget = el.closest(".widget");
+      if (parentWidget) parentWidget.classList.add("mgs-keep-visible");
+    });
+
+    var wrap = existingWrap;
+    if (!wrap) {
+      wrap = document.createElement("div");
+      wrap.id = "mob-gadgets-switch-wrap";
+      wrap.innerHTML =
+        '<button type="button" id="mob-gadgets-switch-btn" role="switch" aria-checked="true">' +
+          '<div class="mgs-left">' +
+            '<div class="mgs-icon-box" id="mgs-icon">🧩</div>' +
+            '<div class="mgs-text">' +
+              '<span class="mgs-title" id="mgs-title">Διαδραστική Γωνιά &amp; Εργαλεία</span>' +
+              '<span class="mgs-sub" id="mgs-sub">Πατήστε για απόκρυψη &amp; γρήγορη μετάβαση στα άρθρα 👇</span>' +
+            '</div>' +
+          '</div>' +
+          '<div class="mgs-track" aria-hidden="true">' +
+            '<span class="mgs-thumb"></span>' +
+          '</div>' +
+        '</button>';
+
+      var fbMobileWidget = document.getElementById("HTML16");
+      var anchorWidget = (fbMobileWidget && mainSection.contains(fbMobileWidget)) ? fbMobileWidget : statsWidget;
+      anchorWidget.insertAdjacentElement("afterend", wrap);
+    }
+    wrap.dataset.bound = "1";
+
+    var btn = document.getElementById("mob-gadgets-switch-btn");
+    var iconEl = document.getElementById("mgs-icon");
+    var titleEl = document.getElementById("mgs-title");
+    var subEl = document.getElementById("mgs-sub");
+   var SESSION_KEY = "mgs_tab_hidden";
+    var isHidden = false;
+    try {
+      isHidden = sessionStorage.getItem(SESSION_KEY) === "1";
+    } catch (e) {}
+    var resizeTimer = null;
+
+  // Δυναμική ανάγνωση θερμοκρασίας Κατερίνης από το widget ή ακαριαία από το sessionStorage
+    var getClosedSubtitle = function() {
+      var todayCard = document.querySelector("#hub-weather-container-mobile .c-day-card.today, #hub-weather-container .c-day-card.today");
+      if (todayCard) {
+        var wIcon = todayCard.querySelector(".c-day-icon");
+        var maxEl = todayCard.querySelector(".c-max");
+        var minEl = maxEl ? maxEl.nextElementSibling : null;
+        var feelsEl = todayCard.querySelector(".c-day-front > div:last-child > span");
+
+        var iconTxt = wIcon ? wIcon.textContent.trim() : "🌤️";
+        var maxTxt = maxEl ? maxEl.textContent.trim() : "";
+        var minTxt = minEl ? minEl.textContent.trim() : "";
+        var feelsTxt = feelsEl ? feelsEl.textContent.trim() : "";
+
+        if (maxTxt) {
+          var tempPart = minTxt ? (maxTxt + " / " + minTxt) : maxTxt;
+          var feelsPart = feelsTxt ? (" (Αίσθηση " + feelsTxt + ")") : "";
+          return "📍 Κατερίνη " + iconTxt + " " + tempPart + feelsPart + " — Πατήστε για εμφάνιση";
+        }
+      }
+      try {
+        var rawW = sessionStorage.getItem("dimper_weather_v1");
+        if (rawW) {
+          var parsedW = JSON.parse(rawW);
+          var hr = parsedW && (Date.now() - parsedW.ts < 3600000) && parsedW.data && parsedW.data.hourly;
+          if (hr && Array.isArray(hr.temperature_2m) && hr.temperature_2m.length >= 24) {
+            var dayTemps = hr.temperature_2m.slice(0, 24);
+            var maxT = Math.round(Math.max.apply(null, dayTemps)) + "°";
+            var minT = Math.round(Math.min.apply(null, dayTemps)) + "°";
+            var curH = new Date().getHours();
+            var feelsT = Array.isArray(hr.apparent_temperature) ? (Math.round(hr.apparent_temperature[curH]) + "°") : "";
+            var wCodes = {0:"☀️",1:"🌤️",2:"⛅",3:"☁️",45:"🌫️",48:"🌫️",51:"🌦️",53:"🌦️",55:"🌧️",56:"🌧️",57:"🌧️",61:"🌧️",63:"🌧️",65:"🌧️",66:"🌧️",67:"🌧️",71:"❄️",73:"❄️",75:"❄️",77:"❄️",80:"🌦️",81:"🌧️",82:"🌧️",85:"❄️",86:"❄️",95:"⛈️",96:"⛈️",99:"⛈️"};
+            var ic = wCodes[hr.weather_code && hr.weather_code[12]] || "🌤️";
+            return "📍 Κατερίνη " + ic + " " + maxT + " / " + minT + (feelsT ? " (Αίσθηση " + feelsT + ")" : "") + " — Πατήστε για εμφάνιση";
+          }
+        }
+      } catch (e) {}
+      return "🌤️ Καιρός · 📻 Ράδιο · 🗓️ Ημερολόγιο · 🎯 Κουίζ — Πατήστε για εμφάνιση";
+    };
+
+    var syncButtonVisuals = function() {
+      btn.classList.toggle("is-off", isHidden);
+      btn.setAttribute("aria-checked", String(!isHidden));
+
+      if (isHidden) {
+        iconEl.textContent = "⚡";
+        titleEl.textContent = "Τα έξτρα εργαλεία κρύφτηκαν";
+        subEl.textContent = getClosedSubtitle();
+      } else {
+        iconEl.textContent = "🧩";
+        titleEl.textContent = "Διαδραστική Γωνιά & Εργαλεία";
+        subEl.textContent = "Πατήστε για απόκρυψη & γρήγορη μετάβαση στα άρθρα 👇";
+      }
+    };
+
+    var syncSwitchUI = function() {
+      document.body.classList.toggle("mob-gadgets-hidden", isHidden);
+      syncButtonVisuals();
+    };
+
+    // Αν ήταν κλειστός στην τρέχουσα καρτέλα (π.χ. πάτημα «Πίσω»), εφαρμόζεται αμέσως
+    if (isHidden) {
+      syncSwitchUI();
+      requestAnimationFrame(function() {
+        window.dispatchEvent(new Event("scroll"));
+      });
+    }
+
+    // Μόλις κατέβει ασύγχρονα ο καιρός Κατερίνης, ενημερώνει αυτόματα τον κλειστό διακόπτη
+    var weatherBox = document.getElementById("hub-weather-container-mobile") || document.getElementById("hub-weather-container");
+    if (weatherBox && window.MutationObserver) {
+      var weatherObs = new MutationObserver(function() {
+        if (isHidden) subEl.textContent = getClosedSubtitle();
+      });
+      weatherObs.observe(weatherBox, { childList: true, subtree: true });
+    }
+
+    // Συγχρονισμός και σε επαναφορά από BFCache (κουμπί «Πίσω» σε iOS Safari / Chrome)
+    window.addEventListener("pageshow", function(e) {
+      if (!e.persisted) return;
+      try {
+        isHidden = sessionStorage.getItem(SESSION_KEY) === "1";
+      } catch (err) {}
+      syncSwitchUI();
+    });
+
+    // Επιδιόρθωση καμβά Ξυστού (#HTML24) αν είχε αρχικοποιηθεί με 0x0 όσο ο διακόπτης ήταν κλειστός
+    var repairScratchCanvasIfNeeded = function() {
+      var scratchView = document.getElementById("mobi-scratch-view");
+      var scratchArea = document.getElementById("mobi-scratch-area");
+      var scratchCanvas = document.getElementById("mobi-scratch-canvas");
+      if (!scratchView || !scratchArea || !scratchCanvas) return;
+      if (scratchView.style.display === "none" || scratchCanvas.style.display === "none") return;
+      if (scratchCanvas.width > 0 && scratchCanvas.height > 0) return;
+
+      var rect = scratchArea.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return;
+
+    scratchCanvas.width = rect.width;
+      scratchCanvas.height = rect.height;
+      if (typeof window._paintScratchFoil === "function") {
+        window._paintScratchFoil(scratchCanvas, 40);
+      }
+    };
+
+   var layoutStepTimer = null;
+    btn.addEventListener("click", function() {
+      isHidden = !isHidden;
+      if (navigator.vibrate) navigator.vibrate(12);
+
+      // Καρέ 1 (<2ms): Άμεση κίνηση του διακόπτη στα 120fps χωρίς αναμονή reflow
+      syncButtonVisuals();
+      try {
+        if (isHidden) sessionStorage.setItem(SESSION_KEY, "1");
+        else sessionStorage.removeItem(SESSION_KEY);
+      } catch (e) {}
+
+      // Καρέ 2: Εφαρμογή απόκρυψης/εμφάνισης των 11 εργαλείων αμέσως μόλις ξεκινήσει η κίνηση
+      clearTimeout(layoutStepTimer);
+      clearTimeout(resizeTimer);
+      requestAnimationFrame(function() {
+        layoutStepTimer = setTimeout(function() {
+          if (isHidden) {
+            var activeEl = document.activeElement;
+            if (activeEl && mainSection.contains(activeEl) && !wrap.contains(activeEl) && !blogWidget.contains(activeEl) && !activeEl.closest(".mgs-keep-visible")) {
+              try { activeEl.blur(); } catch (e) {}
+            }
+
+            var ytMob = document.getElementById("yt-player-mobile");
+            if (ytMob && ytMob.contentWindow) {
+              try {
+                ytMob.contentWindow.postMessage('{"event":"command","func":"pauseVideo","args":""}', "*");
+              } catch (e) {}
+            }
+
+            var jukePlayer = document.getElementById("main-juke-player");
+            if (jukePlayer && !jukePlayer.paused && !document.pictureInPictureElement) {
+              try { jukePlayer.pause(); } catch (e) {}
+            }
+
+            var calOverlay = document.getElementById("calendar-overlay");
+            if (calOverlay && calOverlay.style.display === "block") {
+              calOverlay.click();
+            }
+          }
+
+          var prevTop = wrap.getBoundingClientRect().top;
+          document.body.classList.toggle("mob-gadgets-hidden", isHidden);
+          var deltaY = wrap.getBoundingClientRect().top - prevTop;
+          if (Math.abs(deltaY) > 1) {
+            var htmlEl = document.documentElement;
+            var prevBehavior = htmlEl.style.scrollBehavior;
+            htmlEl.style.scrollBehavior = "auto";
+            window.scrollBy(0, deltaY);
+            htmlEl.style.scrollBehavior = prevBehavior;
+          }
+
+          if (!isHidden) repairScratchCanvasIfNeeded();
+          window.dispatchEvent(new Event("resize"));
+          window.dispatchEvent(new Event("scroll"));
+
+          resizeTimer = setTimeout(function() {
+            if (!isHidden) repairScratchCanvasIfNeeded();
+            window.dispatchEvent(new Event("resize"));
+            window.dispatchEvent(new Event("scroll"));
+          }, 200);
+        }, 0);
+      });
+    });
+  };
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initMobileGadgetsSwitch);
+  } else {
+    initMobileGadgetsSwitch();
+  }
+})();
+// συδεσμοι
+;(() => {
+    "use strict";
+
+    const CONFIG = Object.freeze({
+        labels: ["Σύνδεσμοι"],
+        maxResults: 53,
+        defaultEmoji: "📌"
+    });
+
+   const DOM = {};
+
+ const Utils = {
+        // ΝΕΑ: Ασφαλής αποκωδικοποίηση HTML Entities (π.χ. &amp; γίνεται &)
+        decodeHTML: (htmlText) => {
+            const doc = new DOMParser().parseFromString(htmlText, "text/html");
+            return doc.documentElement.textContent;
+        },
+        parseTitle: (rawTitle) => {
+            let emoji = CONFIG.defaultEmoji;
+            // Αποκωδικοποιούμε το κείμενο ΠΡΙΝ ψάξουμε για emoji
+            let text = Utils.decodeHTML(rawTitle).trim();
+            // Προστέθηκαν modifiers και ZWJ ώστε να μην κόβονται στη μέση τα σύνθετα emojis (π.χ. 👨‍💻, ❤️)
+            const emojiMatch = text.match(/^([\p{Extended_Pictographic}\p{Emoji_Presentation}\p{Emoji_Modifier}\u200D\uFE0F\u{E0020}-\u{E007F}]+)\s*(.*)/u);
+            if (emojiMatch) {
+                emoji = emojiMatch[1];
+                text = emojiMatch[2];
+            }
+            return { emoji, text };
+        }
+    };
+
+    const DataEngine = {
+        seenUrls: new Set(),
+   init: () => {
+            if (!DOM.dynamicContainer || !DOM.hub) return;
+            DataEngine.recordExistingLinks();
+            let started = false;
+            const triggerFetchOnce = () => {
+                if (started) return;
+                started = true;
+                DataEngine.fetchPosts();
+            };
+            if (DOM.content?.classList.contains('open')) {
+                triggerFetchOnce();
+            } else {
+                ['pointerenter', 'touchstart', 'focusin', 'click'].forEach(evt => {
+                    DOM.hub.addEventListener(evt, triggerFetchOnce, { once: true, passive: true });
+                });
+            }
+        },
+       recordExistingLinks: () => {
+            if (!DOM.hub) return;
+            const existingLinks = DOM.hub.querySelectorAll('.hub-links a');
+            // Κρατάμε ΜΟΝΟ το pathname (π.χ. /2024/01/post.html) για να μην ξεγελιέται από HTTP/HTTPS
+            existingLinks.forEach(a => {
+                try { DataEngine.seenUrls.add(new URL(a.href).pathname); } catch(e) {}
+            });
+        },
+       fetchPosts: async () => {
+            try {
+                const HUB2_CACHE_KEY = 'dimper_syndesmoi_v1';
+                let itemsData = null;
+
+                try {
+                    const raw = sessionStorage.getItem(HUB2_CACHE_KEY);
+                    if (raw) {
+                        const parsed = JSON.parse(raw);
+                        if (parsed && (Date.now() - parsed.ts < 600000) && Array.isArray(parsed.items)) {
+                            itemsData = parsed.items;
+                        }
+                    }
+                } catch (e) {}
+
+             if (!itemsData) {
+                    const shared = SharedBlogData.peekCachedPostsSummary();
+                    if (shared) {
+                        itemsData = [];
+                        for (let i = 0; i < shared.length && itemsData.length < CONFIG.maxResults; i++) {
+                            const tup = shared[i];
+                            const cats = tup[4] ? tup[4].split("|") : [];
+                            if (!CONFIG.labels.some(l => cats.includes(l))) continue;
+                            let cleanLink = tup[2] || "";
+                            try { cleanLink = new URL(cleanLink, window.location.origin).pathname; } catch (e) { cleanLink = cleanLink.split('?')[0].split('#')[0]; }
+                            const { emoji, text } = Utils.parseTitle(tup[1] || "");
+                            itemsData.push({ href: tup[2], cleanLink, emoji, text });
+                        }
+                    } else {
+                        const promises = CONFIG.labels.map(label => {
+                            const url = `/feeds/posts/summary/-/${encodeURIComponent(label)}?alt=json&max-results=${CONFIG.maxResults}`;
+                            return fetch(url).then(res => res.ok ? res.json() : null).catch(() => null);
+                        });
+                        const results = await Promise.all(promises);
+                        itemsData = [];
+
+                        results.forEach(data => {
+                            if (!data?.feed?.entry) return;
+                            data.feed.entry.forEach(entry => {
+                                const linkObj = entry.link.find(l => l.rel === 'alternate');
+                                if (!linkObj) return;
+                                let cleanLink = linkObj.href;
+                                try { cleanLink = new URL(linkObj.href).pathname; } catch(e) { cleanLink = cleanLink.split('?')[0].split('#')[0]; }
+                                const { emoji, text } = Utils.parseTitle(entry.title?.$t || "");
+                                itemsData.push({ href: linkObj.href, cleanLink, emoji, text });
+                            });
+                        });
+                    }
+
+                    try {
+                        sessionStorage.setItem(HUB2_CACHE_KEY, JSON.stringify({ ts: Date.now(), items: itemsData }));
+                    } catch (e) {}
+                }
+
+                const fragment = document.createDocumentFragment();
+                itemsData.forEach(({ href, cleanLink, emoji, text }) => {
+                    if (DataEngine.seenUrls.has(cleanLink)) return;
+                    DataEngine.seenUrls.add(cleanLink);
+                    const li = document.createElement('li');
+                    li.innerHTML = `<a href="${href}"><span class="hub-ic">${emoji}</span><span class="hub-tx"></span></a>`;
+                    li.querySelector('.hub-tx').textContent = text;
+                    fragment.appendChild(li);
+                });
+                DOM.dynamicContainer.appendChild(fragment);
+            } catch (err) {}
+        }
+    };
+
+   const UIManager = {
+        toggleMenu: (e) => {
+            // Αφαιρέθηκε το e.stopPropagation() για να μην εμποδίζει άλλα στοιχεία της σελίδας να κλείνουν ομαλά
+            if (DOM.content && DOM.toggle) {
+                DOM.content.classList.toggle("open");
+                DOM.toggle.classList.toggle("active");
+            }
+        },
+       closeMenu: (e) => {
+            if (!DOM.content?.classList.contains('open')) return;
+            if (DOM.toggle && DOM.toggle.contains(e.target)) return;
+            if (DOM.hub && !DOM.hub.contains(e.target)) {
+                DOM.content.classList.remove('open');
+                DOM.toggle?.classList.remove('active');
+            }
+        }
+    };
+
+    const App = {
+        init: () => {
+            DOM.hub = document.getElementById("smart-hub2");
+            DOM.content = document.getElementById("hub-content2");
+            DOM.toggle = document.getElementById("hub-toggle2");
+            DOM.dynamicContainer = document.getElementById("dynamic-posts-container2");
+
+            if (!DOM.hub) return;
+            if (DOM.toggle) DOM.toggle.addEventListener('click', UIManager.toggleMenu);
+
+          DataEngine.init();
+            document.addEventListener('click', UIManager.closeMenu, { passive: true });
+        }
+    };
+
+   scheduleBelowFold(App.init);
+})();
+
+// αρχειοθηκη
+;(function() {
+  'use strict';
+
+  function initCalArchiveWidget() {
+    var prevBtn      = document.getElementById('cal-prev-year');
+    var nextBtn      = document.getElementById('cal-next-year');
+    var yearDisplay  = document.getElementById('cal-year-display');
+    var yearDropdown = document.getElementById('cal-year-dropdown');
+    var monthsGrid   = document.getElementById('cal-months-grid');
+    var drawerHeader = document.getElementById('cal-drawer-header');
+    var drawerTitle  = document.getElementById('cal-drawer-title');
+    var drawerCount  = document.getElementById('cal-drawer-count');
+    var postsList    = document.getElementById('cal-posts-list');
+
+    if (!monthsGrid || !prevBtn || !nextBtn || !yearDisplay || !yearDropdown || !drawerHeader || !drawerTitle || !drawerCount || !postsList) return;
+    if (monthsGrid.getAttribute('data-cal-init') === '1') return;
+    monthsGrid.setAttribute('data-cal-init', '1');
+
+    var MONTHS_SHORT = ['Ιαν', 'Φεβ', 'Μαρ', 'Απρ', 'Μαϊ', 'Ιουν', 'Ιουλ', 'Αυγ', 'Σεπ', 'Οκτ', 'Νοε', 'Δεκ'];
+    var MONTHS_FULL  = ['Ιανουάριος', 'Φεβρουάριος', 'Μάρτιος', 'Απρίλιος', 'Μάιος', 'Ιούνιος', 'Ιούλιος', 'Αύγουστος', 'Σεπτέμβριος', 'Οκτώβριος', 'Νοέμβριος', 'Δεκέμβριος'];
+    var CACHE_KEY    = 'dimper_cal_archive_v2';
+    var CACHE_TTL    = 5 * 60 * 1000; // 5 λεπτά cache για ακαριαία φόρτωση
+
+  var archiveTree = {};
+  var sortedYears = [];
+  var activeYear  = null;
+  var activeMonth = null;
+
+  function buildTree(items) {
+    var tree = {};
+    for (var i = 0; i < items.length; i++) {
+      var it = items[i];
+      if (!tree[it.y]) tree[it.y] = {};
+      if (!tree[it.y][it.m]) tree[it.y][it.m] = [];
+      tree[it.y][it.m].push(it);
+    }
+    archiveTree = tree;
+    sortedYears = Object.keys(tree).map(Number).sort(function(a, b) { return b - a; });
+  }
+
+  function getLatestMonthWithPosts(year) {
+    var mObj = archiveTree[year] || {};
+    for (var m = 11; m >= 0; m--) {
+      if (mObj[m] && mObj[m].length > 0) return m;
+    }
+    return 0;
+  }
+
+  function populateYearDropdown() {
+    yearDropdown.innerHTML = '';
+    sortedYears.forEach(function(yr) {
+      var totalInYear = 0;
+      for (var m = 0; m < 12; m++) {
+        if (archiveTree[yr][m]) totalInYear += archiveTree[yr][m].length;
+      }
+      var opt = document.createElement('option');
+      opt.value = yr;
+      opt.textContent = yr + ' (' + totalInYear + ')';
+      if (yr === activeYear) opt.selected = true;
+      yearDropdown.appendChild(opt);
+    });
+  }
+
+  function renderDrawer() {
+    postsList.innerHTML = '';
+    var posts = (archiveTree[activeYear] && archiveTree[activeYear][activeMonth]) || [];
+
+    drawerHeader.style.display = 'flex';
+    drawerTitle.textContent = MONTHS_FULL[activeMonth];
+    var mm = (activeMonth + 1) < 10 ? '0' + (activeMonth + 1) : '' + (activeMonth + 1);
+    drawerTitle.href = '/' + activeYear + '/' + mm + '/';
+    drawerCount.textContent = '(' + posts.length + ')';
+
+    if (!posts.length) {
+      var emptyMsg = document.createElement('div');
+      emptyMsg.className = 'cal-status-msg';
+      emptyMsg.textContent = 'Δεν υπάρχουν αναρτήσεις αυτόν τον μήνα.';
+      postsList.appendChild(emptyMsg);
+      return;
+    }
+
+    posts.forEach(function(p) {
+      var a = document.createElement('a');
+      a.className = 'cal-post-item';
+      a.href = p.u;
+      a.textContent = p.t;
+      postsList.appendChild(a);
+    });
+    postsList.scrollTop = 0;
+  }
+
+  function renderGrid() {
+    if (!sortedYears.length) {
+      postsList.innerHTML = '<div class="cal-status-msg">Δεν βρέθηκαν αναρτήσεις.</div>';
+      return;
+    }
+
+    var yrIdx = sortedYears.indexOf(activeYear);
+    yearDisplay.textContent = activeYear;
+    yearDropdown.value = activeYear;
+
+// Αριστερό βελάκι -> παλαιότερο έτος | Δεξί βελάκι -> νεότερο έτος
+    prevBtn.disabled = (yrIdx >= sortedYears.length - 1) && !hasMoreArchive;
+    nextBtn.disabled = (yrIdx <= 0);
+
+    monthsGrid.innerHTML = '';
+    var yearMonths = archiveTree[activeYear] || {};
+
+    for (var m = 0; m < 12; m++) {
+      var count = yearMonths[m] ? yearMonths[m].length : 0;
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'cal-month-tile' +
+        (count === 0 ? ' is-empty' : '') +
+        (m === activeMonth && count > 0 ? ' is-active' : '');
+      btn.textContent = MONTHS_SHORT[m];
+
+      if (count > 0) {
+        var badge = document.createElement('span');
+        badge.className = 'cal-month-badge';
+        badge.textContent = count;
+        btn.appendChild(badge);
+        (function(monthIndex) {
+          btn.addEventListener('click', function() {
+            activeMonth = monthIndex;
+            renderGrid();
+            renderDrawer();
+          });
+        })(m);
+      } else {
+        btn.disabled = true;
+        var dash = document.createElement('span');
+        dash.className = 'cal-month-empty-dash';
+        dash.textContent = '-';
+        btn.appendChild(dash);
+      }
+
+      monthsGrid.appendChild(btn);
+    }
+  }
+
+  function selectYear(newYear) {
+    activeYear = newYear;
+    activeMonth = getLatestMonthWithPosts(activeYear);
+    renderGrid();
+    renderDrawer();
+  }
+
+ prevBtn.addEventListener('click', function() {
+    var idx = sortedYears.indexOf(activeYear);
+    if (idx < sortedYears.length - 1) {
+      if (hasMoreArchive && idx + 1 === sortedYears.length - 1) ensureFullArchive(false);
+      selectYear(sortedYears[idx + 1]);
+    } else if (hasMoreArchive) {
+      ensureFullArchive(true);
+    }
+  });
+
+  nextBtn.addEventListener('click', function() {
+    var idx = sortedYears.indexOf(activeYear);
+    if (idx > 0) selectYear(sortedYears[idx - 1]);
+  });
+
+  yearDropdown.addEventListener('change', function() {
+    selectYear(parseInt(this.value, 10));
+  });
+
+ var txtDecoder = document.createElement('textarea');
+  function cleanSymbols(str) {
+    if (!str || str.indexOf('&') === -1) return str;
+    txtDecoder.innerHTML = str;
+    return txtDecoder.value;
+  }
+
+  function parseEntries(entries) {
+    var parsed = [];
+    if (!entries) return parsed;
+    for (var i = 0; i < entries.length; i++) {
+      var e = entries[i];
+      var pub = (e.published && e.published.$t) ? e.published.$t : '';
+      if (pub.length < 7) continue;
+      var y = parseInt(pub.slice(0, 4), 10);
+      var m = parseInt(pub.slice(5, 7), 10) - 1;
+      var title = (e.title && e.title.$t) ? cleanSymbols(e.title.$t.trim()) : 'Χωρίς τίτλο';
+      var url = '#';
+      if (e.link) {
+        for (var j = 0; j < e.link.length; j++) {
+          if (e.link[j].rel === 'alternate') {
+            url = e.link[j].href;
+            break;
+          }
+        }
+      }
+      parsed.push({ y: y, m: m, t: title, u: url });
+    }
+    return parsed;
+  }
+
+  function pickDefaultYearMonth() {
+    var mUrl = window.location.pathname.match(/^\/(\d{4})\/(\d{2})\//);
+    if (mUrl) {
+      var uYear = parseInt(mUrl[1], 10);
+      var uMonth = parseInt(mUrl[2], 10) - 1;
+      if (archiveTree[uYear]) {
+        activeYear = uYear;
+        activeMonth = (archiveTree[uYear][uMonth] && archiveTree[uYear][uMonth].length)
+          ? uMonth
+          : getLatestMonthWithPosts(uYear);
+        return;
+      }
+    }
+    activeYear = sortedYears[0];
+    activeMonth = getLatestMonthWithPosts(activeYear);
+  }
+
+  function dedupeItems(items) {
+    var seen = {};
+    var out = [];
+    for (var i = 0; i < items.length; i++) {
+      var key = items[i].u || (items[i].y + '-' + items[i].m + '-' + items[i].t);
+      if (!seen[key]) {
+        seen[key] = true;
+        out.push(items[i]);
+      }
+    }
+    return out;
+  }
+
+  function fetchPageJSONP(startIndex) {
+    return new Promise(function(resolve, reject) {
+      var done = false;
+      var cbName = 'calArchCb_' + startIndex + '_' + Math.floor(Math.random() * 100000);
+      var base = window.location.hostname.indexOf('dimperist.blogspot.') === -1 ? 'https://dimperist.blogspot.com' : '';
+      var script = document.createElement('script');
+      var timer = setTimeout(function() {
+        if (done) return;
+        done = true;
+        delete window[cbName];
+        if (script.parentNode) script.parentNode.removeChild(script);
+        reject(new Error('Timeout'));
+      }, 10000);
+
+      window[cbName] = function(data) {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        delete window[cbName];
+        if (script.parentNode) script.parentNode.removeChild(script);
+        resolve(data);
+      };
+      script.onerror = function() {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        delete window[cbName];
+        if (script.parentNode) script.parentNode.removeChild(script);
+        reject(new Error('Feed error'));
+      };
+      script.src = base + '/feeds/posts/summary?alt=json-in-script&max-results=150&start-index=' + startIndex + '&callback=' + cbName;
+      document.body.appendChild(script);
+    });
+  }
+
+  function loadAllFromFeed(silentUpdate) {
+    var autoYear = null;
+    var autoMonth = null;
+
+    fetchPageJSONP(1).then(function(firstData) {
+      var feed = firstData.feed || {};
+      var total = feed.openSearch$totalResults ? parseInt(feed.openSearch$totalResults.$t, 10) : 0;
+      var allItems = parseEntries(feed.entry);
+
+      if (!silentUpdate && allItems.length > 0) {
+        buildTree(allItems);
+        pickDefaultYearMonth();
+        autoYear = activeYear;
+        autoMonth = activeMonth;
+        populateYearDropdown();
+        renderGrid();
+        renderDrawer();
+      }
+
+      if (total > 150) {
+        var promises = [];
+        for (var start = 151; start <= total && start <= 1500; start += 150) {
+          promises.push(fetchPageJSONP(start).catch(function() { return null; }));
+        }
+        return Promise.all(promises).then(function(pages) {
+          pages.forEach(function(pg) {
+            if (pg && pg.feed && pg.feed.entry) {
+              allItems = allItems.concat(parseEntries(pg.feed.entry));
+            }
+          });
+          return dedupeItems(allItems);
+        });
+      }
+      return dedupeItems(allItems);
+    }).then(function(completeItems) {
+      if (!completeItems || !completeItems.length) return;
+      try {
+        sessionStorage.setItem(CACHE_KEY, JSON.stringify({ ts: Date.now(), items: completeItems }));
+      } catch (e) {}
+
+      var userChanged = !silentUpdate && autoYear !== null && (activeYear !== autoYear || activeMonth !== autoMonth);
+      var prevSelectedYear = activeYear;
+      var prevSelectedMonth = activeMonth;
+      buildTree(completeItems);
+
+      if ((silentUpdate || userChanged) && prevSelectedYear && archiveTree[prevSelectedYear]) {
+        activeYear = prevSelectedYear;
+        activeMonth = (archiveTree[activeYear][prevSelectedMonth] && archiveTree[activeYear][prevSelectedMonth].length)
+          ? prevSelectedMonth
+          : getLatestMonthWithPosts(activeYear);
+      } else {
+        pickDefaultYearMonth();
+      }
+      populateYearDropdown();
+      renderGrid();
+      renderDrawer();
+    }).catch(function() {
+      if (!sortedYears.length) {
+        postsList.textContent = '';
+        var errDiv = document.createElement('div');
+        errDiv.className = 'cal-status-msg';
+        errDiv.textContent = 'Αδυναμία φόρτωσης αρχείου.';
+        postsList.appendChild(errDiv);
+      }
+    });
+  }
+
+var hasMoreArchive = false;
+  var fullArchivePromise = null;
+
+  function applySharedTuples(sharedTuples, preserveSelection) {
+    var prevY = activeYear;
+    var prevM = activeMonth;
+    var mapped = [];
+    for (var i = 0; i < sharedTuples.length; i++) {
+      var tup = sharedTuples[i];
+      mapped.push({
+        y: parseInt(tup[0].slice(0, 4), 10),
+        m: parseInt(tup[0].slice(5, 7), 10) - 1,
+        t: tup[1],
+        u: tup[2]
+      });
+    }
+    hasMoreArchive = false;
+    buildTree(mapped);
+    try {
+      sessionStorage.setItem(CACHE_KEY, JSON.stringify({ ts: Date.now(), items: mapped }));
+    } catch (e) {}
+    if (preserveSelection && prevY && archiveTree[prevY]) {
+      activeYear = prevY;
+      activeMonth = (archiveTree[activeYear][prevM] && archiveTree[activeYear][prevM].length)
+        ? prevM
+        : getLatestMonthWithPosts(activeYear);
+    } else {
+      pickDefaultYearMonth();
+    }
+    populateYearDropdown();
+    renderGrid();
+    renderDrawer();
+  }
+
+  function ensureFullArchive(stepOlderAfter) {
+    if (!hasMoreArchive) return Promise.resolve();
+    if (!fullArchivePromise) {
+      fullArchivePromise = SharedBlogData.getAllPostsSummary().then(function(sharedTuples) {
+        if (sharedTuples && sharedTuples.length) {
+          applySharedTuples(sharedTuples, true);
+        }
+      }).catch(function() {
+        hasMoreArchive = false;
+        loadAllFromFeed(true);
+      }).finally(function() {
+        fullArchivePromise = null;
+      });
+    }
+    if (stepOlderAfter) {
+      var curY = activeYear;
+      fullArchivePromise.then(function() {
+        var idx = sortedYears.indexOf(curY);
+        if (idx >= 0 && idx < sortedYears.length - 1) selectYear(sortedYears[idx + 1]);
+      });
+    }
+    return fullArchivePromise;
+  }
+
+  var cachedShared = SharedBlogData.peekCachedPostsSummary();
+  if (cachedShared && cachedShared.length) {
+    applySharedTuples(cachedShared, false);
+    return;
+  }
+
+  try {
+    var rawArch = sessionStorage.getItem(CACHE_KEY);
+    if (rawArch) {
+      var parsedArch = JSON.parse(rawArch);
+      if (parsedArch && (Date.now() - parsedArch.ts < 900000) && Array.isArray(parsedArch.items) && parsedArch.items.length) {
+        buildTree(parsedArch.items);
+        pickDefaultYearMonth();
+        populateYearDropdown();
+        renderGrid();
+        renderDrawer();
+        return;
+      }
+    }
+  } catch (e) {}
+
+ SharedBlogData.getFirstPostsPage()
+    .then(function(p1) {
+      var firstItems = [];
+      for (var i = 0; i < (p1.items || []).length; i++) {
+        var tup = p1.items[i];
+        firstItems.push({
+          y: parseInt(tup[0].slice(0, 4), 10),
+          m: parseInt(tup[0].slice(5, 7), 10) - 1,
+          t: tup[1],
+          u: tup[2]
+        });
+      }
+      firstItems = dedupeItems(firstItems);
+      if (!firstItems.length) throw new Error('Empty');
+      hasMoreArchive = !p1.complete;
+      buildTree(firstItems);
+      pickDefaultYearMonth();
+      populateYearDropdown();
+      renderGrid();
+      renderDrawer();
+
+      var mUrl = window.location.pathname.match(/^\/(\d{4})\/(\d{2})\//);
+      var urlYearMissing = mUrl && !archiveTree[parseInt(mUrl[1], 10)];
+      var boundaryYearSelected = hasMoreArchive && activeYear === sortedYears[sortedYears.length - 1];
+
+      if (!hasMoreArchive) {
+        try { sessionStorage.setItem(CACHE_KEY, JSON.stringify({ ts: Date.now(), items: firstItems })); } catch (e) {}
+      } else if (urlYearMissing || boundaryYearSelected) {
+        ensureFullArchive(false);
+      } else {
+        var archRoot = document.getElementById('cal-archive-widget');
+        if (archRoot) {
+          var wakeFull = function() { ensureFullArchive(false); };
+          archRoot.addEventListener('pointerenter', wakeFull, { once: true, passive: true });
+          archRoot.addEventListener('touchstart', wakeFull, { once: true, passive: true });
+          archRoot.addEventListener('focusin', wakeFull, { once: true, passive: true });
+        }
+      }
+    })
+    .catch(function() {
+      loadAllFromFeed(false);
+    });
+  }
+
+  function safeStartCalArchive() {
+    runAfterLibCss(function() {
+      var archBox = document.getElementById('cal-archive-widget');
+      if (!archBox) return;
+
+      var runInit = function() {
+        try {
+          initCalArchiveWidget();
+        } catch (err) {
+          if (window.console && console.error) {
+            console.error('CalArchive widget error:', err);
+          }
+        }
+      };
+
+   observeNearStable(archBox, runInit, "400px");
+    });
+  }
+
+ scheduleBelowFold(safeStartCalArchive);
+})();
+
+
+// QUIZ
+ // student-quiz
+;(() => {
+  "use strict";
+
+  const initStudentQuiz = async () => {
+    // Τρέχει ΑΥΣΤΗΡΑ μόνο αν υπάρχει το widget στη σελίδα (μηδενικό βάρος αλλού)
+    if ((!document.getElementById("mobile-quiz-wrapper") && !document.getElementById("pc-quiz-wrapper")) || window._studentQuizInitialized) return;
+    window._studentQuizInitialized = true;
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyCZdNDOmQr_IAFMHBP_fWsSUxutJ7uAB4k",
+      authDomain: "quiz-12bf7.firebaseapp.com",
+      projectId: "quiz-12bf7",
+      databaseURL: "https://quiz-12bf7-default-rtdb.europe-west1.firebasedatabase.app",
+      storageBucket: "quiz-12bf7.firebasestorage.app",
+      messagingSenderId: "508851875370",
+      appId: "1:508851875370:web:c00fe0201a00596a595d53"
+    };
+
+    const ANSWERS_PAGE_URL = "https://dimperist.blogspot.com/p/blog-page_597.html";
+
+    // Απομονωμένη & ασφαλής σύνδεση Firebase (δεν κρασάρει αν αργήσει ή μπλοκαριστεί το SDK)
+    let _studentDb = null;
+    const getStudentDb = () => {
+      if (_studentDb) return _studentDb;
+      if (typeof firebase === "undefined" || typeof firebase.database !== "function") return null;
+      const app = firebase.apps.find(a => a.name === "StudentApp")
+        || firebase.initializeApp(firebaseConfig, "StudentApp");
+      _studentDb = firebase.database(app);
+      return _studentDb;
+    };
+
+    // Τραβάμε τις ερωτήσεις δυναμικά από το εξωτερικό JSON
+    const JSON_URL = "https://cdn.jsdelivr.net/gh/valantish-sys/pieria-map@main/quiz.json";
+    
+ let QUESTIONS_DB = [];
+    const QUIZ_CACHE_KEY = "dimper_stuquiz_v1";
+    try {
+      let cachedQuiz = null;
+      try {
+        const rawQ = sessionStorage.getItem(QUIZ_CACHE_KEY);
+        if (rawQ) {
+          const parsedQ = JSON.parse(rawQ);
+          if (parsedQ && (Date.now() - parsedQ.ts < 1800000) && Array.isArray(parsedQ.data) && parsedQ.data.length) {
+            cachedQuiz = parsedQ.data;
+          }
+        }
+      } catch (e) {}
+
+      if (cachedQuiz) {
+        QUESTIONS_DB = cachedQuiz;
+    } else {
+        const response = await fetch(JSON_URL + "?v=" + Math.floor(Date.now() / 86400000));
+        if (!response.ok) throw new Error("HTTP Error: " + response.status);
+        const data = await response.json();
+        if (!Array.isArray(data) || data.length === 0) throw new Error("Empty JSON");
+        QUESTIONS_DB = data;
+        try { sessionStorage.setItem(QUIZ_CACHE_KEY, JSON.stringify({ ts: Date.now(), data })); } catch (e) {}
+      }
+    } catch (error) {
+      console.error("Σφάλμα φόρτωσης ερωτήσεων:", error);
+      QUESTIONS_DB = [{ text: "Σφάλμα φόρτωσης ερωτήσεων. Ανανεώστε τη σελίδα.", emoji: "⚠️" }];
+    }
+
+ const today = new Date();
+  
+ // ΕΞΥΠΝΟΣ ΥΠΟΛΟΓΙΣΜΟΣ ΣΧΟΛΙΚΟΥ ΕΤΟΥΣ (Σεπτέμβριος - Ιούνιος)
+ const schoolYear = today.getMonth() >= 8 ? today.getFullYear() : today.getFullYear() - 1;
+
+ // ΛΥΣΗ: Υπολογισμός της ημέρας με ΑΦΕΤΗΡΙΑ την 31η Αυγούστου του εκάστοτε σχολικού έτους
+ const startOfSchoolYear = new Date(schoolYear, 8, 0); // Ο μήνας 8 είναι ο Σεπτέμβριος (το 0 σημαίνει την τελευταία μέρα του Αυγούστου)
+const dayOfSchoolYear = Math.floor((today - startOfSchoolYear + (startOfSchoolYear.getTimezoneOffset() - today.getTimezoneOffset()) * 60000) / 86400000); 
+ 
+// Αφαίρεση του 1 για απόλυτο συγχρονισμό με τον αλγόριθμο του Admin Panel
+ const safeIndex = QUESTIONS_DB.length > 0 ? (Math.max(0, dayOfSchoolYear - 1) % QUESTIONS_DB.length) : 0;
+ const dailyQ = QUESTIONS_DB[safeIndex] || { text: "Αναμονή για νέες ερωτήσεις...", emoji: "⏳" };
+ const dayKey = `schoolYear_${schoolYear}_day_${dayOfSchoolYear}`;
+
+  // ΝΕΟ: Ελέγχουμε και τα δύο widget (Κινητού και PC) ταυτόχρονα!
+  const platforms = ['mobile', 'pc'];
+
+  platforms.forEach(platform => {
+      const suffix = `-${platform}`; // Δημιουργεί την κατάληξη '-mobile' ή '-pc'
+      const wrapperId = `${platform}-quiz-wrapper`; // Ψάχνει το 'mobile-quiz-wrapper' ή 'pc-quiz-wrapper'
+      const w = document.getElementById(wrapperId);
+
+    if (w) {
+          if (document.getElementById(`q-text${suffix}`)) document.getElementById(`q-text${suffix}`).innerText = dailyQ.text || "";
+          if (document.getElementById(`q-emoji${suffix}`)) document.getElementById(`q-emoji${suffix}`).innerText = dailyQ.emoji || "❓";
+
+          // Αυτή η συνάρτηση υπάρχει για μελλοντική χρήση 
+          const showVotedUI = () => {
+              const btnOpen = document.getElementById(`open-form-btn${suffix}`);
+              const form = document.getElementById(`quiz-form${suffix}`);
+              const viewBtn = document.getElementById(`view-answers-btn${suffix}`);
+              const earlyViewBtn = document.getElementById(`early-view-btn${suffix}`);
+              
+              if (earlyViewBtn) earlyViewBtn.style.display = 'none';
+              if (btnOpen) btnOpen.style.display = 'none';
+              if (form) form.style.display = 'none';
+              if (viewBtn) {
+                  viewBtn.style.display = 'inline-block';
+                  viewBtn.onclick = () => window.location.href = ANSWERS_PAGE_URL;
+              }
+          }
+
+          function enableForms() {
+              const btnOpen = document.getElementById(`open-form-btn${suffix}`);
+              const form = document.getElementById(`quiz-form${suffix}`);
+              const btnSubmit = document.getElementById(`quiz-submit-btn${suffix}`);
+              const successMsg = document.getElementById(`quiz-success-msg${suffix}`);
+              const earlyViewBtn = document.getElementById(`early-view-btn${suffix}`);
+
+              if (earlyViewBtn) {
+                  earlyViewBtn.onclick = () => window.location.href = ANSWERS_PAGE_URL;
+              }
+
+       if (btnOpen) {
+                  btnOpen.onclick = () => { 
+                      // Μπλοκάρισμα της φόρμας αν δεν έχουν φορτωθεί σωστά οι ερωτήσεις
+                      if (QUESTIONS_DB.length > 0 && QUESTIONS_DB[0].emoji === "⚠️") {
+                          alert("Αδυναμία σύνδεσης. Παρακαλώ ελέγξτε το ίντερνετ και ανανεώστε τη σελίδα.");
+                          return;
+                      }
+                    window.ensureFirebaseLoaded();
+                      btnOpen.style.display = 'none'; 
+                      if (form) form.style.display = 'block'; 
+                  };
+              }
+
+           if (btnSubmit) {
+                  // Φτιάχνουμε κοινή συνάρτηση για να καλύπτει ΚΑΙ το Enter ΚΑΙ το Κλικ
+                  const handleSubmit = async (e) => {
+                      if (e) e.preventDefault(); 
+                      
+                      // Αποφυγή διπλού submit (π.χ. αν πατηθεί Enter και Κλικ γρήγορα μαζί)
+                      if (btnSubmit.disabled) return; 
+
+                      // 1. Δόνηση ΜΟΝΟ για συσκευές αφής (κινητά)
+                      const isMobile = window.matchMedia("(pointer: coarse)").matches || window.innerWidth <= 768;
+                      if (isMobile && navigator.vibrate) {
+                          navigator.vibrate(50);
+                      }
+
+                      // 2. Πιάνει δυναμικά τα σωστά πεδία (του PC ή του Mobile αντίστοιχα)
+                      const ageField = document.getElementById(`quiz-age${suffix}`);
+                      const textField = document.getElementById(`quiz-answer${suffix}`);
+                      
+                      const age = ageField ? ageField.value.trim().substring(0, 3) : "";
+                      const text = textField ? textField.value.trim().substring(0, 500) : "";
+                      
+                      if (!age || !text) { alert("Παρακαλώ συμπληρώστε Ηλικία και Απάντηση!"); return; }
+                      
+                      btnSubmit.innerText = "Αποστολή...";
+                      btnSubmit.disabled = true;
+
+                 try {
+                          await window.ensureFirebaseLoaded();
+                          const db = getStudentDb();
+                          if (!db) throw new Error("Firebase unavailable");
+
+                          // 3. Στέλνουμε τα δεδομένα στη βάση
+                          const newAnswerRef = db.ref(`answers/${dayKey}`).push();
+                
+                          await newAnswerRef.set({
+                              age: age, answer: text, status: 'pending', timestamp: firebase.database.ServerValue.TIMESTAMP, qIndex: safeIndex
+                          });
+                          
+                          if (ageField) ageField.value = '';
+                          if (textField) textField.value = '';
+                          
+                          const rewardMessages = [
+                              "Αποστολή Εξετελέσθη! ✔️ Κέρδισες +10 πόντους Φαντασίας!",
+                              "Ξεκλείδωσες τη σημερινή μνήμη! 🗝️ Μπράβο!",
+                              "Level Up! 🌟 Η απάντησή σου αποθηκεύτηκε στο σύστημα!",
+                              "Τρομερή ιδέα! 🚀 +20XP Δημιουργικότητας!",
+                              "Τέλεια! 🎯 Κέρδισες το Χρυσό Αστέρι της ημέρας!"
+                          ];
+                          
+                          const randomMsg = rewardMessages[Math.floor(Math.random() * rewardMessages.length)];
+                          
+                          if (successMsg) {
+                              successMsg.innerText = randomMsg; 
+                              successMsg.style.display = 'block';
+                          }
+
+                          // 4. Επαναφορά μετά από 3.5 δευτερόλεπτα
+                          setTimeout(() => { 
+                              if (successMsg) successMsg.style.display = 'none';
+                              
+                              btnSubmit.innerText = "🚀 Αποστολή";
+                              btnSubmit.disabled = false;
+                              
+                              if (form) form.style.display = 'none';
+                              if (btnOpen) btnOpen.style.display = '';
+                              if (earlyViewBtn) earlyViewBtn.style.display = '';
+                              
+                          }, 3500); 
+                      } catch(err) {
+                          alert("Σφάλμα κατά την αποστολή. Δοκίμασε ξανά.");
+                          btnSubmit.innerText = "🚀 Αποστολή";
+                          btnSubmit.disabled = false;
+                      }
+                  };
+
+              btnSubmit.onclick = handleSubmit;
+                  if (form) form.onsubmit = handleSubmit;
+                  const ageInputEl = document.getElementById(`quiz-age${suffix}`);
+                  if (ageInputEl) {
+                      ageInputEl.onkeydown = (e) => {
+                          if (e.key === 'Enter') handleSubmit(e);
+                      };
+                  }
+              }
+          };
+
+          enableForms();
+      }
+  });
+  }; // Τέλος initStudentQuiz
+
+  const bootStudentQuiz = () => {
+    const boxes = [
+      document.getElementById("mobile-quiz-wrapper"),
+      document.getElementById("pc-quiz-wrapper")
+    ].filter(Boolean);
+    if (!boxes.length) return;
+
+   observeNearStable(boxes, initStudentQuiz, "350px");
+  };
+
+scheduleBelowFold(bootStudentQuiz);
+})();
+
+;(() => {
+  "use strict";
+  if (!("IntersectionObserver" in window)) return;
+  const initOffscreenAnimSaver = () => {
+ const targets = document.querySelectorAll(
+      ".jukebox-container, .glass-bell-tracker, .holiday-widget, .kf-wrapper, #mobile-quiz-wrapper, #pc-quiz-wrapper, .callout-action, .fb-pro-v1, .fb-breakout-card, .combined-widget, #school-alert-bar"
+    );
+    if (!targets.length) return;
+    const obs = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        entry.target.classList.toggle("offscreen-paused", !entry.isIntersecting);
+      });
+    }, { rootMargin: "150px 0px" });
+    targets.forEach(el => obs.observe(el));
+  };
+  scheduleBelowFold(initOffscreenAnimSaver);
+})();
