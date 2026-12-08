@@ -2410,6 +2410,7 @@ const _parkedSwitchTasks = new Set();
 
 const _isHiddenByMobSwitch = (el) => Boolean(
   document.body?.classList.contains("mob-gadgets-hidden") &&
+  (document.body.classList.contains("mobile") || window.innerWidth <= 768) &&
   el &&
   (el.id === "history-wrapper-container-mobile" ||
     el.closest("#main > .widget:not(#HTML14):not(#HTML16):not(#HTML45):not(#HTML5):not(#Blog1):not(.mgs-keep-visible)"))
