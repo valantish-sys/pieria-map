@@ -1754,7 +1754,7 @@ let _radarLoadPromise = null;
     }
     if (_radarLoadPromise) return _radarLoadPromise;
 
-   _radarLoadPromise = fetch("https://cdn.jsdelivr.net/gh/valantish-sys/pieria-map@main/live.json")
+   _radarLoadPromise = fetch("https://cdn.jsdelivr.net/gh/valantish-sys/pieria-map@main/live1.json")
       .then(r => (r.ok ? r.json() : null))
       .then(data => {
         if (data?.radarMessages) {
