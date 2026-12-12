@@ -1,0 +1,29 @@
+{
+  "tracks": [
+    {
+      "title": "🏖️ Πριν το μεγάλο κύμα",
+      "url": "https://grafis.sch.gr/index.php/s/SGmmD3fwYgAcXf5/download",
+      "active": true
+    },
+    {
+      "title": "👋 Αποχαιρετιστήριο",
+      "url": "https://grafis.sch.gr/index.php/s/9YzX9yFFgxTNgNN/download",
+      "active": true
+    },
+    {
+      "title": "☀️ Το καλοκαίρι στην καρδιά",
+      "url": "https://grafis.sch.gr/index.php/s/AwQTfM6XbCrgWmT/download",
+      "active": true
+    },
+    {
+      "title": "🔔 Το τελευταίο κουδούνι",
+      "url": "https://grafis.sch.gr/index.php/s/QRJgQJDbq96D7fw/download",
+      "active": true
+    },
+    {
+      "title": "🎄 Παράδειγμα ανενεργού (άλλαξε σε true για εμφάνιση)",
+      "url": "https://grafis.sch.gr/index.php/s/XXXXXXX",
+      "active": false
+    }
+  ]
+}
