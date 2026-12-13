@@ -2409,19 +2409,15 @@ const NavManager = {
         });
       }
 
-  let edgeRaf = null;
+let edgeRaf = null;
       let needTrackRecalc = true;
       let cachedMaxLeft = 0;
       let lastPinW = -1;
-      let hasScrollL = false;
       let hasScrollR = false;
 
       const applyScrollEdges = () => {
         if (!track) return;
-        const sl = track.scrollLeft;
-        const nextL = sl > 8;
-        const nextR = cachedMaxLeft > 8 && sl < cachedMaxLeft - 8;
-        if (nextL !== hasScrollL) { hasScrollL = nextL; nav.classList.toggle('has-scroll-left', nextL); }
+        const nextR = cachedMaxLeft > 8 && track.scrollLeft < cachedMaxLeft - 8;
         if (nextR !== hasScrollR) { hasScrollR = nextR; nav.classList.toggle('has-scroll-right', nextR); }
       };
       const updateScrollEdges = () => {
@@ -2478,21 +2474,16 @@ const NavManager = {
         track.addEventListener('touchend', clearDragSoon, PASSIVE);
         track.addEventListener('touchcancel', clearDragSoon, PASSIVE);
 
-        if (!nav.querySelector('.nav-edge-arrow')) {
-          const mkEdgeBtn = (cls, pathD) => {
-            const b = document.createElement('button');
-            b.type = 'button';
-            b.className = `nav-edge-arrow ${cls}`;
-            b.tabIndex = -1;
-            b.setAttribute('aria-hidden', 'true');
-            b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${pathD}"/></svg>`;
-            return b;
-          };
-          const prevEdgeBtn = mkEdgeBtn('nav-edge-prev', 'M15 18l-6-6 6-6');
-          const nextEdgeBtn = mkEdgeBtn('nav-edge-next', 'M9 6l6 6-6 6');
-          nav.append(prevEdgeBtn, nextEdgeBtn);
+      if (!nav.querySelector('.nav-edge-arrow')) {
+          const nextEdgeBtn = document.createElement('button');
+          nextEdgeBtn.type = 'button';
+          nextEdgeBtn.className = 'nav-edge-arrow nav-edge-next';
+          nextEdgeBtn.tabIndex = -1;
+          nextEdgeBtn.setAttribute('aria-hidden', 'true');
+          nextEdgeBtn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
+          nav.appendChild(nextEdgeBtn);
 
-          const stepTrack = (dir, ev) => {
+          nextEdgeBtn.addEventListener('click', (ev) => {
             ev.preventDefault();
             ev.stopPropagation();
             if (navigator.vibrate) navigator.vibrate(8);
@@ -2500,14 +2491,11 @@ const NavManager = {
             closeNavSearchPop();
             cachedMaxLeft = Math.max(0, track.scrollWidth - track.clientWidth);
             const step = Math.max(150, Math.round(track.clientWidth * 0.74));
-            let target = track.scrollLeft + dir * step;
-            if (dir > 0 && cachedMaxLeft - target < 55) target = cachedMaxLeft;
-            else if (dir < 0 && target < 55) target = 0;
+            let target = track.scrollLeft + step;
+            if (cachedMaxLeft - target < 55) target = cachedMaxLeft;
             const noAnim = document.documentElement.classList.contains('a11y-no-animations');
-            track.scrollTo({ left: Math.max(0, Math.min(cachedMaxLeft, target)), behavior: noAnim ? 'auto' : 'smooth' });
-          };
-          prevEdgeBtn.addEventListener('click', (e) => stepTrack(-1, e));
-          nextEdgeBtn.addEventListener('click', (e) => stepTrack(1, e));
+            track.scrollTo({ left: Math.min(cachedMaxLeft, target), behavior: noAnim ? 'auto' : 'smooth' });
+          });
         }
 
        window.requestAnimationFrame(() => {
