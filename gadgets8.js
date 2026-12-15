@@ -8326,7 +8326,7 @@ const DataEngine = {
       /* Αποθήκευση κουμπιών e-Books & Lazy δημιουργία κουμπιών Δανειστικής (Επιλογή Β) */
       const ebookCatBtns = catBar ? Array.from(catBar.querySelectorAll('.mini-cat-btn')) : [];
       let dlCatBtns = null;
-      const getDlCatBtns = () => {
+    const getDlCatBtns = () => {
         if (dlCatBtns) return dlCatBtns;
         dlCatBtns = DL_PILLS_SPEC.map(([key, label]) => {
           const b = document.createElement('button');
@@ -8338,6 +8338,64 @@ const DataEngine = {
         });
         return dlCatBtns;
       };
+
+      /* Διακριτικό Δεξί Βελάκι Φίλτρων (0 reflows στο scroll με cached maxLeft) */
+      let catsStage = catBar?.parentElement?.classList.contains('mini-cats-stage') ? catBar.parentElement : null;
+      let catEdgeRaf = 0, catNeedRecalc = true, catMaxLeft = 0, catHasRight = false;
+      const applyCatEdge = () => {
+        if (!catBar || !catsStage) return;
+        const nextR = catMaxLeft > 6 && catBar.scrollLeft < catMaxLeft - 6;
+        if (nextR !== catHasRight) {
+          catHasRight = nextR;
+          catsStage.classList.toggle('has-scroll-right', nextR);
+        }
+      };
+      const onCatScroll = () => {
+        if (catEdgeRaf) return;
+        catEdgeRaf = window.requestAnimationFrame(() => {
+          catEdgeRaf = 0;
+          if (catNeedRecalc && catBar) {
+            catNeedRecalc = false;
+            catMaxLeft = Math.max(0, catBar.scrollWidth - catBar.clientWidth);
+          }
+          applyCatEdge();
+        });
+      };
+      const scheduleCatEdge = () => {
+        catNeedRecalc = true;
+        onCatScroll();
+      };
+
+      if (catBar && !catsStage) {
+        catsStage = document.createElement('div');
+        catsStage.className = 'mini-cats-stage';
+        const catsNextBtn = document.createElement('button');
+        catsNextBtn.type = 'button';
+        catsNextBtn.className = 'mini-cats-next';
+        catsNextBtn.tabIndex = -1;
+        catsNextBtn.title = 'Περισσότερα φίλτρα';
+        catsNextBtn.setAttribute('aria-label', 'Περισσότερα φίλτρα');
+        catsNextBtn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
+        catBar.parentNode.insertBefore(catsStage, catBar);
+        catsStage.append(catBar, catsNextBtn);
+
+        catsNextBtn.addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          if (navigator.vibrate && !isFineMouse) navigator.vibrate(8);
+          catMaxLeft = Math.max(0, catBar.scrollWidth - catBar.clientWidth);
+          catNeedRecalc = false;
+          const step = Math.max(120, Math.round(catBar.clientWidth * 0.72));
+          let target = catBar.scrollLeft + step;
+          if (catMaxLeft - target < 48) target = catMaxLeft;
+          const noAnim = document.documentElement.classList.contains('a11y-no-animations');
+          catBar.scrollTo({ left: Math.min(catMaxLeft, target), behavior: noAnim ? 'auto' : 'smooth' });
+        });
+
+        catBar.addEventListener('scroll', onCatScroll, { passive: true });
+        if ('ResizeObserver' in window) new ResizeObserver(scheduleCatEdge).observe(catBar);
+        else window.addEventListener('resize', scheduleCatEdge, { passive: true });
+      }
 
       /* Αναζήτηση + Καθαρισμός + Ζάρι */
       if (searchInput) {
@@ -8867,9 +8925,10 @@ const DataEngine = {
           if (favCatBtn) favCatBtn.hidden = true;
           if (readCatBtn) readCatBtn.hidden = true;
           if (availCatBtn) availCatBtn.hidden = false;
-          if (catBar) {
+         if (catBar) {
             catBar.replaceChildren(...getDlCatBtns());
             catBar.scrollLeft = 0;
+            scheduleCatEdge();
           }
           if (bottomLink) {
             bottomLink.href = buildDlUrl();
@@ -8918,9 +8977,10 @@ const DataEngine = {
           if (availCatBtn) availCatBtn.hidden = true;
           if (favCatBtn) favCatBtn.hidden = false;
           if (readCatBtn) readCatBtn.hidden = false;
-          if (catBar) {
+         if (catBar) {
             catBar.replaceChildren(...ebookCatBtns);
             catBar.scrollLeft = 0;
+            scheduleCatEdge();
           }
           if (bottomLink) {
             bottomLink.href = EBOOK_MOTHER_PAGE;
@@ -9156,10 +9216,11 @@ const DataEngine = {
         rootMargin: "0px 180px 0px 0px"
       });
 
-      observer.observe(loader);
+    observer.observe(loader);
+      scheduleCatEdge();
       syncHeaderBadges();
       updateCountBar();
-    if (_ebookList) applyMiniFilters(false);
+      if (_ebookList) applyMiniFilters(false);
       else setLoader(true, true);
     }
   };
