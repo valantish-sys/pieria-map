@@ -8194,8 +8194,8 @@ const DataEngine = {
           _dlBooks = hydrateDlTuples(tuples);
           _dlMetaTs = remoteTs;
           changed = true;
-          if (tuples.length > 0) {
-            try { localStorage.setItem("dimper_dl_cnt_v1", String(tuples.length)); } catch (e) {}
+         if (tuples.length > 0) {
+            try { localStorage.setItem("dimper_dl_cnt_v2", String(tuples.length)); } catch (e) {}
             window.dispatchEvent(new CustomEvent("dimperDlCountSync", { detail: tuples.length }));
           }
           const sched = window.requestIdleCallback || ((cb) => setTimeout(cb, 180));
