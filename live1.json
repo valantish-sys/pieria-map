@@ -90,10 +90,14 @@
       { "label": "🏃 Γυμναστική 2", "name": "", "url": "" },
       { "label": "🎵 Μουσική", "name": "", "url": "" },
       { "label": "🎨 Εικαστικά", "name": "", "url": "" },
-      { "label": "🎭 Θεατρ. Αγ.", "name": "", "url": "" },
+    { "label": "🎭 Θεατρ. Αγ.", "name": "", "url": "" },
       { "label": "📚 Συμπλ. 1", "name": "", "url": "" },
       { "label": "📚 Συμπλ. 2", "name": "", "url": "" },
       { "label": "📚 Συμπλ. 3", "name": "", "url": "" }
     ]
+  },
+  "schoolStats": {
+    "dlBooks": 985,
+    "ebooks": 337
   }
 }
