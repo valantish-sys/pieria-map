@@ -7207,8 +7207,9 @@ window.triggerContactMenu = (e) => {
       return dt;
     };
 
- const DL_CNT_KEY = 'dimper_dl_cnt_v1';
+const DL_CNT_KEY = 'dimper_dl_cnt_v2';
     const DL_DEFAULT_CNT = 985;
+    try { localStorage.removeItem('dimper_dl_cnt_v1'); } catch (e) {}
     const EBOOKS_DEFAULT_CNT = 330;
     const DL_CATALOG_URL = 'https://vivliogonia-perist.blogspot.com/';
 
@@ -7266,11 +7267,11 @@ window.triggerContactMenu = (e) => {
         } else if (label === 'Εκπαιδευτικοί' && remoteStats?.teachers) {
           numEl.setAttribute('data-target', String(remoteStats.teachers));
           numEl.textContent = String(remoteStats.teachers);
-        } else if (label === 'Βιβλιοθήκη') {
+      } else if (label === 'Βιβλιοθήκη') {
           libNumEl = numEl;
           libPillEl = pill;
-          const remoteDl = Number(remoteStats?.dlBooks) || (Number(remoteStats?.books) >= 600 ? Number(remoteStats.books) : 0);
-          const remoteEb = Number(remoteStats?.ebooks) || (Number(remoteStats?.books) > 0 && Number(remoteStats?.books) < 600 ? Number(remoteStats.books) : 0);
+          const remoteDl = Number(remoteStats?.dlBooks) || 0;
+          const remoteEb = Number(remoteStats?.ebooks) || Number(remoteStats?.books) || 0;
           const dlBooks = remoteDl || readCachedDlCount() || DL_DEFAULT_CNT;
           const ebBooks = remoteEb || readCachedBooksCount();
 
@@ -7294,22 +7295,6 @@ window.triggerContactMenu = (e) => {
         if (libNumEl.dataset.counted === '1') libNumEl.textContent = String(n);
       };
       window.addEventListener('dimperDlCountSync', (ev) => applyDlCountToCard(ev?.detail));
-
-      if (!readCachedDlCount()) {
-        const seedFromDlCache = () => {
-          try {
-            const rawDl = localStorage.getItem('dimper_dl_mini_v3');
-            if (!rawDl) return;
-            const cnt = JSON.parse(rawDl)?.items?.length || 0;
-            if (cnt > 10) {
-              localStorage.setItem(DL_CNT_KEY, String(cnt));
-              applyDlCountToCard(cnt);
-            }
-          } catch (e) {}
-        };
-        if (window.requestIdleCallback) window.requestIdleCallback(seedFromDlCache, { timeout: 3000 });
-        else setTimeout(seedFromDlCache, 1200);
-      }
 
       // Παθητική ενημέρωση χαπιού e-Books (0 έξτρα κλήσεις δικτύου / 0 KB RAM αν δεν ανοιχτεί η Βιβλιοθήκη)
       if (libPillEl && window.SharedBlogData?.getBooksJson && !SharedBlogData._booksCntHooked) {
@@ -7348,8 +7333,8 @@ window.triggerContactMenu = (e) => {
               const st = (data.schoolStats && typeof data.schoolStats === 'object') ? data.schoolStats : null;
               try { localStorage.setItem(REMOTE_STATS_KEY, JSON.stringify({ ts: Date.now(), stats: st })); } catch (e) {}
               if (!st) return;
-              const remoteDl = Number(st.dlBooks) || (Number(st.books) >= 600 ? Number(st.books) : 0);
-              const remoteEb = Number(st.ebooks) || (Number(st.books) > 0 && Number(st.books) < 600 ? Number(st.books) : 0);
+            const remoteDl = Number(st.dlBooks) || 0;
+              const remoteEb = Number(st.ebooks) || Number(st.books) || 0;
               if (remoteEb > 0 && libPillEl?.isConnected) libPillEl.textContent = formatEbooksPill(remoteEb);
               const liveMap = { 'Τμήματα': st.classes, 'Μαθητές/τριες': st.students, 'Εκπαιδευτικοί': st.teachers, 'Βιβλιοθήκη': remoteDl };
               items.forEach(it => {
