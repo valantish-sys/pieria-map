@@ -4447,3 +4447,59 @@ html.dl-chamber-open .dl-live-dot {
   .dl-chm-ext { width: 30px; height: 30px; flex-basis: 30px; font-size: 13px; }
   .dl-chm-title { font-size: 12px; }
 }
+/* === ΚΑΡΤΑ ΕΠΙΒΕΒΑΙΩΣΗΣ ΔΑΝΕΙΣΤΙΚΗΣ (0% BLUR · 5 ΘΕΜΑΤΑ) === */
+.dl-overlay.dl-cfm-ov {
+  z-index: 100025;
+  align-items: center !important;
+  padding: 16px !important;
+}
+.dl-modal-card.dl-cfm-card {
+  max-width: 400px;
+  border-radius: 22px !important;
+  padding: 24px 22px 20px !important;
+  text-align: center;
+}
+.dl-cfm-ico {
+  width: 52px;
+  height: 52px;
+  margin: 0 auto 12px;
+  border-radius: 50%;
+  background-color: var(--accent-soft);
+  border: 1.5px solid var(--accent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 23px;
+}
+.dl-cfm-ico.is-amber { background-color: #fef3c7; border-color: #f59e0b; }
+.dl-cfm-ico.is-red { background-color: #fee2e2; border-color: #ef4444; }
+html[data-theme="night"] .dl-cfm-ico.is-amber { background-color: #3b2608; border-color: #d97706; }
+html[data-theme="night"] .dl-cfm-ico.is-red { background-color: #3f1219; border-color: #ef4444; }
+.dl-cfm-ttl {
+  margin: 0 0 8px;
+  font-size: 17.5px;
+  font-weight: 900;
+  line-height: 1.28;
+  color: var(--text-main);
+}
+.dl-cfm-txt {
+  margin: 0 0 18px;
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.48;
+  color: var(--text-muted);
+}
+.dl-cfm-acts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 9px;
+}
+.dl-cfm-acts .dl-btn {
+  width: 100%;
+  padding: 10px 12px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .dl-modal-card.dl-cfm-card {
+    box-shadow: 0 18px 42px rgba(15, 23, 42, 0.28);
+  }
+}
