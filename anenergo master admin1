@@ -1,0 +1,4734 @@
+<!-- ================= ΦΑΣΗ 1: MASTER ADMIN SHELL & CORE ================= -->
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+<style>
+  :root {
+    --bg-app: #f3f5f8;
+    --bg-surface: #ffffff;
+    --bg-subtle: #f8f9fb;
+    --text-main: #1f2937;
+    --text-muted: #6b7280;
+    --border-col: #e5e7eb;
+    --primary: #1e6cff;
+    --primary-hover: #1557c0;
+    --success: #27ae60;
+    --warning: #f39c12;
+    --danger: #e74c3c;
+    --gray: #7f8c8d;
+    --navy: #2c3e50;
+    --shadow-sm: 0 2px 8px rgba(0,0,0,0.04);
+    --shadow-md: 0 6px 20px rgba(0,0,0,0.08);
+  }
+
+  body.master-dark {
+    --bg-app: #121212;
+    --bg-surface: #1e1e1e;
+    --bg-subtle: #262626;
+    --text-main: #e5e7eb;
+    --text-muted: #9ca3af;
+    --border-col: #333333;
+    --shadow-sm: 0 2px 8px rgba(0,0,0,0.35);
+    --shadow-md: 0 6px 20px rgba(0,0,0,0.5);
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg-app);
+    color: var(--text-main);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  #master-root, #master-root * { box-sizing: border-box; }
+  #master-root::first-letter { font-size: inherit !important; float: none !important; }
+
+  /* SweetAlert2 Dark Mode & Z-Index */
+  .swal2-container { z-index: 1000020 !important; }
+  body.master-dark .swal2-popup { background: #1e1e1e !important; color: #f3f4f6 !important; border: 1px solid #333; }
+  body.master-dark .swal2-title, body.master-dark .swal2-html-container { color: #e5e7eb !important; }
+  body.master-dark .swal2-input, body.master-dark .swal2-textarea {
+    background: #2a2a2a !important; color: #fff !important; border-color: #444 !important;
+  }
+
+  /* Login Screen */
+  #master-login {
+    min-height: 85vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .m-login-card {
+    width: 100%;
+    max-width: 400px;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-col);
+    border-radius: 14px;
+    padding: 35px 28px;
+    box-shadow: var(--shadow-md);
+    text-align: center;
+  }
+  .m-login-card h2 { margin: 0 0 8px 0; color: var(--primary); font-size: 22px; font-weight: 800; }
+  .m-login-sub { font-size: 13px; color: var(--text-muted); margin-bottom: 22px; }
+  .m-input, .m-select {
+    width: 100%;
+    padding: 11px 13px;
+    border: 1px solid var(--border-col);
+    border-radius: 8px;
+    background: var(--bg-surface);
+    color: var(--text-main);
+    font-size: 14px;
+    font-family: inherit;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .m-input:focus, .m-select:focus { border-color: var(--primary); }
+  .m-login-err {
+    display: none;
+    background: rgba(231, 76, 60, 0.12);
+    color: var(--danger);
+    border: 1px solid rgba(231, 76, 60, 0.3);
+    padding: 10px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    margin-bottom: 12px;
+  }
+
+  /* Top Sticky Header & Main Navigation */
+  .m-topbar {
+    position: sticky;
+    top: 0;
+    z-index: 900;
+    background: var(--bg-surface);
+    border-bottom: 1px solid var(--border-col);
+    box-shadow: var(--shadow-sm);
+  }
+  .m-topbar-upper {
+    max-width: 1260px;
+    margin: 0 auto;
+    padding: 12px 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .m-brand { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .m-brand h1 { margin: 0; font-size: 19px; font-weight: 800; color: var(--text-main); }
+  .m-conn-pills { display: flex; gap: 6px; flex-wrap: wrap; }
+  .conn-pill {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: var(--bg-subtle);
+    border: 1px solid var(--border-col);
+    color: var(--text-muted);
+  }
+  .conn-pill.ok { color: var(--success); border-color: rgba(39, 174, 96, 0.35); }
+  .conn-pill.err { color: var(--danger); border-color: rgba(231, 76, 60, 0.35); }
+
+  .m-top-actions { display: flex; gap: 8px; align-items: center; }
+
+  /* Primary Module Tabs */
+  .m-main-nav {
+    max-width: 1260px;
+    margin: 0 auto;
+    padding: 0 20px;
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .m-main-nav::-webkit-scrollbar { display: none; }
+  .m-nav-btn {
+    background: none;
+    border: none;
+    border-bottom: 3px solid transparent;
+    padding: 12px 16px;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text-muted);
+    cursor: pointer;
+    white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    transition: color 0.15s, border-color 0.15s;
+  }
+  .m-nav-btn:hover { color: var(--primary); }
+  .m-nav-btn.active { color: var(--primary); border-bottom-color: var(--primary); }
+
+  .m-badge {
+    display: none;
+    background: var(--danger);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 800;
+    padding: 2px 7px;
+    border-radius: 999px;
+    line-height: 1.2;
+  }
+  .m-badge.show { display: inline-block; }
+  .m-badge.neutral { background: var(--gray); }
+  .m-badge.ok { background: var(--success); }
+
+  /* Workspace & Sections */
+  .m-workspace {
+    max-width: 1260px;
+    margin: 20px auto 40px;
+    padding: 0 20px;
+  }
+  .m-section { display: none; }
+  .m-section.active { display: block; }
+
+  /* Secondary Sub-Tabs (Inside Modules) */
+  .sub-tabs {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 18px;
+    border-bottom: 1px solid var(--border-col);
+    padding-bottom: 10px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .sub-tabs::-webkit-scrollbar { display: none; }
+  .sub-tab-btn {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-col);
+    color: var(--text-muted);
+    padding: 8px 14px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .sub-tab-btn:hover { border-color: var(--primary); color: var(--primary); }
+  .sub-tab-btn.active {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: #fff;
+  }
+  .sub-pane { display: none; }
+  .sub-pane.active { display: block; }
+
+  /* Buttons */
+  .btn {
+    border: none;
+    padding: 9px 14px;
+    border-radius: 7px;
+    font-weight: 700;
+    font-size: 13px;
+    font-family: inherit;
+    cursor: pointer;
+    color: #fff;
+    transition: opacity 0.15s;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+  }
+  .btn:hover { opacity: 0.9; }
+  .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+  .btn-primary { background: var(--primary); }
+  .btn-success { background: var(--success); }
+  .btn-warning { background: var(--warning); }
+  .btn-danger { background: var(--danger); }
+  .btn-gray { background: var(--gray); }
+  .btn-dark { background: var(--navy); }
+  .btn-outline {
+    background: var(--bg-surface);
+    color: var(--text-main);
+    border: 1px solid var(--border-col);
+  }
+  .btn-outline:hover { background: var(--bg-subtle); }
+  .btn-sm { padding: 5px 10px; font-size: 12px; border-radius: 5px; }
+  .btn-block { width: 100%; }
+
+  /* Toolbars */
+  .m-toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-col);
+    padding: 13px 18px;
+    border-radius: 10px;
+    margin-bottom: 18px;
+    flex-wrap: wrap;
+    gap: 12px;
+    box-shadow: var(--shadow-sm);
+  }
+  .m-toolbar-left, .m-toolbar-right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  /* Overview Dashboard Cards */
+  .ov-banner {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-col);
+    border-radius: 12px;
+    padding: 18px 22px;
+    margin-bottom: 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    box-shadow: var(--shadow-sm);
+  }
+  .ov-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 18px;
+  }
+  .ov-card {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-col);
+    border-radius: 12px;
+    padding: 22px;
+    box-shadow: var(--shadow-sm);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  .ov-card-head { display: flex; justify-content: space-between; align-items: center; }
+  .ov-card-head h3 { margin: 0; font-size: 17px; }
+  .ov-metrics {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    text-align: center;
+  }
+  .ov-metric {
+    background: var(--bg-subtle);
+    border: 1px solid var(--border-col);
+    border-radius: 8px;
+    padding: 12px 6px;
+  }
+  .ov-metric .num { font-size: 26px; font-weight: 800; display: block; }
+  .ov-metric .lbl { font-size: 11px; color: var(--text-muted); font-weight: 700; margin-top: 3px; display: block; }
+
+  /* Shared Grid & Cards (For Phases 2, 3, 4) */
+  .cards-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+    gap: 18px;
+  }
+  .m-card {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-col);
+    border-radius: 12px;
+    padding: 15px;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    box-shadow: var(--shadow-sm);
+  }
+  .m-card.st-pending { border-left: 5px solid var(--warning); }
+  .m-card.st-approved { border-left: 5px solid var(--success); }
+  .m-card.st-trashed { border-left: 5px solid var(--danger); opacity: 0.9; }
+
+  .caption-box {
+    background: var(--bg-subtle);
+    border: 1px solid var(--border-col);
+    padding: 11px;
+    border-radius: 8px;
+    font-size: 13.5px;
+    color: var(--text-main);
+    margin-bottom: 12px;
+    flex-grow: 1;
+    line-height: 1.5;
+    word-break: break-word;
+  }
+
+  .m-empty {
+    grid-column: 1 / -1;
+    text-align: center;
+    padding: 45px 20px;
+    color: var(--text-muted);
+    background: var(--bg-surface);
+    border: 1px dashed var(--border-col);
+    border-radius: 12px;
+    font-size: 15px;
+    font-weight: 600;
+  }
+
+  /* Simple Lightbox */
+  #master-simple-lightbox {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.92);
+    z-index: 1000000;
+    justify-content: center;
+    align-items: center;
+  }
+  #master-simple-lightbox img {
+    max-width: 92vw;
+    max-height: 86vh;
+    border-radius: 8px;
+    object-fit: contain;
+  }
+
+  /* Shared Face Blur & Rotate Overlay */
+  #master-blur-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.96);
+    z-index: 1000010;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+  .m-blur-bar {
+    width: 100%;
+    padding: 12px 18px;
+    background: #1a1a1a;
+    border-bottom: 1px solid #333;
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+  .m-blur-stage {
+    flex: 1;
+    width: 100%;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+  #master-blur-canvas {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+    cursor: crosshair;
+    touch-action: none;
+    box-shadow: 0 0 25px rgba(0,0,0,0.6);
+  }
+
+/* Toast Notifications */
+  #master-toast-container {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    z-index: 1000030;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    pointer-events: none;
+  }
+  .m-toast {
+    background: var(--success);
+    color: #fff;
+    padding: 12px 18px;
+    border-radius: 8px;
+    font-size: 13.5px;
+    font-weight: 700;
+    box-shadow: var(--shadow-md);
+    opacity: 0;
+    transform: translateY(12px);
+    transition: 0.25s;
+  }
+  .m-toast.show { opacity: 1; transform: translateY(0); }
+</style>
+
+<div id="master-root">
+  <!-- 1. ΕΝΙΑΙΑ ΟΘΟΝΗ ΣΥΝΔΕΣΗΣ -->
+  <div id="master-login">
+    <div class="m-login-card">
+      <h2>🔐 Κεντρική Διαχείριση</h2>
+      <div class="m-login-sub">Αναρτήσεις Γονέων • Quiz • Άλμπουμ Φωτογραφιών</div>
+
+      <div id="m-login-loading" style="color: var(--primary); font-weight: 700; padding: 15px 0;">
+        ⏳ Έλεγχος σύνδεσης στις 3 βάσεις...
+      </div>
+
+      <div id="m-login-form" style="display: none;">
+        <div id="m-login-err" class="m-login-err"></div>
+        <input id="m-email" class="m-input" type="email" placeholder="Email Διαχειριστή" style="margin-bottom: 10px;" />
+        <input id="m-pass" class="m-input" type="password" placeholder="Κωδικός" style="margin-bottom: 16px;"
+               onkeydown="if(event.key==='Enter') window.MasterAdmin.login()" />
+        <button id="m-login-btn" class="btn btn-primary btn-block" style="padding: 12px; font-size: 15px;"
+                onclick="window.MasterAdmin.login()">Είσοδος και στα 3 Συστήματα</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. ΚΕΝΤΡΙΚΟ PANEL -->
+  <div id="master-app" style="display: none;">
+    <header class="m-topbar">
+      <div class="m-topbar-upper">
+        <div class="m-brand">
+          <h1>⚙️ Κεντρικός Πίνακας Ελέγχου</h1>
+          <div class="m-conn-pills">
+            <span id="pill-posts" class="conn-pill">⚪ Αναρτήσεις</span>
+            <span id="pill-quiz" class="conn-pill">⚪ Quiz</span>
+            <span id="pill-photos" class="conn-pill">⚪ Φωτογραφίες</span>
+          </div>
+        </div>
+        <div class="m-top-actions">
+          <button id="m-dark-btn" class="btn btn-outline" onclick="window.MasterAdmin.toggleDark()">🌙 Dark</button>
+          <button class="btn btn-gray" onclick="window.MasterAdmin.logout()">Αποσύνδεση 🚪</button>
+        </div>
+      </div>
+
+      <nav class="m-main-nav">
+        <button class="m-nav-btn active" id="nav-overview" onclick="window.MasterAdmin.switchModule('overview')">
+          📊 Σύνοψη <span id="badge-top-total" class="m-badge">0</span>
+        </button>
+        <button class="m-nav-btn" id="nav-posts" onclick="window.MasterAdmin.switchModule('posts')">
+          📝 Αναρτήσεις Γονέων <span id="badge-top-posts" class="m-badge">0</span>
+        </button>
+        <button class="m-nav-btn" id="nav-quiz" onclick="window.MasterAdmin.switchModule('quiz')">
+          ❓ Quiz <span id="badge-top-quiz" class="m-badge">0</span>
+        </button>
+        <button class="m-nav-btn" id="nav-photos" onclick="window.MasterAdmin.switchModule('photos')">
+          📸 Φωτογραφίες <span id="badge-top-photos" class="m-badge">0</span>
+        </button>
+      </nav>
+    </header>
+
+    <main class="m-workspace">
+      <!-- ΕΝΟΤΗΤΑ 0: ΚΕΝΤΡΙΚΗ ΣΥΝΟΨΗ -->
+      <section id="mod-overview" class="m-section active">
+        <div class="ov-banner">
+          <div>
+            <strong style="font-size: 16px;">Συνολική Εικόνα Σχολικού Ιστολογίου</strong>
+            <div style="font-size: 13px; color: var(--text-muted); margin-top: 3px;">
+              Οι μετρητές ενημερώνονται ζωντανά από τις 3 βάσεις δεδομένων.
+            </div>
+          </div>
+          <div id="ov-total-pill" style="font-weight: 800; font-size: 14px; padding: 8px 14px; border-radius: 8px; background: var(--bg-subtle); border: 1px solid var(--border-col);">
+            Συνολικές Εκκρεμότητες: 0
+          </div>
+        </div>
+
+        <div class="ov-grid">
+          <!-- Κάρτα Αναρτήσεων -->
+          <div class="ov-card">
+            <div class="ov-card-head">
+              <h3>📝 Αναρτήσεις Γονέων</h3>
+              <span id="ov-status-posts" style="font-size: 12px; color: var(--text-muted);">Αναμονή Φάσης 2</span>
+            </div>
+            <div class="ov-metrics">
+              <div class="ov-metric"><span class="num" id="ov-posts-pen" style="color: var(--warning);">—</span><span class="lbl">Εκκρεμείς</span></div>
+              <div class="ov-metric"><span class="num" id="ov-posts-app" style="color: var(--success);">—</span><span class="lbl">Εγκεκριμένες</span></div>
+              <div class="ov-metric"><span class="num" id="ov-posts-tra" style="color: var(--danger);">—</span><span class="lbl">Κάδος</span></div>
+            </div>
+            <button class="btn btn-primary btn-block" onclick="window.MasterAdmin.jumpTo('posts', 'pending')">
+              Άνοιγμα Αναρτήσεων →
+            </button>
+          </div>
+
+          <!-- Κάρτα Quiz -->
+          <div class="ov-card">
+            <div class="ov-card-head">
+              <h3>❓ Quiz Μαθητών</h3>
+              <span id="ov-status-quiz" style="font-size: 12px; color: var(--text-muted);">Αναμονή Φάσης 3</span>
+            </div>
+            <div class="ov-metrics">
+              <div class="ov-metric"><span class="num" id="ov-quiz-pen" style="color: var(--warning);">—</span><span class="lbl">Εκκρεμείς</span></div>
+              <div class="ov-metric"><span class="num" id="ov-quiz-app" style="color: var(--success);">—</span><span class="lbl">Εγκεκριμένες</span></div>
+              <div class="ov-metric"><span class="num" id="ov-quiz-tra" style="color: var(--danger);">—</span><span class="lbl">Κάδος</span></div>
+            </div>
+            <button class="btn btn-primary btn-block" onclick="window.MasterAdmin.jumpTo('quiz', 'pending')">
+              Άνοιγμα Quiz →
+            </button>
+          </div>
+
+          <!-- Κάρτα Φωτογραφιών -->
+          <div class="ov-card">
+            <div class="ov-card-head">
+              <h3>📸 Άλμπουμ Φωτογραφιών</h3>
+              <span id="ov-status-photos" style="font-size: 12px; color: var(--text-muted);">Αναμονή Φάσης 4</span>
+            </div>
+            <div class="ov-metrics">
+              <div class="ov-metric"><span class="num" id="ov-photos-pen" style="color: var(--warning);">—</span><span class="lbl">Εκκρεμείς</span></div>
+              <div class="ov-metric"><span class="num" id="ov-photos-app" style="color: var(--success);">—</span><span class="lbl">Εγκεκριμένες</span></div>
+              <div class="ov-metric"><span class="num" id="ov-photos-tra" style="color: var(--danger);">—</span><span class="lbl">Κάδος</span></div>
+            </div>
+            <button class="btn btn-primary btn-block" onclick="window.MasterAdmin.jumpTo('photos', 'pending')">
+              Άνοιγμα Φωτογραφιών →
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ΥΠΟΔΟΧΕΙΣ ΓΙΑ ΦΑΣΕΙΣ 2, 3, 4 -->
+      <section id="mod-posts" class="m-section"><div class="m-empty">Η ενότητα Αναρτήσεων θα ενεργοποιηθεί στη Φάση 2.</div></section>
+      <section id="mod-quiz" class="m-section"><div class="m-empty">Η ενότητα Quiz θα ενεργοποιηθεί στη Φάση 3.</div></section>
+      <section id="mod-photos" class="m-section"><div class="m-empty">Η ενότητα Φωτογραφιών θα ενεργοποιηθεί στη Φάση 4.</div></section>
+    </main>
+  </div>
+
+  <!-- ΚΟΙΝΟ ΑΠΛΟ LIGHTBOX -->
+  <div id="master-simple-lightbox" onclick="window.MasterAdmin.closeSimpleLightbox()">
+    <span style="position:absolute; top:18px; right:28px; color:#fff; font-size:42px; font-weight:bold; cursor:pointer;">&times;</span>
+    <img id="master-simple-lightbox-img" src="" onclick="event.stopPropagation()" />
+  </div>
+
+  <!-- ΚΟΙΝΟ ΕΡΓΑΛΕΙΟ ΘΟΛΩΣΗΣ ΠΡΟΣΩΠΩΝ & ΠΕΡΙΣΤΡΟΦΗΣ -->
+  <div id="master-blur-overlay">
+    <div class="m-blur-bar">
+      <span id="m-blur-status" style="color:#fff; font-size:14px; font-weight:600;">⏳ Φόρτωση εικόνας...</span>
+      <button id="m-blur-rot-btn" class="btn btn-dark" style="display:none;" onclick="window.MasterAdmin.rotateBlurCanvas()">🔄 Περιστροφή 90°</button>
+      <button id="m-blur-save-btn" class="btn btn-success" style="display:none;" onclick="window.MasterAdmin.saveBlurCanvas()">💾 Αποθήκευση</button>
+      <button class="btn btn-danger" onclick="window.MasterAdmin.closeBlurEditor()">❌ Ακύρωση</button>
+    </div>
+    <div class="m-blur-stage">
+      <canvas id="master-blur-canvas"></canvas>
+    </div>
+  </div>
+
+  <div id="master-toast-container"></div>
+</div>
+
+<script>
+(function() {
+  "use strict";
+
+  if (typeof window.Swal === "undefined") {
+    window.Swal = {
+      _isFallback: true,
+      isVisible: () => false,
+      showValidationMessage: (msg) => window.alert(msg),
+      fire: (opts = {}) => {
+        if (opts.toast) {
+          if (opts.title) toast(opts.title, opts.icon === "error");
+          return Promise.resolve({ isConfirmed: true });
+        }
+        const plainHtml = opts.html ? String(opts.html).replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim() : "";
+        const msg = [opts.title, opts.text || plainHtml].filter(Boolean).join("\n\n");
+        if (opts.showCancelButton) {
+          return Promise.resolve({ isConfirmed: window.confirm(msg || "Επιβεβαίωση;") });
+        }
+        window.alert(msg || "Ειδοποίηση");
+        return Promise.resolve({ isConfirmed: true });
+      }
+    };
+  }
+
+  const POSTS_ADMIN_UID = "vurqzwjwtDdImEetZVFA9T5RVgS2";
+
+  const CONFIGS = {
+    posts: {
+      name: "MasterPostsApp",
+      cfg: {
+        apiKey: "AIzaSyBYFxqAvOo0T91L2bFrJ6kA_MnI4uR-sAA",
+        authDomain: "anartiseis-7cad1.firebaseapp.com",
+        databaseURL: "https://anartiseis-7cad1-default-rtdb.europe-west1.firebasedatabase.app",
+        projectId: "anartiseis-7cad1"
+      }
+    },
+    quiz: {
+      name: "MasterQuizApp",
+      cfg: {
+        apiKey: "AIzaSyCZdNDOmQr_IAFMHBP_fWsSUxutJ7uAB4k",
+        authDomain: "quiz-12bf7.firebaseapp.com",
+        databaseURL: "https://quiz-12bf7-default-rtdb.europe-west1.firebasedatabase.app",
+        projectId: "quiz-12bf7"
+      }
+    },
+    photos: {
+      name: "MasterPhotosApp",
+      cfg: {
+        apiKey: "AIzaSyCnlza3LeY9oDCUVxQ0ag-11vigcjf6RV0",
+        authDomain: "photos-fbb91.firebaseapp.com",
+        databaseURL: "https://photos-fbb91-default-rtdb.europe-west1.firebasedatabase.app",
+        projectId: "photos-fbb91",
+        storageBucket: "photos-fbb91.firebasestorage.app",
+        messagingSenderId: "564601708050",
+        appId: "1:564601708050:web:7b75eed88836803bd902cb"
+      }
+    }
+  };
+
+  const apps = {}, dbs = {}, auths = {};
+  const authReady = { posts: false, quiz: false, photos: false };
+  const authValid = { posts: false, quiz: false, photos: false };
+  const modules = {};
+  const moduleStats = {
+    posts: { pending: 0, approved: 0, trashed: 0 },
+    quiz: { pending: 0, approved: 0, trashed: 0 },
+    photos: { pending: 0, approved: 0, trashed: 0 }
+  };
+
+  let activeModule = "overview";
+  let isLoggedIn = false;
+
+  // --- Dark Mode ---
+  function applySavedTheme() {
+    try {
+      if (localStorage.getItem("master_admin_dark") === "1") {
+        document.body.classList.add("master-dark");
+        const btn = document.getElementById("m-dark-btn");
+        if (btn) btn.innerText = "☀️ Light";
+      }
+    } catch (e) {}
+  }
+
+  function toggleDark() {
+    const isDark = document.body.classList.toggle("master-dark");
+    const btn = document.getElementById("m-dark-btn");
+    if (btn) btn.innerText = isDark ? "☀️ Light" : "🌙 Dark";
+    try { localStorage.setItem("master_admin_dark", isDark ? "1" : "0"); } catch (e) {}
+  }
+
+  // --- Helpers ---
+  const _decArea = document.createElement("textarea");
+  function decodeEntities(str) {
+    if (!str || !String(str).includes("&")) return String(str || "");
+    _decArea.innerHTML = str;
+    return _decArea.value;
+  }
+
+  function escapeHtml(str) {
+    if (str === null || str === undefined) return "";
+    return String(str).replace(/[&<>'"]/g, t => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", "'": "&#39;", '"': "&quot;"
+    }[t]));
+  }
+
+  function escapePlainDecoded(str) {
+    if (!str) return "";
+    return escapeHtml(decodeEntities(String(str)));
+  }
+
+  function toast(msg, isError = false) {
+    const box = document.getElementById("master-toast-container");
+    if (!box) return;
+    const el = document.createElement("div");
+    el.className = "m-toast";
+    if (isError) el.style.background = "var(--danger)";
+    el.innerText = msg;
+    box.appendChild(el);
+    requestAnimationFrame(() => el.classList.add("show"));
+    setTimeout(() => {
+      el.classList.remove("show");
+      setTimeout(() => el.remove(), 260);
+    }, 2800);
+  }
+
+  function toCloudinaryUrl(rawUrl, opts = {}) {
+    if (!rawUrl || !/^https?:\/\//i.test(rawUrl)) return "";
+    if (!rawUrl.includes("/upload/")) return rawUrl;
+    const w = opts.width || 480;
+    const anglePart = opts.angle ? `a_${opts.angle}/` : "";
+    const trans = `${anglePart}c_limit,w_${w},f_auto,q_auto`;
+    if (/\/upload\/(?:[^/]+\/)*(v\d+\/)/.test(rawUrl)) {
+      return rawUrl.replace(/\/upload\/(?:[^/]+\/)*(v\d+\/)/, `/upload/${trans}/$1`);
+    }
+    return rawUrl.replace("/upload/", `/upload/${trans}/`);
+  }
+
+  // --- Auth & Initialization ---
+  function isValidAdmin(key, user) {
+    if (!user || user.isAnonymous) return false;
+    if (key === "posts") return user.uid === POSTS_ADMIN_UID;
+    return true;
+  }
+
+  function updatePills() {
+    const labels = { posts: "Αναρτήσεις", quiz: "Quiz", photos: "Φωτογραφίες" };
+    ["posts", "quiz", "photos"].forEach(k => {
+      const el = document.getElementById("pill-" + k);
+      if (!el) return;
+      el.className = "conn-pill " + (authValid[k] ? "ok" : "err");
+      el.innerText = (authValid[k] ? "🟢 " : "🔴 ") + labels[k];
+    });
+  }
+
+ const moduleLogged = { posts: false, quiz: false, photos: false };
+  let isLoggingIn = false;
+
+  function syncModuleLifecycle() {
+    ["posts", "quiz", "photos"].forEach(k => {
+      const mod = modules[k];
+      const stEl = document.getElementById("ov-status-" + k);
+      if (stEl && mod) {
+        stEl.innerText = authValid[k] ? "Ενεργό" : "Εκτός σύνδεσης";
+        stEl.style.color = authValid[k] ? "var(--success)" : "var(--danger)";
+        stEl.style.fontWeight = "700";
+      }
+      if (authValid[k] && mod && !moduleLogged[k]) {
+        moduleLogged[k] = true;
+        if (mod.onLogin) mod.onLogin();
+      } else if (!authValid[k] && moduleLogged[k]) {
+        moduleLogged[k] = false;
+        if (mod && mod.onLogout) mod.onLogout();
+      }
+    });
+  }
+
+  function evaluateAuthGate() {
+    if (!authReady.posts || !authReady.quiz || !authReady.photos) return;
+    updatePills();
+    syncModuleLifecycle();
+
+    const loadingEl = document.getElementById("m-login-loading");
+    const formEl = document.getElementById("m-login-form");
+    const loginScreen = document.getElementById("master-login");
+    const appScreen = document.getElementById("master-app");
+
+    if (loadingEl) loadingEl.style.display = "none";
+
+    const anyOk = authValid.posts || authValid.quiz || authValid.photos;
+    if (anyOk) {
+      isLoggedIn = true;
+      loginScreen.style.display = "none";
+      appScreen.style.display = "block";
+    } else {
+      isLoggedIn = false;
+      appScreen.style.display = "none";
+      loginScreen.style.display = "flex";
+      if (formEl) formEl.style.display = "block";
+    }
+  }
+
+  function initFirebaseCore() {
+    if (typeof firebase === "undefined" || !firebase.apps || !firebase.auth || !firebase.database) {
+      setTimeout(initFirebaseCore, 80);
+      return;
+    }
+
+    ["posts", "quiz", "photos"].forEach(key => {
+      const info = CONFIGS[key];
+      const existing = firebase.apps.find(a => a.name === info.name);
+      apps[key] = existing || firebase.initializeApp(info.cfg, info.name);
+      dbs[key] = apps[key].database();
+      auths[key] = apps[key].auth();
+
+      auths[key].setPersistence(firebase.auth.Auth.Persistence.LOCAL)
+        .catch(() => {})
+        .finally(() => {
+          auths[key].onAuthStateChanged(user => {
+            authReady[key] = true;
+            authValid[key] = isValidAdmin(key, user);
+            if (user && !authValid[key]) {
+              const unauthorizedAdminAttempt = (key === "posts" && !user.isAnonymous && !isLoggingIn);
+              auths[key].signOut().catch(() => {});
+              if (unauthorizedAdminAttempt) {
+                Swal.fire({ title: "Απαγορεύεται", text: "Δεν έχετε δικαιώματα διαχειριστή.", icon: "error" });
+              }
+            }
+            evaluateAuthGate();
+          });
+        });
+    });
+  }
+
+  async function login() {
+    const email = (document.getElementById("m-email").value || "").trim();
+    const pass = document.getElementById("m-pass").value || "";
+    const errEl = document.getElementById("m-login-err");
+    const btn = document.getElementById("m-login-btn");
+
+    errEl.style.display = "none";
+    if (!email || !pass) {
+      errEl.innerText = "Συμπληρώστε Email και Κωδικό.";
+      errEl.style.display = "block";
+      return;
+    }
+
+    isLoggingIn = true;
+    btn.disabled = true;
+    btn.innerText = "⏳ Σύνδεση και στις 3 βάσεις...";
+
+    const names = { posts: "Αναρτήσεις", quiz: "Quiz", photos: "Φωτογραφίες" };
+    const results = await Promise.allSettled(
+      ["posts", "quiz", "photos"].map(async k => {
+        if (authValid[k]) return true;
+        const cred = await auths[k].signInWithEmailAndPassword(email, pass);
+        if (!isValidAdmin(k, cred.user)) {
+          await auths[k].signOut();
+          const permErr = new Error("Δεν έχετε δικαιώματα διαχειριστή (" + names[k] + ").");
+          permErr.isPermissionError = true;
+          throw permErr;
+        }
+        return true;
+      })
+    );
+
+    isLoggingIn = false;
+    btn.disabled = false;
+    btn.innerText = "Είσοδος και στα 3 Συστήματα";
+
+    const failed = [];
+    const permMessages = [];
+    ["posts", "quiz", "photos"].forEach((k, idx) => {
+      if (results[idx].status === "rejected") {
+        const reason = results[idx].reason;
+        if (reason && reason.isPermissionError) permMessages.push(reason.message);
+        else failed.push(names[k]);
+      }
+    });
+
+    if (permMessages.length > 0 || failed.length > 0) {
+      const msgParts = [];
+      if (permMessages.length > 0) msgParts.push(permMessages.join(" "));
+      if (failed.length > 0) msgParts.push("Αποτυχία σύνδεσης σε: " + failed.join(", ") + ".");
+      const fullMsg = msgParts.join(" ");
+
+      if (authValid.posts || authValid.quiz || authValid.photos) {
+        Swal.fire({ title: "Μερική Σύνδεση", text: fullMsg, icon: "warning" });
+      } else {
+        errEl.innerText = fullMsg;
+        errEl.style.display = "block";
+      }
+    }
+  }
+
+async function logout() {
+    const passEl = document.getElementById("m-pass");
+    if (passEl) passEl.value = "";
+    ["posts", "quiz", "photos"].forEach(k => {
+      if (moduleLogged[k] && modules[k] && modules[k].onLogout) {
+        modules[k].onLogout();
+      }
+      moduleLogged[k] = false;
+    });
+    isLoggedIn = false;
+    await Promise.allSettled([
+      auths.posts.signOut(),
+      auths.quiz.signOut(),
+      auths.photos.signOut()
+    ]);
+  }
+
+  // --- Module Registry & Navigation ---
+  function registerModule(key, modDef) {
+    modules[key] = modDef;
+    if (modDef.init) modDef.init();
+    syncModuleLifecycle();
+  }
+
+  function switchModule(targetKey) {
+    if (activeModule === targetKey) return true;
+    const currentMod = modules[activeModule];
+    if (currentMod && currentMod.canLeave && !currentMod.canLeave()) {
+      return false;
+    }
+
+    activeModule = targetKey;
+    document.querySelectorAll(".m-nav-btn").forEach(b => b.classList.remove("active"));
+    document.querySelectorAll(".m-section").forEach(s => s.classList.remove("active"));
+
+    const navBtn = document.getElementById("nav-" + targetKey);
+    const sec = document.getElementById("mod-" + targetKey);
+    if (navBtn) navBtn.classList.add("active");
+    if (sec) sec.classList.add("active");
+
+    if (modules[targetKey] && modules[targetKey].onActivate) {
+      modules[targetKey].onActivate();
+    }
+    return true;
+  }
+
+  function jumpTo(modKey, subTabKey) {
+    if (!modules[modKey]) {
+      toast("Η ενότητα αυτή δεν έχει προστεθεί ακόμα!", true);
+      return;
+    }
+    if (switchModule(modKey) && modules[modKey].openSubTab) {
+      modules[modKey].openSubTab(subTabKey);
+    }
+  }
+
+  function updateModuleStats(key, stats) {
+    moduleStats[key] = {
+      pending: Number(stats.pending) || 0,
+      approved: Number(stats.approved) || 0,
+      trashed: Number(stats.trashed) || 0
+    };
+
+    const s = moduleStats[key];
+    const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.innerText = val; };
+    setTxt(`ov-${key}-pen`, s.pending);
+    setTxt(`ov-${key}-app`, s.approved);
+    setTxt(`ov-${key}-tra`, s.trashed);
+
+    const topBadge = document.getElementById(`badge-top-${key}`);
+    if (topBadge) {
+      topBadge.innerText = s.pending;
+      topBadge.classList.toggle("show", s.pending > 0);
+    }
+
+    const totalPending = moduleStats.posts.pending + moduleStats.quiz.pending + moduleStats.photos.pending;
+    const totBadge = document.getElementById("badge-top-total");
+    if (totBadge) {
+      totBadge.innerText = totalPending;
+      totBadge.classList.toggle("show", totalPending > 0);
+    }
+    const ovPill = document.getElementById("ov-total-pill");
+    if (ovPill) {
+      ovPill.innerText = "Συνολικές Εκκρεμότητες: " + totalPending;
+      ovPill.style.color = totalPending > 0 ? "var(--warning)" : "var(--success)";
+    }
+  }
+
+  // --- Shared Simple Lightbox ---
+  function openSimpleLightbox(url) {
+    if (!url || !/^https?:\/\//i.test(url)) return;
+    const img = document.getElementById("master-simple-lightbox-img");
+    const box = document.getElementById("master-simple-lightbox");
+    img.src = url;
+    box.style.display = "flex";
+  }
+
+  function closeSimpleLightbox() {
+    const img = document.getElementById("master-simple-lightbox-img");
+    const box = document.getElementById("master-simple-lightbox");
+    box.style.display = "none";
+    img.removeAttribute("src");
+  }
+
+  // --- Shared Face Blur & Rotate Tool ---
+  let blurOpts = null;
+  let isUploadingBlur = false;
+  let isDrawingBlur = false;
+  let startX = 0, startY = 0, currentRect = null, cachedRect = null, blurRaf = null;
+  let _filterSupported = null;
+  const backupCanvas = document.createElement("canvas");
+  const backupCtx = backupCanvas.getContext("2d");
+
+  function supportsCanvasFilter() {
+    if (_filterSupported !== null) return _filterSupported;
+    try {
+      const tc = document.createElement("canvas");
+      tc.width = tc.height = 4;
+      const tctx = tc.getContext("2d");
+      if (typeof tctx.filter !== "string") return (_filterSupported = false);
+      tctx.fillStyle = "#000";
+      tctx.fillRect(0, 0, 2, 4);
+      tctx.filter = "blur(2px)";
+      tctx.drawImage(tc, 0, 0);
+      _filterSupported = tctx.getImageData(3, 2, 1, 1).data[3] > 0;
+    } catch (e) {
+      _filterSupported = false;
+    }
+    return _filterSupported;
+  }
+
+  function initBlurEvents() {
+    const canvas = document.getElementById("master-blur-canvas");
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+
+    const getPos = (evt) => {
+      const r = cachedRect || canvas.getBoundingClientRect();
+      return {
+        x: (evt.clientX - r.left) * (canvas.width / (r.width || 1)),
+        y: (evt.clientY - r.top) * (canvas.height / (r.height || 1))
+      };
+    };
+
+    const onDown = (e) => {
+      if (!blurOpts || isUploadingBlur) return;
+      cachedRect = canvas.getBoundingClientRect();
+      isDrawingBlur = true;
+      const p = getPos(e);
+      startX = p.x; startY = p.y; currentRect = null;
+    };
+
+    const onMove = (e) => {
+      if (!isDrawingBlur || isUploadingBlur) return;
+      const p = getPos(e);
+      currentRect = { x: startX, y: startY, w: p.x - startX, h: p.y - startY };
+      if (blurRaf) return;
+      blurRaf = requestAnimationFrame(() => {
+        blurRaf = null;
+        if (!isDrawingBlur || !currentRect) return;
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(backupCanvas, 0, 0);
+        const cx = currentRect.x + currentRect.w / 2;
+        const cy = currentRect.y + currentRect.h / 2;
+        const rx = Math.max(0.1, Math.abs(currentRect.w / 2));
+        const ry = Math.max(0.1, Math.abs(currentRect.h / 2));
+        ctx.fillStyle = "rgba(255, 0, 0, 0.28)";
+        ctx.strokeStyle = "#ff3b30";
+        ctx.lineWidth = Math.max(2, canvas.width / 500);
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, rx, ry, 0, 0, 2 * Math.PI);
+        ctx.fill();
+        ctx.stroke();
+      });
+    };
+
+    const onUp = () => {
+      if (!isDrawingBlur || isUploadingBlur) return;
+      isDrawingBlur = false;
+      cachedRect = null;
+      if (blurRaf) { cancelAnimationFrame(blurRaf); blurRaf = null; }
+
+      if (!currentRect || Math.abs(currentRect.w) < 10 || Math.abs(currentRect.h) < 10) {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(backupCanvas, 0, 0);
+        return;
+      }
+
+      const cx = currentRect.x + currentRect.w / 2;
+      const cy = currentRect.y + currentRect.h / 2;
+      const rx = Math.abs(currentRect.w / 2);
+      const ry = Math.abs(currentRect.h / 2);
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(backupCanvas, 0, 0);
+      ctx.save();
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, rx, ry, 0, 0, 2 * Math.PI);
+      ctx.clip();
+
+      if (supportsCanvasFilter()) {
+        const blurPx = Math.max(15, Math.round(canvas.width / 50));
+        ctx.filter = `blur(${blurPx}px)`;
+        ctx.drawImage(backupCanvas, 0, 0);
+      } else {
+        const bx = Math.max(0, Math.floor(cx - rx - 8));
+        const by = Math.max(0, Math.floor(cy - ry - 8));
+        const bw = Math.min(canvas.width - bx, Math.ceil(rx * 2 + 16));
+        const bh = Math.min(canvas.height - by, Math.ceil(ry * 2 + 16));
+        if (bw > 0 && bh > 0) {
+          const tiny = document.createElement("canvas");
+          tiny.width = Math.max(2, Math.round(bw / 22));
+          tiny.height = Math.max(2, Math.round(bh / 22));
+          tiny.getContext("2d").drawImage(backupCanvas, bx, by, bw, bh, 0, 0, tiny.width, tiny.height);
+          ctx.drawImage(tiny, 0, 0, tiny.width, tiny.height, bx, by, bw, bh);
+          tiny.width = tiny.height = 0;
+        }
+      }
+      ctx.restore();
+      backupCtx.clearRect(0, 0, backupCanvas.width, backupCanvas.height);
+      backupCtx.drawImage(canvas, 0, 0);
+    };
+
+    canvas.addEventListener("mousedown", onDown);
+    canvas.addEventListener("mousemove", onMove, { passive: true });
+    window.addEventListener("mouseup", onUp, { passive: true });
+    canvas.addEventListener("touchstart", e => { if (e.touches.length === 1) { e.preventDefault(); onDown(e.touches[0]); } }, { passive: false });
+    canvas.addEventListener("touchmove", e => { if (isDrawingBlur && e.touches.length === 1) { e.preventDefault(); onMove(e.touches[0]); } }, { passive: false });
+    window.addEventListener("touchend", onUp, { passive: true });
+    window.addEventListener("touchcancel", onUp, { passive: true });
+
+    window.addEventListener("keydown", e => {
+      const ov = document.getElementById("master-blur-overlay");
+      if (ov && ov.style.display === "flex") {
+        if (e.key === "Escape") {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          closeBlurEditor();
+        } else {
+          e.stopImmediatePropagation();
+        }
+      }
+    }, true);
+  }
+
+  function openBlurEditor(opts) {
+    if (!opts || !opts.imageUrl) return;
+    blurOpts = opts;
+    const ov = document.getElementById("master-blur-overlay");
+    const canvas = document.getElementById("master-blur-canvas");
+    const statusEl = document.getElementById("m-blur-status");
+    const saveBtn = document.getElementById("m-blur-save-btn");
+    const rotBtn = document.getElementById("m-blur-rot-btn");
+
+  ov.style.display = "flex";
+    document.body.style.overflow = "hidden";
+    canvas.style.display = "none";
+    saveBtn.style.display = "none";
+    saveBtn.disabled = false;
+    saveBtn.innerText = "💾 Αποθήκευση";
+    rotBtn.style.display = "none";
+    statusEl.innerText = "⏳ Φόρτωση εικόνας...";
+
+    const img = new Image();
+    img.crossOrigin = "Anonymous";
+    img.onerror = () => {
+      closeBlurEditor();
+      toast("Σφάλμα φόρτωσης εικόνας. Ελέγξτε σύνδεση ή Adblocker.", true);
+    };
+    img.onload = () => {
+      if (!blurOpts) return;
+      canvas.width = backupCanvas.width = img.width;
+      canvas.height = backupCanvas.height = img.height;
+      canvas.getContext("2d").drawImage(img, 0, 0);
+      backupCtx.drawImage(img, 0, 0);
+      canvas.style.display = "block";
+      statusEl.innerText = "👇 Σύρε πάνω σε πρόσωπα για θόλωση (μπορείς πολλά).";
+      saveBtn.style.display = "inline-flex";
+      if (opts.allowRotate !== false) rotBtn.style.display = "inline-flex";
+    };
+
+    const loadUrl = toCloudinaryUrl(opts.imageUrl, {
+      width: opts.maxWidth || 1600,
+      angle: opts.angle || 0
+    });
+    img.src = loadUrl + (loadUrl.includes("?") ? "&" : "?") + "nocache=" + Date.now();
+  }
+
+  function rotateBlurCanvas() {
+    if (!blurOpts || isUploadingBlur) return;
+    const canvas = document.getElementById("master-blur-canvas");
+    const ctx = canvas.getContext("2d");
+    const tmp = document.createElement("canvas");
+    tmp.width = canvas.width; tmp.height = canvas.height;
+    tmp.getContext("2d").drawImage(canvas, 0, 0);
+
+    const nw = canvas.height, nh = canvas.width;
+    canvas.width = backupCanvas.width = nw;
+    canvas.height = backupCanvas.height = nh;
+
+    ctx.save();
+    ctx.translate(nw / 2, nh / 2);
+    ctx.rotate(Math.PI / 2);
+    ctx.drawImage(tmp, -tmp.width / 2, -tmp.height / 2);
+    ctx.restore();
+    tmp.width = tmp.height = 0;
+
+    backupCtx.clearRect(0, 0, nw, nh);
+    backupCtx.drawImage(canvas, 0, 0);
+  }
+
+ function saveBlurCanvas() {
+    if (!blurOpts || isUploadingBlur) return;
+    const activeOpts = blurOpts;
+    const canvas = document.getElementById("master-blur-canvas");
+    const saveBtn = document.getElementById("m-blur-save-btn");
+    const statusEl = document.getElementById("m-blur-status");
+
+    isUploadingBlur = true;
+    saveBtn.disabled = true;
+    saveBtn.innerText = "⏳ Ανέβασμα...";
+    statusEl.innerText = "Ανεβαίνει η ασφαλής εικόνα στο Cloudinary...";
+    toast("Η εικόνα μεταφορτώνεται...");
+
+    canvas.toBlob(blob => {
+      if (!blob) {
+        isUploadingBlur = false;
+        saveBtn.disabled = false;
+        saveBtn.innerText = "💾 Αποθήκευση";
+        return;
+      }
+      const fd = new FormData();
+      fd.append("file", blob, "blurred.jpg");
+      fd.append("upload_preset", activeOpts.uploadPreset);
+
+      fetch(`https://api.cloudinary.com/v1_1/${activeOpts.cloudName}/image/upload`, { method: "POST", body: fd })
+        .then(r => r.json())
+        .then(async data => {
+          if (!data.secure_url) throw new Error("Cloudinary error");
+          let finalUrl = data.secure_url;
+          if (activeOpts.optimizeSavedUrl) {
+            finalUrl = finalUrl.replace("/upload/", `/upload/c_limit,w_${activeOpts.maxWidth || 1600},f_auto,q_auto/`);
+          }
+          await activeOpts.onSave(finalUrl);
+          isUploadingBlur = false;
+          closeBlurEditor();
+          toast("Η εικόνα αντικαταστάθηκε επιτυχώς!");
+        })
+        .catch(() => {
+          isUploadingBlur = false;
+          saveBtn.disabled = false;
+          saveBtn.innerText = "💾 Αποθήκευση";
+          statusEl.innerText = "Αποτυχία ανεβάσματος. Δοκιμάστε ξανά.";
+          toast("Αποτυχία ανεβάσματος στο Cloudinary.", true);
+        });
+    }, "image/jpeg", 0.85);
+  }
+
+  function closeBlurEditor() {
+    if (isUploadingBlur) {
+      toast("Περιμένετε να ολοκληρωθεί το ανέβασμα...", true);
+      return;
+    }
+    const ov = document.getElementById("master-blur-overlay");
+    const canvas = document.getElementById("master-blur-canvas");
+    if (ov) ov.style.display = "none";
+    document.body.style.overflow = "";
+    if (canvas) canvas.width = canvas.height = 0;
+    backupCanvas.width = backupCanvas.height = 0;
+    const cb = blurOpts && blurOpts.onClose;
+    blurOpts = null;
+    if (cb) cb();
+  }
+
+  function isBlurOpen() {
+    const ov = document.getElementById("master-blur-overlay");
+    return Boolean(ov && ov.style.display === "flex");
+  }
+
+  // Expose Public API for Phases 2, 3, 4
+  window.MasterAdmin = {
+    dbs, auths,
+    login, logout, toggleDark,
+    registerModule, switchModule, jumpTo, updateModuleStats,
+    isModuleActive: (k) => activeModule === k,
+    toast, escapeHtml, decodeEntities, escapePlainDecoded, toCloudinaryUrl,
+    openSimpleLightbox, closeSimpleLightbox,
+    openBlurEditor, rotateBlurCanvas, saveBlurCanvas, closeBlurEditor, isBlurOpen
+  };
+
+  applySavedTheme();
+  initBlurEvents();
+  initFirebaseCore();
+})();
+</script>
+<!-- ================= ΦΑΣΗ 2: ΕΝΟΤΗΤΑ ΑΝΑΡΤΗΣΕΩΝ ΓΟΝΕΩΝ ================= -->
+<style>
+  /* Εξειδικευμένα στυλ Αναρτήσεων (συμβατά με Light & Dark Mode) */
+  .p-stats-strip {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  .p-stat-chip {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-col);
+    border-radius: 10px;
+    padding: 12px 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    box-shadow: var(--shadow-sm);
+  }
+  .p-stat-chip span { font-size: 13px; font-weight: 700; color: var(--text-muted); }
+  .p-stat-chip strong { font-size: 22px; font-weight: 800; }
+
+  .p-post-card {
+    content-visibility: auto;
+    contain-intrinsic-size: 360px;
+    transition: transform 0.15s, box-shadow 0.15s;
+  }
+  .p-post-card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-md);
+  }
+
+  .p-card-top-tools {
+    position: absolute;
+    top: 13px;
+    right: 13px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    z-index: 10;
+  }
+  .p-print-btn {
+    background: var(--bg-subtle);
+    border: 1px solid var(--border-col);
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 16px;
+    padding: 3px 7px;
+    line-height: 1.2;
+    transition: background 0.15s;
+  }
+  .p-print-btn:hover { background: var(--border-col); }
+
+  .p-cb-bulk {
+    width: 20px;
+    height: 20px;
+    cursor: pointer;
+    accent-color: var(--primary);
+    margin: 0;
+  }
+
+  .p-post-img {
+    width: 100%;
+    height: 180px;
+    object-fit: cover;
+    border-radius: 8px;
+    margin-bottom: 8px;
+    cursor: zoom-in;
+    background: var(--bg-subtle);
+  }
+
+  .p-meta-row {
+    font-size: 11.5px;
+    color: var(--text-muted);
+    display: flex;
+    gap: 8px;
+    margin-top: 6px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .p-pill-words {
+    background: rgba(30, 108, 255, 0.1);
+    color: var(--primary);
+    padding: 2px 7px;
+    border-radius: 5px;
+    font-weight: 700;
+  }
+  .p-pill-time {
+    background: rgba(243, 156, 18, 0.14);
+    color: #d35400;
+    padding: 2px 7px;
+    border-radius: 5px;
+    font-weight: 700;
+  }
+  body.master-dark .p-pill-words { background: rgba(59, 130, 246, 0.2); color: #60a5fa; }
+  body.master-dark .p-pill-time { background: rgba(245, 158, 11, 0.2); color: #fbbf24; }
+
+  .p-admin-note {
+    background: rgba(142, 68, 173, 0.1);
+    color: #8e44ad;
+    border: 1px dashed #8e44ad;
+    padding: 8px 10px;
+    margin-bottom: 12px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 700;
+    word-break: break-word;
+  }
+  body.master-dark .p-admin-note {
+    background: rgba(168, 85, 247, 0.16);
+    color: #d8b4fe;
+    border-color: #a855f7;
+  }
+
+  .p-readmore-divider {
+    margin: 14px 0;
+    border-top: 2px dashed var(--danger);
+    text-align: center;
+  }
+  .p-readmore-divider span {
+    background: var(--bg-surface);
+    border: 1px solid rgba(231, 76, 60, 0.35);
+    padding: 2px 10px;
+    border-radius: 999px;
+    color: var(--danger);
+    font-size: 11px;
+    font-weight: 800;
+    position: relative;
+    top: -10px;
+  }
+
+  .sub-tab-btn.active .m-badge {
+    background: #ffffff;
+    color: var(--primary);
+  }
+
+  /* Φόρμα επεξεργασίας μέσα στο SweetAlert2 */
+  .p-swal-label {
+    text-align: left;
+    font-size: 12.5px;
+    font-weight: 700;
+    margin-bottom: 4px;
+    color: var(--text-main);
+  }
+  .p-swal-field {
+    width: 100%;
+    padding: 9px 11px;
+    border: 1px solid var(--border-col);
+    border-radius: 7px;
+    background: var(--bg-surface);
+    color: var(--text-main);
+    font-size: 14px;
+    font-family: inherit;
+    box-sizing: border-box;
+    outline: none;
+  }
+  .p-swal-field:focus { border-color: var(--primary); }
+  .p-swal-note-input {
+    border-color: #8e44ad !important;
+    background: rgba(142, 68, 173, 0.07) !important;
+  }
+</style>
+
+<script>
+(function() {
+  "use strict";
+
+  const POSTS_CLOUD_NAME = "h5dkbv63";
+  const POSTS_UPLOAD_PRESET = "anartisis";
+
+  let db = null;
+  let allPosts = [];
+  let activeSubTab = "pending"; // 'pending' | 'approved' | 'rejected'
+  let needsRender = true;
+  let listenerAttached = false;
+
+  function buildLayout() {
+    const sec = document.getElementById("mod-posts");
+    if (!sec) return;
+
+    sec.innerHTML = `
+      <!-- Μπάρα Στατιστικών Αναρτήσεων -->
+      <div class="p-stats-strip">
+        <div class="p-stat-chip" style="border-bottom: 3px solid var(--primary);">
+          <span>Σύνολο Αναρτήσεων</span>
+          <strong id="p-stat-total" style="color: var(--text-main);">0</strong>
+        </div>
+        <div class="p-stat-chip" style="border-bottom: 3px solid var(--warning);">
+          <span>Εκκρεμότητες</span>
+          <strong id="p-stat-pen" style="color: var(--warning);">0</strong>
+        </div>
+        <div class="p-stat-chip" style="border-bottom: 3px solid var(--success);">
+          <span>Εγκεκριμένες</span>
+          <strong id="p-stat-app" style="color: var(--success);">0</strong>
+        </div>
+        <div class="p-stat-chip" style="border-bottom: 3px solid var(--danger);">
+          <span>Στον Κάδο</span>
+          <strong id="p-stat-rej" style="color: var(--danger);">0</strong>
+        </div>
+      </div>
+
+      <!-- Υπο-καρτέλες Αναρτήσεων -->
+      <div class="sub-tabs">
+        <button class="sub-tab-btn active" id="p-subbtn-pending" onclick="window.PostsAdmin.openSubTab('pending')">
+          ⏳ Εκκρεμότητες <span id="p-badge-pending" class="m-badge">0</span>
+        </button>
+        <button class="sub-tab-btn" id="p-subbtn-approved" onclick="window.PostsAdmin.openSubTab('approved')">
+          ✅ Εγκεκριμένες <span id="p-badge-approved" class="m-badge ok">0</span>
+        </button>
+        <button class="sub-tab-btn" id="p-subbtn-rejected" onclick="window.PostsAdmin.openSubTab('rejected')">
+          🗑️ Κάδος <span id="p-badge-rejected" class="m-badge neutral">0</span>
+        </button>
+      </div>
+
+      <!-- PANE 1: ΕΚΚΡΕΜΟΤΗΤΕΣ -->
+      <div id="p-pane-pending" class="sub-pane active">
+        <div class="m-toolbar">
+          <div class="m-toolbar-left">
+            <input type="checkbox" id="p-selectAll-pending" class="p-cb-bulk" onclick="window.PostsAdmin.toggleSelectAll('pending')">
+            <label for="p-selectAll-pending" style="font-weight:700; font-size:13.5px; cursor:pointer; user-select:none;">Επιλογή Όλων</label>
+          </div>
+          <div class="m-toolbar-right">
+            <button class="btn btn-success" onclick="window.PostsAdmin.bulkAction('pending', 'approved')">✔️ Έγκριση Επιλεγμένων</button>
+            <button class="btn btn-danger" onclick="window.PostsAdmin.bulkAction('pending', 'rejected')">❌ Απόρριψη (Κάδος)</button>
+          </div>
+        </div>
+        <div class="cards-grid" id="p-grid-pending"></div>
+      </div>
+
+      <!-- PANE 2: ΕΓΚΕΚΡΙΜΕΝΕΣ -->
+      <div id="p-pane-approved" class="sub-pane">
+        <div class="m-toolbar">
+          <div class="m-toolbar-left">
+            <input type="checkbox" id="p-selectAll-approved" class="p-cb-bulk" onclick="window.PostsAdmin.toggleSelectAll('approved')">
+            <label for="p-selectAll-approved" style="font-weight:700; font-size:13.5px; cursor:pointer; user-select:none;">Επιλογή Όλων</label>
+          </div>
+          <div class="m-toolbar-right">
+            <button class="btn btn-outline" onclick="window.PostsAdmin.bulkAction('approved', 'rejected')">🗑️ Απόσυρση (Κάδος)</button>
+          </div>
+        </div>
+        <div class="cards-grid" id="p-grid-approved"></div>
+      </div>
+
+      <!-- PANE 3: ΚΑΔΟΣ (REJECTED) -->
+      <div id="p-pane-rejected" class="sub-pane">
+        <div class="m-toolbar">
+          <div class="m-toolbar-left">
+            <input type="checkbox" id="p-selectAll-rejected" class="p-cb-bulk" onclick="window.PostsAdmin.toggleSelectAll('rejected')">
+            <label for="p-selectAll-rejected" style="font-weight:700; font-size:13.5px; cursor:pointer; user-select:none;">Επιλογή Όλων</label>
+          </div>
+          <div class="m-toolbar-right">
+            <button class="btn btn-success" onclick="window.PostsAdmin.bulkAction('rejected', 'pending')">♻️ Επαναφορά στα Εκκρεμή</button>
+            <button class="btn btn-danger" onclick="window.PostsAdmin.bulkAction('rejected', 'delete')">🔥 Οριστική Διαγραφή</button>
+          </div>
+        </div>
+        <div class="cards-grid" id="p-grid-rejected"></div>
+      </div>
+    `;
+  }
+
+  // --- Βοηθητικές Συναρτήσεις Κειμένου & Πολυμέσων ---
+  function getSafeYouTubeUrl(url) {
+    if (!url) return "";
+    const m = String(url).match(/(?:https?:\/\/)?(?:(?:www|m|music)\.)?(?:youtube(?:-nocookie)?\.com\/(?:shorts\/|live\/|embed\/|v\/|watch\?(?:.*&)?v=)|youtu\.be\/)([A-Za-z0-9_-]{11})/i);
+    return m && m[1] ? `https://www.youtube.com/watch?v=${m[1]}` : "";
+  }
+
+  function sanitizePostHTML(rawHtml) {
+    if (!rawHtml) return "";
+    const tpl = document.createElement("template");
+    tpl.innerHTML = String(rawHtml);
+    const walk = (parent, inLi = false) => {
+      let out = "";
+      parent.childNodes.forEach(node => {
+        if (node.nodeType === 3) {
+          out += MasterAdmin.escapePlainDecoded(node.nodeValue).replace(/\r?\n/g, inLi ? " " : "<br>");
+          return;
+        }
+        if (node.nodeType !== 1) return;
+        const tag = node.tagName.toUpperCase();
+        if (tag === "SCRIPT" || tag === "STYLE") return;
+        if (tag === "BR") { out += inLi ? " " : "<br>"; return; }
+        if (["B", "STRONG", "I", "EM", "U"].includes(tag)) {
+          const inner = walk(node, inLi);
+          const cleanTag = tag === "STRONG" ? "b" : (tag === "EM" ? "i" : tag.toLowerCase());
+          if (inner.trim()) out += `<${cleanTag}>${inner}</${cleanTag}>`;
+          return;
+        }
+        if (tag === "LI") {
+          const inner = walk(node, true).trim();
+          if (inner) out += `<li>${inner}</li>`;
+          return;
+        }
+        out += walk(node, inLi);
+      });
+      return out;
+    };
+    let clean = walk(tpl.content, false);
+    if (clean.includes("<li>")) {
+      clean = clean
+        .replace(/(<li>[\s\S]*?<\/li>)/gi, '<ul style="margin:6px 0 6px 22px;padding:0;">$1</ul>')
+        .replace(/<\/ul>\s*(?:<br>\s*)*<ul[^>]*>/gi, "");
+    }
+    return clean;
+  }
+
+  function htmlToEditableText(rawHtml) {
+    const withNewlines = String(rawHtml || "")
+      .replace(/\[READ_MORE\]/g, "\n[READ_MORE]\n")
+      .replace(/<br\s*\/?>/gi, "\n")
+      .replace(/<\/?ul[^>]*>/gi, "")
+      .replace(/<li>([\s\S]*?)<\/li>/gi, "• $1\n");
+    return MasterAdmin.decodeEntities(withNewlines).replace(/\n{3,}/g, "\n\n").trim();
+  }
+
+  function encodeEditedContent(str) {
+    if (!str) return "";
+    let escaped = String(str).replace(/\u00A0/g, " ").replace(/[&<>'"]/g, tag => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", "'": "&#39;", '"': "&quot;"
+    }[tag]));
+    escaped = escaped
+      .replace(/&lt;(\/?)(b|i|u|strong|em|li)\s*&gt;/gi, "<$1$2>")
+      .replace(/&lt;br\s*\/?&gt;/gi, "<br>")
+      .replace(/^•\s*(.+)$/gm, "<li>$1</li>")
+      .replace(/\r?\n/g, "<br>")
+      .replace(/<\/li>\s*<br>\s*<li>/gi, "</li><li>")
+      .replace(/(?:<br>\s*)*(\[READ_MORE\])(?:\s*<br>)*/g, "$1");
+    return escaped;
+  }
+
+  // --- Firebase Συγχρονισμός ---
+  function startListening() {
+    if (!db || listenerAttached) return;
+    listenerAttached = true;
+    const ref = db.ref("parent_posts");
+    ref.off("value");
+    ref.on("value", snap => {
+      allPosts = [];
+      if (snap.exists()) {
+        snap.forEach(child => {
+          allPosts.push({ id: child.key, ...child.val() });
+        });
+        allPosts.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+      }
+      syncCountersAndUI();
+    });
+  }
+
+  function stopListening() {
+    if (db) db.ref("parent_posts").off("value");
+    listenerAttached = false;
+    allPosts = [];
+  }
+
+  function setBadge(id, count) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.innerText = count;
+    el.classList.toggle("show", count > 0);
+  }
+
+  function syncCountersAndUI() {
+    let pen = 0, app = 0, rej = 0;
+    for (let i = 0; i < allPosts.length; i++) {
+      const st = allPosts[i].status;
+      if (st === "pending") pen++;
+      else if (st === "approved") app++;
+      else if (st === "rejected") rej++;
+    }
+
+    // Ενημέρωση Κεντρικού Κελύφους (Φάση 1)
+    MasterAdmin.updateModuleStats("posts", { pending: pen, approved: app, trashed: rej });
+
+    // Ενημέρωση Τοπικών Μετρητών Ενότητας
+    const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.innerText = v; };
+    setTxt("p-stat-total", allPosts.length);
+    setTxt("p-stat-pen", pen);
+    setTxt("p-stat-app", app);
+    setTxt("p-stat-rej", rej);
+
+    setBadge("p-badge-pending", pen);
+    setBadge("p-badge-approved", app);
+    setBadge("p-badge-rejected", rej);
+
+    if (MasterAdmin.isModuleActive("posts")) {
+      renderActiveSubTab();
+      needsRender = false;
+    } else {
+      needsRender = true;
+    }
+  }
+
+  function renderActiveSubTab() {
+    const type = activeSubTab;
+    const container = document.getElementById(`p-grid-${type}`);
+    if (!container) return;
+
+    const checkedSet = new Set(
+      Array.from(container.querySelectorAll(`.p-cb-${type}:checked`)).map(cb => cb.value)
+    );
+
+    const posts = allPosts.filter(p => p.status === type);
+    if (posts.length === 0) {
+      container.innerHTML = `<div class="m-empty">Δεν υπάρχουν αναρτήσεις εδώ. 🎉</div>`;
+      const masterCb = document.getElementById(`p-selectAll-${type}`);
+      if (masterCb) masterCb.checked = false;
+      return;
+    }
+
+    const stClass = type === "pending" ? "st-pending" : (type === "approved" ? "st-approved" : "st-trashed");
+    let html = "";
+
+    posts.forEach(p => {
+      const safeId = MasterAdmin.escapePlainDecoded(p.id);
+      const isChecked = checkedSet.has(p.id) ? " checked" : "";
+      const dateStr = p.timestamp ? new Date(p.timestamp).toLocaleString("el-GR") : "—";
+
+      const plainForCount = MasterAdmin.decodeEntities(
+        String(p.content || "").replace(/\[READ_MORE\]/g, " ").replace(/<[^>]*>?/gm, " ")
+      );
+      const wordCount = plainForCount.split(/\s+/).filter(w => w.length > 0).length;
+      const readTime = Math.ceil(wordCount / 200) || 1;
+
+      const safeThumb = MasterAdmin.toCloudinaryUrl(p.imageUrl, { width: 480 });
+      const safeYtUrl = getSafeYouTubeUrl(p.youtubeUrl);
+
+      let mediaHtml = "";
+      if (safeThumb) {
+        mediaHtml = `
+          <img src="${MasterAdmin.escapeHtml(safeThumb)}" loading="lazy" decoding="async" class="p-post-img"
+               onclick="window.PostsAdmin.openLightbox('${safeId}')" title="Κλικ για μεγέθυνση">
+          <div style="display:flex; gap:5px; margin-bottom:12px; flex-wrap:wrap;">
+            <button class="btn btn-warning btn-sm" style="flex:2;" onclick="window.PostsAdmin.openBlur('${safeId}')">🎨 Θόλωση / Περιστροφή</button>
+            <button class="btn btn-primary btn-sm" style="flex:1;" onclick="window.PostsAdmin.downloadImg('${safeId}')">💾 Λήψη</button>
+            <button class="btn btn-danger btn-sm" style="flex:1;" onclick="window.PostsAdmin.removeImage('${safeId}')">🗑️ Εικόνα</button>
+          </div>
+        `;
+      } else if (safeYtUrl) {
+        mediaHtml = `
+          <div style="margin-bottom:12px; padding:10px; border-radius:8px; background:var(--bg-subtle); border:1px solid var(--border-col); text-align:center;">
+            <a href="${MasterAdmin.escapeHtml(safeYtUrl)}" target="_blank" rel="noopener noreferrer"
+               class="btn btn-danger btn-sm" style="text-decoration:none;">▶️ Προβολή Βίντεο YouTube</a>
+            <div style="margin-top:6px;">
+              <button class="btn btn-outline btn-sm" onclick="window.PostsAdmin.removeVideo('${safeId}')">🗑️ Αφαίρεση Βίντεο</button>
+            </div>
+          </div>
+        `;
+      }
+
+      let actionsHtml = "";
+      if (type === "pending") {
+        actionsHtml = `
+          <div style="display:flex; gap:8px; margin-top:auto;">
+            <button class="btn btn-success" style="flex:1;" onclick="window.PostsAdmin.setStatus('${safeId}', 'approved')">Έγκριση ✅</button>
+            <button class="btn btn-warning" style="flex:1;" onclick="window.PostsAdmin.editPost('${safeId}')">Επεξεργασία ✏️</button>
+            <button class="btn btn-danger" style="flex:1;" onclick="window.PostsAdmin.setStatus('${safeId}', 'rejected')">Απόρριψη ❌</button>
+          </div>`;
+      } else if (type === "approved") {
+        actionsHtml = `
+          <div style="display:flex; gap:8px; margin-top:auto;">
+            <button class="btn btn-warning" style="flex:1;" onclick="window.PostsAdmin.editPost('${safeId}')">Επεξεργασία ✏️</button>
+            <button class="btn btn-outline" style="flex:1;" onclick="window.PostsAdmin.setStatus('${safeId}', 'rejected')">Απόσυρση 🗑️</button>
+          </div>`;
+      } else {
+        actionsHtml = `
+          <div style="display:flex; gap:8px; margin-top:auto;">
+            <button class="btn btn-success" style="flex:1;" onclick="window.PostsAdmin.setStatus('${safeId}', 'pending')">Επαναφορά ♻️</button>
+            <button class="btn btn-danger" style="flex:1;" onclick="window.PostsAdmin.deleteForever('${safeId}')">Διαγραφή 🔥</button>
+          </div>`;
+      }
+
+      const displayContent = sanitizePostHTML(p.content || "").replace(
+        /\[READ_MORE\]/g,
+        '<div class="p-readmore-divider"><span>✂️ ΔΙΑΧΩΡΙΣΤΙΚΗ (Διαβάστε περισσότερα)</span></div>'
+      );
+
+      html += `
+        <div class="m-card p-post-card ${stClass}">
+          <div class="p-card-top-tools">
+            <button class="p-print-btn" onclick="window.PostsAdmin.printPost('${safeId}')" title="Εκτύπωση / Αποθήκευση PDF">🖨️</button>
+            <input type="checkbox" class="p-cb-bulk p-cb-${type}" value="${safeId}"${isChecked}
+                   onchange="window.PostsAdmin.onItemCheck('${type}', this.checked)" />
+          </div>
+
+          <div style="padding-right:68px; margin-bottom:12px;">
+            <h3 style="margin:0 0 5px 0; font-size:17px; color:var(--text-main); line-height:1.3;">
+              ${MasterAdmin.escapePlainDecoded(p.title || "Χωρίς Τίτλο")}
+            </h3>
+            <div style="font-size:13px; color:var(--primary); font-weight:700;">
+              Από: ${MasterAdmin.escapePlainDecoded(p.author || "Ανώνυμος")}
+            </div>
+            <div class="p-meta-row">
+              <span>📅 ${dateStr}</span>
+              <span class="p-pill-words">✍️ ${wordCount} λέξεις</span>
+              <span class="p-pill-time">⏱️ ~${readTime} λεπτά</span>
+            </div>
+          </div>
+
+          ${mediaHtml}
+          <div class="caption-box">${displayContent}</div>
+          ${p.adminNote ? `<div class="p-admin-note">🔒 Σημείωση: ${MasterAdmin.escapePlainDecoded(p.adminNote)}</div>` : ""}
+          ${actionsHtml}
+        </div>
+      `;
+    });
+
+   container.innerHTML = html;
+
+    // Έλεγχος συγχρονισμού "Επιλογή Όλων"
+    const masterCb = document.getElementById(`p-selectAll-${type}`);
+    if (masterCb) {
+      const allCbs = container.querySelectorAll(`.p-cb-${type}`);
+      const checkedCbs = container.querySelectorAll(`.p-cb-${type}:checked`);
+      masterCb.checked = allCbs.length > 0 && allCbs.length === checkedCbs.length;
+    }
+  }
+
+  // --- Ενέργειες Διαχείρισης ---
+  function openSubTab(subKey) {
+    const normalized = subKey === "trash" ? "rejected" : subKey;
+    if (!["pending", "approved", "rejected"].includes(normalized)) return;
+
+    activeSubTab = normalized;
+    document.querySelectorAll("#mod-posts .sub-tab-btn").forEach(b => b.classList.remove("active"));
+    document.querySelectorAll("#mod-posts .sub-pane").forEach(p => p.classList.remove("active"));
+
+    const btn = document.getElementById(`p-subbtn-${normalized}`);
+    const pane = document.getElementById(`p-pane-${normalized}`);
+    if (btn) btn.classList.add("active");
+    if (pane) pane.classList.add("active");
+
+    renderActiveSubTab();
+  }
+
+  function toggleSelectAll(type) {
+    const master = document.getElementById(`p-selectAll-${type}`);
+    if (!master) return;
+    document.querySelectorAll(`#p-grid-${type} .p-cb-${type}`).forEach(cb => {
+      cb.checked = master.checked;
+    });
+  }
+
+  function onItemCheck(type, isChecked) {
+    if (!isChecked) {
+      const master = document.getElementById(`p-selectAll-${type}`);
+      if (master) master.checked = false;
+    }
+  }
+
+  function bulkAction(type, action) {
+    const checkboxes = document.querySelectorAll(`#p-grid-${type} .p-cb-${type}:checked`);
+    if (checkboxes.length === 0) {
+      MasterAdmin.toast("Επιλέξτε τουλάχιστον μία ανάρτηση.", true);
+      return;
+    }
+
+    const actionLabels = {
+      approved: "Έγκριση",
+      rejected: "Μεταφορά στον Κάδο",
+      pending: "Επαναφορά στα Εκκρεμή",
+      delete: "Οριστική Διαγραφή"
+    };
+
+    Swal.fire({
+      title: "Επιβεβαίωση",
+      text: `Θα γίνει «${actionLabels[action]}» σε ${checkboxes.length} αναρτήσεις. Συνέχεια;`,
+      icon: action === "delete" ? "warning" : "question",
+      showCancelButton: true,
+      confirmButtonColor: action === "delete" || action === "rejected" ? "#e74c3c" : "#27ae60",
+      confirmButtonText: "Ναι, συνέχεια",
+      cancelButtonText: "Ακύρωση"
+    }).then(res => {
+      if (!res.isConfirmed) return;
+      const updates = {};
+      checkboxes.forEach(cb => {
+        if (action === "delete") updates[`parent_posts/${cb.value}`] = null;
+        else updates[`parent_posts/${cb.value}/status`] = action;
+        cb.checked = false;
+      });
+      const master = document.getElementById(`p-selectAll-${type}`);
+      if (master) master.checked = false;
+
+      db.ref().update(updates)
+        .then(() => MasterAdmin.toast("Η μαζική ενέργεια ολοκληρώθηκε!"))
+        .catch(() => MasterAdmin.toast("Σφάλμα κατά την ενημέρωση.", true));
+    });
+  }
+
+  function setStatus(id, status) {
+    const msgs = {
+      approved: "Η ανάρτηση θα δημοσιευτεί στο Blog!",
+      rejected: "Να μεταφερθεί η ανάρτηση στον Κάδο;",
+      pending: "Η ανάρτηση θα επιστρέψει στις Εκκρεμότητες."
+    };
+
+    Swal.fire({
+      title: "Επιβεβαίωση",
+      text: msgs[status] || "",
+      icon: "question",
+      showCancelButton: true,
+      confirmButtonColor: status === "rejected" ? "#e74c3c" : "#27ae60",
+      confirmButtonText: "Ναι",
+      cancelButtonText: "Ακύρωση"
+    }).then(res => {
+      if (!res.isConfirmed) return;
+      db.ref("parent_posts/" + id).update({ status })
+        .then(() => MasterAdmin.toast("Η κατάσταση ενημερώθηκε!"))
+        .catch(() => MasterAdmin.toast("Σφάλμα ενημέρωσης.", true));
+    });
+  }
+
+  function deleteForever(id) {
+    Swal.fire({
+      title: "Οριστική Διαγραφή;",
+      text: "Η ανάρτηση θα διαγραφεί μόνιμα και δεν αναιρείται.",
+      icon: "warning",
+      showCancelButton: true,
+      confirmButtonColor: "#e74c3c",
+      confirmButtonText: "Οριστική Διαγραφή",
+      cancelButtonText: "Ακύρωση"
+    }).then(res => {
+      if (!res.isConfirmed) return;
+      db.ref("parent_posts/" + id).remove()
+        .then(() => MasterAdmin.toast("Η ανάρτηση διαγράφηκε οριστικά."))
+        .catch(() => MasterAdmin.toast("Σφάλμα διαγραφής.", true));
+    });
+  }
+
+ // --- Επεξεργασία Ανάρτησης ---
+  function editPost(id) {
+    const post = allPosts.find(p => p.id === id);
+    if (!post) return;
+
+    if (typeof Swal === "undefined" || Swal._isFallback) {
+      const newTitle = window.prompt("Νέος Τίτλος:", MasterAdmin.decodeEntities(post.title || ""));
+      if (newTitle !== null) {
+        const newContent = window.prompt("Νέο Κείμενο:", htmlToEditableText(post.content || ""));
+        if (newContent !== null && newTitle.trim() && newContent.trim()) {
+          db.ref("parent_posts/" + id).update({
+            title: MasterAdmin.escapePlainDecoded(newTitle.trim()),
+            content: encodeEditedContent(newContent.trim())
+          }).then(() => MasterAdmin.toast("Η ανάρτηση ενημερώθηκε!"))
+            .catch(() => MasterAdmin.toast("Σφάλμα αποθήκευσης.", true));
+        }
+      }
+      return;
+    }
+
+    const tzOffset = (new Date()).getTimezoneOffset() * 60000;
+    const localISOTime = (new Date((post.timestamp || Date.now()) - tzOffset)).toISOString().slice(0, 16);
+
+    Swal.fire({
+      title: "✏️ Επεξεργασία Ανάρτησης",
+      width: "660px",
+      html: `
+        <div style="display:flex; gap:10px; margin-bottom:12px; flex-wrap:wrap;">
+          <div style="flex:1; min-width:200px;">
+            <div class="p-swal-label">Όνομα Αποστολέα:</div>
+            <input id="p-edit-author" class="p-swal-field">
+          </div>
+          <div style="flex:1; min-width:200px;">
+            <div class="p-swal-label">Ημερομηνία / Ώρα:</div>
+            <input type="datetime-local" id="p-edit-date" class="p-swal-field">
+          </div>
+        </div>
+
+        <div style="margin-bottom:12px;">
+          <div class="p-swal-label">Τίτλος:</div>
+          <input id="p-edit-title" class="p-swal-field">
+        </div>
+
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; flex-wrap:wrap; gap:6px;">
+          <div class="p-swal-label" style="margin:0;">Κείμενο:</div>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-sm" style="background:#8e44ad;" onclick="window.PostsAdmin.smartCleanText()" title="Καθαρίζει διπλά κενά & λάθη στίξης">
+              ✨ Έξυπνος Καθαρισμός
+            </button>
+            <button type="button" class="btn btn-primary btn-sm" onclick="window.PostsAdmin.insertReadMore()">
+              ✂️ "Διαβάστε περισσότερα"
+            </button>
+          </div>
+        </div>
+
+        <textarea id="p-edit-content" class="p-swal-field" style="height:190px; resize:vertical; margin-bottom:12px; line-height:1.5;"></textarea>
+
+        <div>
+          <div class="p-swal-label" style="color:#8e44ad;">🔒 Εσωτερική Σημείωση (Μόνο για Admin):</div>
+          <input id="p-edit-note" class="p-swal-field p-swal-note-input" placeholder="π.χ. Λείπει η άδεια για τη φωτογραφία...">
+        </div>
+      `,
+      showCancelButton: true,
+      confirmButtonText: "Αποθήκευση 💾",
+      cancelButtonText: "Ακύρωση",
+      confirmButtonColor: "#27ae60",
+      didOpen: () => {
+        document.getElementById("p-edit-author").value = MasterAdmin.decodeEntities(post.author || "");
+        document.getElementById("p-edit-date").value = localISOTime;
+        document.getElementById("p-edit-title").value = MasterAdmin.decodeEntities(post.title || "");
+        document.getElementById("p-edit-content").value = htmlToEditableText(post.content || "");
+        document.getElementById("p-edit-note").value = MasterAdmin.decodeEntities(post.adminNote || "");
+      },
+      preConfirm: () => {
+        const newTitle = document.getElementById("p-edit-title").value.trim();
+        const newContent = document.getElementById("p-edit-content").value.trim();
+        if (!newTitle || !newContent) {
+          Swal.showValidationMessage("Ο Τίτλος και το Κείμενο είναι υποχρεωτικά!");
+          return false;
+        }
+        const newDate = new Date(document.getElementById("p-edit-date").value).getTime();
+        return {
+          author: MasterAdmin.escapePlainDecoded(document.getElementById("p-edit-author").value.trim() || "Ανώνυμος"),
+          title: MasterAdmin.escapePlainDecoded(newTitle),
+          content: encodeEditedContent(newContent),
+          adminNote: MasterAdmin.escapePlainDecoded(document.getElementById("p-edit-note").value.trim()),
+          timestamp: newDate || post.timestamp || Date.now()
+        };
+      }
+    }).then(res => {
+      if (!res.isConfirmed) return;
+      db.ref("parent_posts/" + id).update(res.value)
+        .then(() => MasterAdmin.toast("Η ανάρτηση ενημερώθηκε!"))
+        .catch(() => MasterAdmin.toast("Σφάλμα αποθήκευσης.", true));
+    });
+  }
+
+  function insertReadMore() {
+    const ta = document.getElementById("p-edit-content");
+    if (!ta) return;
+    const start = ta.selectionStart;
+    const end = ta.selectionEnd;
+    const insertTxt = "\n[READ_MORE]\n";
+    ta.value = ta.value.substring(0, start) + insertTxt + ta.value.substring(end);
+    ta.selectionStart = ta.selectionEnd = start + insertTxt.length;
+    ta.focus();
+  }
+
+  function smartCleanText() {
+    const ta = document.getElementById("p-edit-content");
+    if (!ta) return;
+    let text = ta.value;
+    text = text.replace(/ {2,}/g, " ");
+    text = text.replace(/ \./g, ".").replace(/ ,/g, ",").replace(/ !/g, "!").replace(/ ;/g, ";");
+    text = text.replace(/([,;!?])([^\s\d\n<>\/a-zA-Z\-_=&])/g, "$1 $2");
+    text = text.replace(/(\.)([^\s\d\n.<>\/a-zA-Z\-_=&])/g, "$1 $2");
+    text = text.replace(/\n{3,}/g, "\n\n");
+    ta.value = text.trim();
+    MasterAdmin.toast("Το κείμενο συμμαζεύτηκε! ✨");
+  }
+
+  // --- Πολυμέσα & Εκτύπωση ---
+  function openLightbox(id) {
+    const post = allPosts.find(p => p.id === id);
+    if (post && post.imageUrl) {
+      MasterAdmin.openSimpleLightbox(post.imageUrl);
+    }
+  }
+
+  function openBlur(id) {
+    const post = allPosts.find(p => p.id === id);
+    if (!post || !post.imageUrl) return;
+
+    MasterAdmin.openBlurEditor({
+      imageUrl: post.imageUrl,
+      cloudName: POSTS_CLOUD_NAME,
+      uploadPreset: POSTS_UPLOAD_PRESET,
+      maxWidth: 1600,
+      allowRotate: true,
+      optimizeSavedUrl: true,
+      onSave: async (newOptimizedUrl) => {
+        await db.ref("parent_posts/" + id).update({ imageUrl: newOptimizedUrl });
+      }
+    });
+  }
+
+  function removeImage(id) {
+    Swal.fire({
+      title: "Αφαίρεση Εικόνας;",
+      text: "Το κείμενο της ανάρτησης θα παραμείνει κανονικά.",
+      icon: "warning",
+      showCancelButton: true,
+      confirmButtonColor: "#e74c3c",
+      confirmButtonText: "Ναι, αφαίρεση",
+      cancelButtonText: "Ακύρωση"
+    }).then(res => {
+      if (!res.isConfirmed) return;
+      db.ref("parent_posts/" + id).update({ imageUrl: null })
+        .then(() => MasterAdmin.toast("Η εικόνα αφαιρέθηκε."))
+        .catch(() => MasterAdmin.toast("Σφάλμα κατά την αφαίρεση.", true));
+    });
+  }
+
+  function removeVideo(id) {
+    Swal.fire({
+      title: "Αφαίρεση Βίντεο;",
+      text: "Το κείμενο της ανάρτησης θα παραμείνει κανονικά.",
+      icon: "warning",
+      showCancelButton: true,
+      confirmButtonColor: "#e74c3c",
+      confirmButtonText: "Ναι, αφαίρεση",
+      cancelButtonText: "Ακύρωση"
+    }).then(res => {
+      if (!res.isConfirmed) return;
+      db.ref("parent_posts/" + id).update({ youtubeUrl: null })
+        .then(() => MasterAdmin.toast("Το βίντεο αφαιρέθηκε."))
+        .catch(() => MasterAdmin.toast("Σφάλμα κατά την αφαίρεση.", true));
+    });
+  }
+
+  function downloadImg(id) {
+    const post = allPosts.find(p => p.id === id);
+    const url = post && post.imageUrl;
+    if (!url || !/^https?:\/\//i.test(url)) return;
+
+    fetch(url)
+      .then(r => r.blob())
+      .then(blob => {
+        const ext = (blob.type.split("/")[1] || "jpg").replace(/[^a-z0-9]/gi, "");
+        const objUrl = window.URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = objUrl;
+        link.download = "Post_" + id + "." + ext;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(() => window.URL.revokeObjectURL(objUrl), 2000);
+      })
+     .catch(() => {
+        if (typeof Swal === "undefined" || Swal._isFallback) {
+          window.prompt("Αντιγράψτε το URL για να δείτε την εικόνα:", url);
+          return;
+        }
+        Swal.fire({
+          title: "Αποτυχία Αυτόματης Λήψης",
+          html: `Το δίκτυο εμπόδισε την απευθείας λήψη. <a href="${MasterAdmin.escapeHtml(url)}" target="_blank" rel="noopener noreferrer" style="color:var(--primary); font-weight:bold;">Πατήστε εδώ</a> για άνοιγμα σε νέα καρτέλα.`,
+          icon: "info"
+        });
+      });
+  }
+
+  function printPost(id) {
+    const post = allPosts.find(p => p.id === id);
+    if (!post) return;
+
+    const dateStr = post.timestamp ? new Date(post.timestamp).toLocaleString("el-GR") : "—";
+    const hasImg = Boolean(post.imageUrl && /^https?:\/\//i.test(post.imageUrl));
+    const safeYt = getSafeYouTubeUrl(post.youtubeUrl);
+
+    let mediaBlock = "";
+    if (hasImg) {
+      mediaBlock = `<div style="text-align:center; margin-bottom:20px;">
+        <img src="${MasterAdmin.escapeHtml(post.imageUrl)}"
+             onload="setTimeout(function(){window.focus();window.print();},150)"
+             onerror="setTimeout(function(){window.focus();window.print();},150)"
+             style="max-width:100%; max-height:420px; border-radius:8px;">
+      </div>`;
+    } else if (safeYt) {
+      mediaBlock = `<div style="text-align:center; margin-bottom:20px; font-weight:bold; color:#e74c3c; border:2px dashed #e74c3c; padding:10px;">
+        Συνημμένο Βίντεο YouTube:<br><a href="${MasterAdmin.escapeHtml(safeYt)}">${MasterAdmin.escapeHtml(safeYt)}</a>
+      </div>`;
+    }
+
+    const cleanContent = sanitizePostHTML(post.content || "").replace(
+      /\[READ_MORE\]/g,
+      '<hr style="border:0; border-top:1px dashed #ccc; margin:20px 0;">'
+    );
+
+    const printWin = window.open("", "_blank");
+    if (!printWin) {
+      MasterAdmin.toast("Τα αναδυόμενα παράθυρα (pop-ups) είναι μπλοκαρισμένα στον browser.", true);
+      return;
+    }
+
+    printWin.document.write(`
+      <html>
+        <head>
+          <title>Εκτύπωση: ${MasterAdmin.escapePlainDecoded(post.title || "Χωρίς Τίτλο")}</title>
+          <style>
+            body { font-family: 'Segoe UI', Arial, sans-serif; padding: 40px; color: #222; line-height: 1.6; max-width: 800px; margin: auto; }
+            h1 { color: #2c3e50; margin-bottom: 5px; font-size: 24px; }
+            .meta { font-size: 14px; color: #555; margin-bottom: 30px; border-bottom: 2px solid #eee; padding-bottom: 10px; }
+          </style>
+        </head>
+        <body>
+          <h1>${MasterAdmin.escapePlainDecoded(post.title || "Χωρίς Τίτλο")}</h1>
+          <div class="meta">Αποστολέας: <strong>${MasterAdmin.escapePlainDecoded(post.author || "Ανώνυμος")}</strong> | Ημερομηνία: ${dateStr}</div>
+          ${mediaBlock}
+          <div style="font-size: 16px;">${cleanContent}</div>
+        </body>
+      </html>
+    `);
+    printWin.document.close();
+    if (!hasImg) {
+      setTimeout(() => { printWin.focus(); printWin.print(); }, 350);
+    }
+  }
+
+  // Δημόσιο αντικείμενο για τα onclick της Φάσης 2
+  window.PostsAdmin = {
+    openSubTab, toggleSelectAll, onItemCheck, bulkAction,
+    setStatus, deleteForever, editPost, insertReadMore, smartCleanText,
+    openLightbox, openBlur, removeImage, removeVideo, downloadImg, printPost
+  };
+
+  // Εκκίνηση και Εγγραφή στο MasterAdmin (Φάση 1)
+  function bootPostsModule() {
+    if (!window.MasterAdmin || !window.MasterAdmin.dbs || !window.MasterAdmin.dbs.posts) {
+      setTimeout(bootPostsModule, 60);
+      return;
+    }
+    db = window.MasterAdmin.dbs.posts;
+
+    window.MasterAdmin.registerModule("posts", {
+      init: buildLayout,
+      onLogin: startListening,
+      onLogout: stopListening,
+      onActivate: () => {
+        if (needsRender) {
+          renderActiveSubTab();
+          needsRender = false;
+        }
+      },
+      openSubTab
+    });
+  }
+
+  bootPostsModule();
+})();
+</script>
+<!-- ================= ΦΑΣΗ 3: ΕΝΟΤΗΤΑ QUIZ ADMIN ================= -->
+<style>
+  /* Εξειδικευμένα στυλ Quiz Admin (συμβατά με Light & Dark Mode) */
+  .q-list {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .q-ans-card {
+    content-visibility: auto;
+    contain-intrinsic-size: 210px;
+    padding: 20px 22px;
+    transition: box-shadow 0.15s;
+  }
+  .q-ans-card:hover {
+    box-shadow: var(--shadow-md);
+  }
+
+  .q-card-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 12px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--border-col);
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text-muted);
+  }
+
+  .q-card-question {
+    background: var(--bg-subtle);
+    border: 1px solid var(--border-col);
+    color: var(--text-main);
+    padding: 10px 13px;
+    border-radius: 8px;
+    margin-bottom: 12px;
+    font-size: 13.5px;
+    font-weight: 700;
+    font-style: italic;
+    line-height: 1.45;
+  }
+
+  .q-card-text {
+    font-size: 16px;
+    color: var(--text-main);
+    margin-bottom: 16px;
+    font-weight: 500;
+    line-height: 1.55;
+    white-space: pre-wrap;
+    overflow-wrap: break-word;
+  }
+
+  .q-edit-box {
+    display: none;
+    margin-bottom: 14px;
+  }
+  .q-edit-area {
+    width: 100%;
+    min-height: 85px;
+    padding: 11px 13px;
+    border: 2px solid var(--primary);
+    border-radius: 8px;
+    background: var(--bg-surface);
+    color: var(--text-main);
+    font-family: inherit;
+    font-size: 15px;
+    line-height: 1.5;
+    box-sizing: border-box;
+    resize: vertical;
+    outline: none;
+    margin-bottom: 6px;
+  }
+  .q-edit-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+  .q-edit-error {
+    color: var(--danger);
+    font-size: 13px;
+    font-weight: 700;
+    display: none;
+  }
+
+  .q-actions-row {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+</style>
+
+<script>
+(function() {
+  "use strict";
+
+  const QUIZ_JSON_URL = "https://cdn.jsdelivr.net/gh/valantish-sys/pieria-map@main/quiz.json";
+
+  let db = null;
+  let QUESTIONS_DB = [];
+  let questionsPromise = null;
+  let allData = {};
+  let activeSubTab = "pending"; // 'pending' | 'approved' | 'trashed'
+  let listenerAttached = false;
+  let hasSyncedPublicMirror = false;
+  let needsRender = true;
+
+  function buildLayout() {
+    const sec = document.getElementById("mod-quiz");
+    if (!sec) return;
+
+    sec.innerHTML = `
+      <!-- Μπάρα Στατιστικών Quiz -->
+      <div class="p-stats-strip">
+        <div class="p-stat-chip" style="border-bottom: 3px solid var(--primary);">
+          <span>Σύνολο Απαντήσεων</span>
+          <strong id="q-stat-total" style="color: var(--text-main);">0</strong>
+        </div>
+        <div class="p-stat-chip" style="border-bottom: 3px solid var(--warning);">
+          <span>Εκκρεμότητες</span>
+          <strong id="q-stat-pen" style="color: var(--warning);">0</strong>
+        </div>
+        <div class="p-stat-chip" style="border-bottom: 3px solid var(--success);">
+          <span>Εγκεκριμένες</span>
+          <strong id="q-stat-app" style="color: var(--success);">0</strong>
+        </div>
+        <div class="p-stat-chip" style="border-bottom: 3px solid var(--danger);">
+          <span>Στον Κάδο</span>
+          <strong id="q-stat-tra" style="color: var(--danger);">0</strong>
+        </div>
+      </div>
+
+      <!-- Υπο-καρτέλες Quiz -->
+      <div class="sub-tabs">
+        <button class="sub-tab-btn active" id="q-subbtn-pending" onclick="window.QuizAdmin.openSubTab('pending')">
+          ⏳ Εκκρεμότητες <span id="q-badge-pending" class="m-badge">0</span>
+        </button>
+        <button class="sub-tab-btn" id="q-subbtn-approved" onclick="window.QuizAdmin.openSubTab('approved')">
+          ✅ Εγκεκριμένες <span id="q-badge-approved" class="m-badge ok">0</span>
+        </button>
+        <button class="sub-tab-btn" id="q-subbtn-trashed" onclick="window.QuizAdmin.openSubTab('trashed')">
+          🗑️ Κάδος <span id="q-badge-trashed" class="m-badge neutral">0</span>
+        </button>
+      </div>
+
+      <!-- PANE 1: ΕΚΚΡΕΜΟΤΗΤΕΣ -->
+      <div id="q-pane-pending" class="sub-pane active">
+        <div class="m-toolbar">
+          <div class="m-toolbar-left" style="font-size:13.5px; font-weight:700; color:var(--text-muted);">
+            ⏳ Απαντήσεις μαθητών προς έγκριση
+          </div>
+          <div class="m-toolbar-right">
+            <button id="q-btn-approve-all" class="btn btn-success" style="display:none;" onclick="window.QuizAdmin.approveAll()">
+              ✔️ Μαζική Έγκριση Όλων
+            </button>
+          </div>
+        </div>
+        <div class="q-list" id="q-list-pending"></div>
+      </div>
+
+      <!-- PANE 2: ΕΓΚΕΚΡΙΜΕΝΕΣ -->
+      <div id="q-pane-approved" class="sub-pane">
+        <div class="q-list" id="q-list-approved"></div>
+      </div>
+
+      <!-- PANE 3: ΚΑΔΟΣ -->
+      <div id="q-pane-trashed" class="sub-pane">
+        <div class="m-toolbar">
+          <div class="m-toolbar-left" style="font-size:13px; font-weight:700; color:var(--text-muted);">
+            * Τα αντικείμενα στον κάδο δεν φαίνονται στον δημόσιο τοίχο.
+          </div>
+          <div class="m-toolbar-right">
+            <button id="q-btn-empty-trash" class="btn btn-dark" style="display:none;" onclick="window.QuizAdmin.emptyTrash()">
+              🗑️ Άδειασμα Κάδου
+            </button>
+          </div>
+        </div>
+        <div class="q-list" id="q-list-trashed"></div>
+      </div>
+    `;
+  }
+
+  // --- Βοηθητικές Συναρτήσεις ---
+  function escJsAttr(str) {
+    return MasterAdmin.escapeHtml(String(str || "").replace(/\\/g, "\\\\").replace(/'/g, "\\'"));
+  }
+
+  function makeDomKey(day, uid) {
+    return String(day || "").replace(/[^a-zA-Z0-9_-]/g, "_") + "__" + String(uid || "").replace(/[^a-zA-Z0-9_-]/g, "_");
+  }
+
+  function isEditing() {
+    return Array.from(document.querySelectorAll("#mod-quiz .q-edit-box"))
+      .some(el => el.style.display === "block");
+  }
+
+ function guardNotEditing() {
+    if (isEditing()) {
+      window.alert("⚠️ Παρακαλώ ολοκληρώστε (Αποθήκευση ή Ακύρωση) την επεξεργασία σας πρώτα!");
+      return false;
+    }
+    return true;
+  }
+
+  function loadQuestions() {
+    if (questionsPromise) return questionsPromise;
+    questionsPromise = fetch(QUIZ_JSON_URL + "?t=" + Date.now(), { cache: "no-store" })
+      .then(res => {
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        return res.json();
+      })
+      .then(data => {
+        if (Array.isArray(data) && data.length > 0) {
+          QUESTIONS_DB = data;
+        } else {
+          throw new Error("Empty quiz JSON");
+        }
+      })
+      .catch(err => {
+        console.error("Σφάλμα φόρτωσης ερωτήσεων Quiz:", err);
+        questionsPromise = null;
+        if (!QUESTIONS_DB.length) {
+          QUESTIONS_DB = [{ text: "Σφάλμα φόρτωσης. Ελέγξτε το αρχείο JSON.", emoji: "⚠️" }];
+        }
+      });
+    return questionsPromise;
+  }
+
+  function resolveDayQIndex(dayId, dayData, item) {
+    if (item && item.qIndex !== undefined) return Number(item.qIndex);
+    const dayNum = parseInt(String(dayId).split("day_")[1], 10) || 1;
+    const qLength = Math.max(1, QUESTIONS_DB.length);
+    if (dayData) {
+      for (const uid in dayData) {
+        if (dayData[uid] && dayData[uid].qIndex !== undefined) {
+          return Number(dayData[uid].qIndex);
+        }
+      }
+    }
+    return Math.max(0, dayNum - 1) % qLength;
+  }
+
+  function buildPublicPayload(dayId, rawAns, dayData) {
+    if (!rawAns) return null;
+    return {
+      age: String(rawAns.age || ""),
+      answer: String(rawAns.answer || ""),
+      status: "approved",
+      timestamp: Number(rawAns.timestamp) || Date.now(),
+      qIndex: resolveDayQIndex(dayId, dayData || allData[dayId], rawAns)
+    };
+  }
+
+  function syncPublicMirrorOnce() {
+    if (hasSyncedPublicMirror || !db) return;
+    hasSyncedPublicMirror = true;
+
+    db.ref("public_answers").once("value").then(pubSnap => {
+      const pubData = pubSnap.val() || {};
+      const diffUpdates = {};
+
+      for (const day in allData) {
+        if (!day.includes("day_") || !allData[day]) continue;
+        for (const uid in allData[day]) {
+          const item = allData[day][uid];
+          const pubItem = pubData[day] && pubData[day][uid];
+          if (item && item.status === "approved") {
+            const clean = buildPublicPayload(day, item, allData[day]);
+            if (!pubItem || pubItem.answer !== clean.answer || pubItem.age !== clean.age || pubItem.qIndex !== clean.qIndex) {
+              diffUpdates[`${day}/${uid}`] = clean;
+            }
+          } else if (pubItem) {
+            diffUpdates[`${day}/${uid}`] = null;
+          }
+        }
+      }
+
+      for (const day in pubData) {
+        if (!pubData[day]) continue;
+        for (const uid in pubData[day]) {
+          if (!allData[day] || !allData[day][uid] || allData[day][uid].status !== "approved") {
+            diffUpdates[`${day}/${uid}`] = null;
+          }
+        }
+      }
+
+      if (Object.keys(diffUpdates).length > 0) {
+        db.ref("public_answers").update(diffUpdates);
+      }
+    }).catch(err => console.warn("Quiz public mirror sync error:", err));
+  }
+
+  // --- Firebase Ακροατές ---
+  function startListening() {
+    if (!db || listenerAttached) return;
+    listenerAttached = true;
+    hasSyncedPublicMirror = false;
+
+    loadQuestions().finally(() => {
+      if (!listenerAttached) return;
+      const ref = db.ref("answers");
+      ref.off("value");
+      ref.on("value", snapshot => {
+        allData = snapshot.val() || {};
+        syncPublicMirrorOnce();
+        syncCountersAndUI();
+      });
+    });
+  }
+
+  function stopListening() {
+    if (db) db.ref("answers").off("value");
+    listenerAttached = false;
+    hasSyncedPublicMirror = false;
+    allData = {};
+  }
+
+  function getSortedDays() {
+    const daysArr = [];
+    for (const day in allData) {
+      if (day.includes("day_") && allData[day]) {
+        daysArr.push({ id: day, data: allData[day] });
+      }
+    }
+
+    const getYear = (id) => {
+      if (id.includes("schoolYear_")) return parseInt(id.split("schoolYear_")[1], 10) || 0;
+      if (id.includes("year_")) return parseInt(id.split("year_")[1], 10) || 0;
+      return 0;
+    };
+
+    daysArr.sort((a, b) => {
+      const yearA = getYear(a.id);
+      const yearB = getYear(b.id);
+      if (yearA !== yearB) return yearB - yearA;
+      const numA = parseInt(a.id.split("day_")[1], 10) || 0;
+      const numB = parseInt(b.id.split("day_")[1], 10) || 0;
+      return numB - numA;
+    });
+
+    return { daysArr, getYear };
+  }
+
+  function setBadge(id, count) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.innerText = count;
+    el.classList.toggle("show", count > 0);
+  }
+
+  function syncCountersAndUI() {
+    let cPen = 0, cApp = 0, cTra = 0;
+
+    for (const day in allData) {
+      if (!day.includes("day_") || !allData[day]) continue;
+      for (const uid in allData[day]) {
+        const st = allData[day][uid] && allData[day][uid].status;
+        if (st === "pending") cPen++;
+        else if (st === "approved") cApp++;
+        else if (st === "trashed") cTra++;
+      }
+    }
+
+    // Ενημέρωση Κεντρικού Κελύφους (Φάση 1)
+    MasterAdmin.updateModuleStats("quiz", { pending: cPen, approved: cApp, trashed: cTra });
+
+    // Ενημέρωση Τοπικών Μετρητών
+    const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.innerText = v; };
+    setTxt("q-stat-total", cPen + cApp + cTra);
+    setTxt("q-stat-pen", cPen);
+    setTxt("q-stat-app", cApp);
+    setTxt("q-stat-tra", cTra);
+
+    setBadge("q-badge-pending", cPen);
+    setBadge("q-badge-approved", cApp);
+    setBadge("q-badge-trashed", cTra);
+
+    const btnApproveAll = document.getElementById("q-btn-approve-all");
+    if (btnApproveAll) btnApproveAll.style.display = cPen > 0 ? "inline-flex" : "none";
+
+    const btnEmptyTrash = document.getElementById("q-btn-empty-trash");
+    if (btnEmptyTrash) btnEmptyTrash.style.display = cTra > 0 ? "inline-flex" : "none";
+
+    if (MasterAdmin.isModuleActive("quiz")) {
+      if (!isEditing()) {
+        renderActiveSubTab();
+        needsRender = false;
+      } else {
+        needsRender = true;
+      }
+    } else {
+      needsRender = true;
+    }
+  }
+
+  function renderActiveSubTab() {
+    const targetStatus = activeSubTab;
+    const container = document.getElementById(`q-list-${targetStatus}`);
+    if (!container) return;
+
+    const { daysArr, getYear } = getSortedDays();
+    const stClass = targetStatus === "pending" ? "st-pending" : (targetStatus === "approved" ? "st-approved" : "st-trashed");
+    let html = "";
+    let count = 0;
+
+    daysArr.forEach(dayObj => {
+      const dayId = dayObj.id;
+      const dayNum = parseInt(dayId.split("day_")[1], 10) || 1;
+      const yearNum = getYear(dayId);
+      const dayQIndex = resolveDayQIndex(dayId, dayObj.data, null);
+      const rawQText = (QUESTIONS_DB[dayQIndex] && QUESTIONS_DB.length > 1)
+        ? QUESTIONS_DB[dayQIndex].text
+        : "Άγνωστη Ερώτηση";
+      const safeQText = MasterAdmin.escapeHtml(rawQText);
+
+      const ansArr = [];
+      for (const uid in dayObj.data) {
+        const item = dayObj.data[uid];
+        if (item && item.status === targetStatus) {
+          ansArr.push({ uid, ...item });
+        }
+      }
+      if (ansArr.length === 0) return;
+
+      ansArr.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+
+      ansArr.forEach(ans => {
+        count++;
+        const domKey = makeDomKey(dayId, ans.uid);
+        const jsDay = escJsAttr(dayId);
+        const jsUid = escJsAttr(ans.uid);
+        const safeAns = MasterAdmin.escapeHtml(ans.answer || "");
+        const safeAge = MasterAdmin.escapeHtml(ans.age || "—");
+        const timeStr = ans.timestamp ? new Date(ans.timestamp).toLocaleString("el-GR") : "—";
+        const yearLabel = yearNum > 0 ? ` • Έτος: ${yearNum}` : "";
+
+        // Αν η συγκεκριμένη απάντηση έχει δικό της qIndex διαφορετικό από το γενικό της ημέρας
+        let itemQText = safeQText;
+        if (ans.qIndex !== undefined && Number(ans.qIndex) !== dayQIndex) {
+          const idx = Number(ans.qIndex);
+          itemQText = MasterAdmin.escapeHtml(
+            (QUESTIONS_DB[idx] && QUESTIONS_DB.length > 1) ? QUESTIONS_DB[idx].text : "Άγνωστη Ερώτηση"
+          );
+        }
+
+        let actionsHtml = "";
+        if (targetStatus === "pending") {
+          actionsHtml = `
+            <button class="btn btn-success" onclick="window.QuizAdmin.chStatus('${jsDay}', '${jsUid}', 'approved')">✔️ Έγκριση</button>
+            <button class="btn btn-primary" onclick="window.QuizAdmin.toggleEdit('${jsDay}', '${jsUid}')">✏️ Επεξεργασία</button>
+            <button class="btn btn-danger" onclick="window.QuizAdmin.chStatus('${jsDay}', '${jsUid}', 'trashed')">🗑️ Κάδος</button>
+          `;
+        } else if (targetStatus === "approved") {
+          actionsHtml = `
+            <button class="btn btn-primary" onclick="window.QuizAdmin.toggleEdit('${jsDay}', '${jsUid}')">✏️ Επεξεργασία</button>
+            <button class="btn btn-warning" onclick="window.QuizAdmin.chStatus('${jsDay}', '${jsUid}', 'pending')">🔙 Σε Εκκρεμότητα</button>
+            <button class="btn btn-danger" onclick="window.QuizAdmin.chStatus('${jsDay}', '${jsUid}', 'trashed')">🗑️ Κάδος</button>
+          `;
+        } else {
+          actionsHtml = `
+            <button class="btn btn-warning" onclick="window.QuizAdmin.chStatus('${jsDay}', '${jsUid}', 'pending')">♻️ Επαναφορά</button>
+            <button class="btn btn-dark" id="q-delbtn-${domKey}" onclick="window.QuizAdmin.delForever('${jsDay}', '${jsUid}')">❌ Οριστική Διαγραφή</button>
+          `;
+        }
+
+        html += `
+          <div class="m-card q-ans-card ${stClass}">
+            <div class="q-card-top">
+              <span>👤 Ετών: ${safeAge}</span>
+              <span>⏰ ${timeStr} | Ημέρα: ${dayNum}${yearLabel}</span>
+            </div>
+            <div class="q-card-question">❓ Ερώτηση: ${itemQText}</div>
+            <div class="q-card-text" id="q-txt-${domKey}">${safeAns}</div>
+
+            <div class="q-edit-box" id="q-edit-${domKey}">
+              <textarea class="q-edit-area" id="q-input-${domKey}" maxlength="600">${safeAns}</textarea>
+              <div class="q-edit-meta">
+                <span id="q-err-${domKey}" class="q-edit-error">Το κείμενο δεν μπορεί να είναι κενό!</span>
+                <span>Όριο βάσης: έως 600 χαρακτήρες</span>
+              </div>
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button class="btn btn-dark" onclick="window.QuizAdmin.saveEdit('${jsDay}', '${jsUid}')">💾 Αποθήκευση & Έγκριση</button>
+                <button class="btn btn-gray" onclick="window.QuizAdmin.toggleEdit('${jsDay}', '${jsUid}')">Ακύρωση</button>
+              </div>
+            </div>
+
+            <div class="q-actions-row" id="q-act-${domKey}">
+              ${actionsHtml}
+            </div>
+          </div>
+        `;
+      });
+    });
+
+    if (count === 0) {
+      const emptyMsgs = {
+        pending: "Δεν υπάρχουν εκκρεμότητες στο Quiz! 🎉",
+        approved: "Δεν υπάρχουν εγκεκριμένες απαντήσεις.",
+        trashed: "Ο κάδος του Quiz είναι άδειος."
+      };
+      container.innerHTML = `<div class="m-empty">${emptyMsgs[targetStatus]}</div>`;
+    } else {
+      container.innerHTML = html;
+    }
+  }
+
+  // --- Ενέργειες Διαχείρισης ---
+  function openSubTab(subKey) {
+    const normalized = subKey === "trash" ? "trashed" : subKey;
+    if (!["pending", "approved", "trashed"].includes(normalized)) return;
+    if (normalized !== activeSubTab && !guardNotEditing()) return;
+
+    activeSubTab = normalized;
+    document.querySelectorAll("#mod-quiz .sub-tab-btn").forEach(b => b.classList.remove("active"));
+    document.querySelectorAll("#mod-quiz .sub-pane").forEach(p => p.classList.remove("active"));
+
+    const btn = document.getElementById(`q-subbtn-${normalized}`);
+    const pane = document.getElementById(`q-pane-${normalized}`);
+    if (btn) btn.classList.add("active");
+    if (pane) pane.classList.add("active");
+
+    renderActiveSubTab();
+  }
+
+  function toggleEdit(day, uid) {
+    const domKey = makeDomKey(day, uid);
+    const eBox = document.getElementById(`q-edit-${domKey}`);
+    const tBox = document.getElementById(`q-txt-${domKey}`);
+    const aBox = document.getElementById(`q-act-${domKey}`);
+    const errBox = document.getElementById(`q-err-${domKey}`);
+    const inputEl = document.getElementById(`q-input-${domKey}`);
+    if (!eBox) return;
+
+    if (eBox.style.display === "block") {
+      eBox.style.display = "none";
+      if (tBox) tBox.style.display = "block";
+      if (aBox) aBox.style.display = "flex";
+      if (errBox) errBox.style.display = "none";
+
+      if (!isEditing()) {
+        renderActiveSubTab();
+        needsRender = false;
+      }
+    } else {
+      const currentVal = (allData[day] && allData[day][uid] && allData[day][uid].answer) || "";
+      if (inputEl) inputEl.value = currentVal;
+      if (errBox) errBox.style.display = "none";
+      eBox.style.display = "block";
+      if (tBox) tBox.style.display = "none";
+      if (aBox) aBox.style.display = "none";
+      if (inputEl) {
+        inputEl.focus();
+        inputEl.selectionStart = inputEl.selectionEnd = inputEl.value.length;
+      }
+    }
+  }
+
+  function saveEdit(day, uid) {
+    const domKey = makeDomKey(day, uid);
+    const inputEl = document.getElementById(`q-input-${domKey}`);
+    const errBox = document.getElementById(`q-err-${domKey}`);
+    if (!inputEl) return;
+
+    const newTxt = inputEl.value.trim();
+    if (!newTxt) {
+      if (errBox) errBox.style.display = "inline";
+      return;
+    }
+    if (errBox) errBox.style.display = "none";
+
+    const existing = (allData[day] && allData[day][uid]) || {};
+    const pubPayload = buildPublicPayload(day, { ...existing, answer: newTxt, status: "approved" }, allData[day]);
+
+    Promise.all([
+      db.ref(`answers/${day}/${uid}`).update({
+        answer: newTxt,
+        status: "approved",
+        qIndex: pubPayload.qIndex
+      }),
+      db.ref(`public_answers/${day}/${uid}`).set(pubPayload)
+    ])
+      .then(() => {
+        const eBox = document.getElementById(`q-edit-${domKey}`);
+        if (eBox) eBox.style.display = "none";
+
+        if (!isEditing()) {
+          renderActiveSubTab();
+          needsRender = false;
+        } else {
+          const tBox = document.getElementById(`q-txt-${domKey}`);
+          const aBox = document.getElementById(`q-act-${domKey}`);
+          if (tBox) { tBox.innerText = newTxt; tBox.style.display = "block"; }
+          if (aBox) aBox.style.display = "flex";
+        }
+        MasterAdmin.toast("Η απάντηση αποθηκεύτηκε και εγκρίθηκε!");
+      })
+      .catch(() => {
+        MasterAdmin.toast("Αποτυχία: Ελέγξτε μήπως ξεπερνά τους 600 χαρακτήρες ή τη σύνδεσή σας.", true);
+      });
+  }
+
+  async function chStatus(day, uid, st) {
+    if (!guardNotEditing()) return;
+    try {
+      const curItem = allData[day] && allData[day][uid];
+      if (st === "approved" && curItem) {
+        const pubPayload = buildPublicPayload(day, curItem, allData[day]);
+        await db.ref(`answers/${day}/${uid}`).update({ status: "approved", qIndex: pubPayload.qIndex });
+        await db.ref(`public_answers/${day}/${uid}`).set(pubPayload);
+        MasterAdmin.toast("Η απάντηση εγκρίθηκε!");
+      } else {
+        await db.ref(`answers/${day}/${uid}`).update({ status: st });
+        await db.ref(`public_answers/${day}/${uid}`).remove();
+        MasterAdmin.toast(st === "trashed" ? "Μεταφέρθηκε στον Κάδο." : "Επέστρεψε στις Εκκρεμότητες.");
+      }
+    } catch (err) {
+      MasterAdmin.toast("Σφάλμα συγχρονισμού Firebase: " + err.message, true);
+    }
+  }
+
+  function delForever(day, uid) {
+    if (!guardNotEditing()) return;
+    const domKey = makeDomKey(day, uid);
+    const btn = document.getElementById(`q-delbtn-${domKey}`);
+    if (!btn) return;
+
+    if (btn.dataset.confirming === "1") {
+      Promise.all([
+        db.ref(`answers/${day}/${uid}`).remove(),
+        db.ref(`public_answers/${day}/${uid}`).remove()
+      ])
+        .then(() => MasterAdmin.toast("Διαγράφηκε οριστικά."))
+        .catch(err => MasterAdmin.toast("Σφάλμα διαγραφής: " + err.message, true));
+    } else {
+      btn.dataset.confirming = "1";
+      btn.innerText = "⚠️ Σίγουρα; (Πάτα ξανά)";
+      btn.style.background = "var(--danger)";
+      setTimeout(() => {
+        const currentBtn = document.getElementById(`q-delbtn-${domKey}`);
+        if (currentBtn) {
+          delete currentBtn.dataset.confirming;
+          currentBtn.innerText = "❌ Οριστική Διαγραφή";
+          currentBtn.style.background = "";
+        }
+      }, 3000);
+    }
+  }
+
+  function approveAll() {
+    if (!guardNotEditing()) return;
+    const btn = document.getElementById("q-btn-approve-all");
+    if (!btn) return;
+
+    if (btn.dataset.confirming === "1") {
+      delete btn.dataset.confirming;
+      const ansTasks = [];
+      const pubUpdates = {};
+
+      for (const day in allData) {
+        if (!day.includes("day_") || !allData[day]) continue;
+        const dayQIndex = resolveDayQIndex(day, allData[day], null);
+
+        for (const uid in allData[day]) {
+          const item = allData[day][uid];
+          if (item && item.status === "pending") {
+            const finalQ = item.qIndex !== undefined ? Number(item.qIndex) : dayQIndex;
+            ansTasks.push(db.ref(`answers/${day}/${uid}`).update({ status: "approved", qIndex: finalQ }));
+            pubUpdates[`${day}/${uid}`] = buildPublicPayload(day, { ...item, qIndex: finalQ }, allData[day]);
+          }
+        }
+      }
+
+      if (Object.keys(pubUpdates).length > 0) {
+        ansTasks.push(db.ref("public_answers").update(pubUpdates));
+      }
+
+      if (ansTasks.length > 0) {
+        Promise.all(ansTasks)
+          .then(() => MasterAdmin.toast("Όλες οι εκκρεμείς απαντήσεις εγκρίθηκαν!"))
+          .catch(err => MasterAdmin.toast("Σφάλμα μαζικής έγκρισης: " + err.message, true));
+      }
+
+      btn.innerText = "✔️ Εγκρίθηκαν!";
+      setTimeout(() => {
+        const b = document.getElementById("q-btn-approve-all");
+        if (b) b.innerText = "✔️ Μαζική Έγκριση Όλων";
+      }, 2500);
+    } else {
+      btn.dataset.confirming = "1";
+      btn.innerText = "⚠️ Σίγουρα; (Πάτα ξανά)";
+      setTimeout(() => {
+        const b = document.getElementById("q-btn-approve-all");
+        if (b && b.dataset.confirming === "1") {
+          delete b.dataset.confirming;
+          b.innerText = "✔️ Μαζική Έγκριση Όλων";
+        }
+      }, 3000);
+    }
+  }
+
+  function emptyTrash() {
+    if (!guardNotEditing()) return;
+    const btn = document.getElementById("q-btn-empty-trash");
+    if (!btn) return;
+
+    if (btn.dataset.confirming === "1") {
+      delete btn.dataset.confirming;
+      const updates = {};
+      for (const day in allData) {
+        if (!day.includes("day_") || !allData[day]) continue;
+        for (const uid in allData[day]) {
+          if (allData[day][uid] && allData[day][uid].status === "trashed") {
+            updates[`answers/${day}/${uid}`] = null;
+          }
+        }
+      }
+
+      if (Object.keys(updates).length > 0) {
+        db.ref().update(updates)
+          .then(() => MasterAdmin.toast("Ο κάδος του Quiz άδειασε οριστικά!"))
+          .catch(err => MasterAdmin.toast("Σφάλμα αδειάσματος κάδου: " + err.message, true));
+      }
+
+      btn.innerText = "✔️ Ο Κάδος Άδειασε";
+      btn.style.background = "";
+      setTimeout(() => {
+        const b = document.getElementById("q-btn-empty-trash");
+        if (b) {
+          b.innerText = "🗑️ Άδειασμα Κάδου";
+          b.style.background = "";
+        }
+      }, 2500);
+    } else {
+      btn.dataset.confirming = "1";
+      btn.innerText = "⚠️ Σίγουρα; (Πάτα ξανά)";
+      btn.style.background = "var(--danger)";
+      setTimeout(() => {
+        const b = document.getElementById("q-btn-empty-trash");
+        if (b && b.dataset.confirming === "1") {
+          delete b.dataset.confirming;
+          b.innerText = "🗑️ Άδειασμα Κάδου";
+          b.style.background = "";
+        }
+      }, 3000);
+    }
+  }
+
+  // Δημόσιο αντικείμενο για τα onclick της Φάσης 3
+  window.QuizAdmin = {
+    openSubTab, toggleEdit, saveEdit, chStatus, delForever, approveAll, emptyTrash
+  };
+
+  // Εκκίνηση και Εγγραφή στο MasterAdmin (Φάση 1)
+  function bootQuizModule() {
+    if (!window.MasterAdmin || !window.MasterAdmin.dbs || !window.MasterAdmin.dbs.quiz) {
+      setTimeout(bootQuizModule, 60);
+      return;
+    }
+    db = window.MasterAdmin.dbs.quiz;
+
+ window.MasterAdmin.registerModule("quiz", {
+      init: buildLayout,
+      onLogin: startListening,
+      onLogout: stopListening,
+      canLeave: guardNotEditing,
+      onActivate: () => {
+        if (QUESTIONS_DB.length <= 1) {
+          loadQuestions().then(() => {
+            if (QUESTIONS_DB.length > 1 && !isEditing()) renderActiveSubTab();
+          });
+        }
+        if (needsRender && !isEditing()) {
+          renderActiveSubTab();
+          needsRender = false;
+        }
+      },
+      openSubTab
+    });
+  }
+
+  bootQuizModule();
+})();
+</script>
+<!-- ================= ΦΑΣΗ 4: ΕΝΟΤΗΤΑ ΑΛΜΠΟΥΜ ΦΩΤΟΓΡΑΦΙΩΝ ================= -->
+<style>
+  /* Εξειδικευμένα στυλ Άλμπουμ Φωτογραφιών (Light & Dark Mode) */
+  .ph-photo-card {
+    content-visibility: auto;
+    contain-intrinsic-size: 320px;
+    padding: 12px;
+    transition: transform 0.15s, box-shadow 0.15s;
+  }
+  .ph-photo-card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-md);
+  }
+
+  .ph-card-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 9px;
+  }
+  .ph-head-left {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    min-width: 0;
+  }
+  .ph-cb-bulk {
+    width: 19px;
+    height: 19px;
+    cursor: pointer;
+    accent-color: var(--primary);
+    margin: 0;
+    flex-shrink: 0;
+  }
+
+  .ph-theme-badge {
+    font-size: 11px;
+    background: var(--bg-subtle);
+    border: 1px solid var(--border-col);
+    color: var(--text-muted);
+    padding: 3px 8px;
+    border-radius: 5px;
+    font-weight: 700;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .ph-theme-badge.is-app {
+    background: rgba(39, 174, 96, 0.12);
+    border-color: rgba(39, 174, 96, 0.3);
+    color: var(--success);
+  }
+
+  .ph-mini-tools {
+    display: flex;
+    gap: 4px;
+    flex-shrink: 0;
+  }
+  .ph-icon-btn {
+    background: var(--bg-subtle);
+    border: 1px solid var(--border-col);
+    color: var(--text-main);
+    border-radius: 5px;
+    cursor: pointer;
+    padding: 2px 7px;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.3;
+    transition: background 0.15s;
+  }
+  .ph-icon-btn:hover { background: var(--border-col); }
+
+  .ph-thumb {
+    width: 100%;
+    height: 175px;
+    object-fit: cover;
+    border-radius: 7px;
+    margin-bottom: 10px;
+    cursor: zoom-in;
+    background: var(--bg-subtle);
+  }
+
+  .ph-caption-wrap {
+    background: var(--bg-subtle);
+    border: 1px solid var(--border-col);
+    padding: 9px 10px;
+    border-radius: 7px;
+    font-size: 13px;
+    color: var(--text-main);
+    margin-bottom: 10px;
+    flex-grow: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    min-height: 44px;
+    word-break: break-word;
+  }
+  .ph-edit-pencil {
+    cursor: pointer;
+    opacity: 0.6;
+    align-self: flex-end;
+    font-size: 13px;
+    border: none;
+    background: none;
+    padding: 2px;
+    margin-top: 4px;
+    transition: opacity 0.15s, transform 0.15s;
+  }
+  .ph-edit-pencil:hover { opacity: 1; transform: scale(1.1); }
+  .ph-caption-input {
+    width: 100%;
+    padding: 7px;
+    box-sizing: border-box;
+    font-size: 13px;
+    border: 1px solid var(--primary);
+    border-radius: 5px;
+    background: var(--bg-surface);
+    color: var(--text-main);
+    margin-bottom: 6px;
+    font-family: inherit;
+    resize: vertical;
+    outline: none;
+  }
+
+  /* Διαχείριση Θεμάτων */
+  .ph-theme-create {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-col);
+    border-left: 5px solid var(--primary);
+    padding: 20px 22px;
+    border-radius: 10px;
+    margin-bottom: 22px;
+    box-shadow: var(--shadow-sm);
+  }
+  .ph-active-pill {
+    display: inline-block;
+    background: rgba(39, 174, 96, 0.14);
+    color: var(--success);
+    border: 1px solid rgba(39, 174, 96, 0.3);
+    padding: 3px 10px;
+    border-radius: 6px;
+    font-weight: 800;
+  }
+  .ph-theme-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-col);
+    padding: 13px 18px;
+    border-radius: 10px;
+    margin-bottom: 10px;
+    flex-wrap: wrap;
+    gap: 10px;
+    box-shadow: var(--shadow-sm);
+  }
+  .ph-theme-item.is-current {
+    border-left: 5px solid var(--success);
+  }
+  .ph-theme-status {
+    font-size: 11px;
+    padding: 3px 8px;
+    border-radius: 999px;
+    font-weight: 800;
+    margin-left: 8px;
+    color: #fff;
+  }
+
+  /* Slideshow Lightbox Φωτογραφιών */
+  #ph-slideshow-lightbox {
+    display: none;
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0,0,0,0.95);
+    z-index: 1000005;
+    justify-content: center;
+    align-items: center;
+    flex-direction: column;
+    padding: 15px;
+  }
+  .ph-lb-close {
+    position: absolute;
+    top: 16px;
+    right: 26px;
+    color: #fff;
+    font-size: 42px;
+    cursor: pointer;
+    font-weight: bold;
+    z-index: 10;
+    line-height: 1;
+  }
+  .ph-lb-counter {
+    position: absolute;
+    top: 22px;
+    left: 24px;
+    color: #fff;
+    font-size: 15px;
+    font-weight: 800;
+    z-index: 10;
+    background: rgba(255,255,255,0.14);
+    padding: 5px 14px;
+    border-radius: 999px;
+  }
+  .ph-lb-stage {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    max-height: 74vh;
+  }
+  .ph-lb-nav {
+    position: absolute;
+    background: rgba(255,255,255,0.16);
+    color: #fff;
+    border: none;
+    font-size: 34px;
+    width: 52px;
+    height: 52px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    border-radius: 50%;
+    z-index: 10;
+    transition: background 0.15s;
+  }
+  .ph-lb-nav:hover { background: rgba(255,255,255,0.28); }
+  .ph-lb-prev { left: 3%; }
+  .ph-lb-next { right: 3%; }
+  #ph-lb-img {
+    max-width: 82vw;
+    max-height: 73vh;
+    border-radius: 8px;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.6);
+    object-fit: contain;
+  }
+  #ph-lb-caption {
+    color: #e5e7eb;
+    margin-top: 12px;
+    font-size: 15px;
+    font-style: italic;
+    max-width: 85%;
+    text-align: center;
+  }
+  #ph-lb-actions {
+    margin-top: 16px;
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+</style>
+
+<script>
+(function() {
+  "use strict";
+
+  const PHOTOS_CLOUD_NAME = "drx2a5ane";
+  const PHOTOS_UPLOAD_PRESET = "school_album";
+
+  let db = null;
+  let currentThemeId = "";
+  let allThemes = {};
+  let allPhotos = [];
+  let editMode = {};
+  let photoLimit = 1000;
+  let latestSnapCount = 0;
+
+  let photosListenerRef = null;
+  let pendingListenerRef = null;
+  let latestSnapData = null;
+  let pendingSnapData = null;
+  let listenerAttached = false;
+
+  let activeSubTab = "pending"; // 'pending' | 'approved' | 'themes' | 'trashed'
+  let needsRender = true;
+
+  // Slideshow Lightbox state
+  let lbPhotos = [];
+  let lbIndex = 0;
+
+  function makeDomKey(key) {
+    return String(key || "").replace(/[^a-zA-Z0-9_-]/g, "_");
+  }
+
+  function escJsAttr(str) {
+    return MasterAdmin.escapeHtml(String(str || "").replace(/\\/g, "\\\\").replace(/'/g, "\\'"));
+  }
+
+  function bumpAlbumVer() {
+    if (!db) return;
+    db.ref("album_settings/ver").set(firebase.database.ServerValue.TIMESTAMP).catch(() => {});
+  }
+
+  function buildLayout() {
+    const sec = document.getElementById("mod-photos");
+    if (!sec) return;
+
+    sec.innerHTML = `
+      <!-- Μπάρα Στατιστικών Φωτογραφιών -->
+      <div class="p-stats-strip">
+        <div class="p-stat-chip" style="border-bottom: 3px solid var(--primary);">
+          <span>Ενεργές Φωτογραφίες</span>
+          <strong id="ph-stat-total" style="color: var(--text-main);">0</strong>
+        </div>
+        <div class="p-stat-chip" style="border-bottom: 3px solid var(--warning);">
+          <span>Εκκρεμότητες</span>
+          <strong id="ph-stat-pen" style="color: var(--warning);">0</strong>
+        </div>
+        <div class="p-stat-chip" style="border-bottom: 3px solid var(--success);">
+          <span>Εγκεκριμένες</span>
+          <strong id="ph-stat-app" style="color: var(--success);">0</strong>
+        </div>
+        <div class="p-stat-chip" style="border-bottom: 3px solid var(--danger);">
+          <span>Στον Κάδο</span>
+          <strong id="ph-stat-tra" style="color: var(--danger);">0</strong>
+        </div>
+      </div>
+
+      <!-- Υπο-καρτέλες Άλμπουμ -->
+      <div class="sub-tabs">
+        <button class="sub-tab-btn active" id="ph-subbtn-pending" onclick="window.PhotosAdmin.openSubTab('pending')">
+          ⏳ Εκκρεμότητες <span id="ph-badge-pending" class="m-badge">0</span>
+        </button>
+        <button class="sub-tab-btn" id="ph-subbtn-approved" onclick="window.PhotosAdmin.openSubTab('approved')">
+          ✅ Εγκεκριμένες <span id="ph-badge-approved" class="m-badge ok">0</span>
+        </button>
+        <button class="sub-tab-btn" id="ph-subbtn-themes" onclick="window.PhotosAdmin.openSubTab('themes')">
+          📁 Διαχείριση Θεμάτων <span id="ph-badge-themes" class="m-badge neutral">0</span>
+        </button>
+        <button class="sub-tab-btn" id="ph-subbtn-trashed" onclick="window.PhotosAdmin.openSubTab('trashed')">
+          🗑️ Κάδος <span id="ph-badge-trashed" class="m-badge neutral">0</span>
+        </button>
+      </div>
+
+      <!-- PANE 1: ΕΚΚΡΕΜΟΤΗΤΕΣ -->
+      <div id="ph-pane-pending" class="sub-pane active">
+        <div class="m-toolbar">
+          <div class="m-toolbar-left">
+            <input type="checkbox" id="ph-selectAll-pending" class="ph-cb-bulk" onclick="window.PhotosAdmin.toggleSelectAll('pending')">
+            <label for="ph-selectAll-pending" style="font-weight:700; font-size:13.5px; cursor:pointer; user-select:none;">Επιλογή Όλων</label>
+          </div>
+          <div class="m-toolbar-right">
+            <button class="btn btn-success" onclick="window.PhotosAdmin.bulkAction('pending', 'approve')">✔️ Έγκριση Επιλεγμένων</button>
+            <button class="btn btn-danger" onclick="window.PhotosAdmin.bulkAction('pending', 'delete')">❌ Διαγραφή Επιλεγμένων</button>
+          </div>
+        </div>
+        <div class="cards-grid" id="ph-grid-pending"></div>
+      </div>
+
+      <!-- PANE 2: ΕΓΚΕΚΡΙΜΕΝΕΣ -->
+      <div id="ph-pane-approved" class="sub-pane">
+        <div class="m-toolbar">
+          <div class="m-toolbar-left">
+            <input type="checkbox" id="ph-selectAll-approved" class="ph-cb-bulk" onclick="window.PhotosAdmin.toggleSelectAll('approved')">
+            <label for="ph-selectAll-approved" style="font-weight:700; font-size:13.5px; cursor:pointer; user-select:none; margin-right:8px;">Επιλογή Όλων</label>
+            <strong style="font-size:13px; color:var(--text-muted);">🔍 Θέμα:</strong>
+            <select id="ph-theme-filter" class="m-select" style="width:auto; min-width:190px; padding:7px 10px;" onchange="window.PhotosAdmin.onFilterChange()">
+              <option value="all">Όλα τα Θέματα</option>
+            </select>
+          </div>
+          <div class="m-toolbar-right">
+            <select id="ph-bulk-move-theme" class="m-select" style="width:auto; min-width:185px; padding:7px 10px;">
+              <option value="">-- Μεταφορά σε Θέμα --</option>
+            </select>
+            <button class="btn btn-primary" onclick="window.PhotosAdmin.bulkMoveSelected()">🔀 Μεταφορά</button>
+            <button class="btn btn-outline" style="color:var(--danger);" onclick="window.PhotosAdmin.bulkAction('approved', 'withdraw')">🗑️ Απόσυρση</button>
+          </div>
+        </div>
+        <div class="cards-grid" id="ph-grid-approved"></div>
+      </div>
+
+      <!-- PANE 3: ΔΙΑΧΕΙΡΙΣΗ ΘΕΜΑΤΩΝ -->
+      <div id="ph-pane-themes" class="sub-pane">
+        <div class="ph-theme-create">
+          <h3 style="margin:0 0 8px 0; color:var(--primary); font-size:17px;">➕ Δημιουργία Νέου Θεματικού Άλμπουμ</h3>
+          <p style="margin:0 0 14px 0; font-size:13.5px; color:var(--text-muted);">
+            Ενεργό θέμα τώρα (εκεί όπου ανεβάζουν οι γονείς):
+            <span id="ph-active-theme-name" class="ph-active-pill">...</span>
+          </p>
+          <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <input id="ph-new-theme-name" class="m-input" type="text" placeholder="π.χ. Σχολική Γιορτή 2026"
+                   style="max-width:340px;" onkeydown="if(event.key==='Enter') window.PhotosAdmin.setNewTheme()" />
+            <button class="btn btn-primary" onclick="window.PhotosAdmin.setNewTheme()">➕ Δημιουργία & Ορισμός</button>
+          </div>
+        </div>
+
+        <h3 style="margin:0 0 4px 0; font-size:16px;">📁 Λίστα & Ιστορικό Θεμάτων</h3>
+        <p style="font-size:12.5px; color:var(--text-muted); margin:0 0 16px 0;">
+          Η «Αρχειοθέτηση» κρύβει το θέμα από νέες αποστολές γονέων, διατηρώντας κανονικά τον τίτλο του στις ήδη ανεβασμένες φωτογραφίες.
+        </p>
+        <div id="ph-theme-list"></div>
+      </div>
+
+      <!-- PANE 4: ΚΑΔΟΣ -->
+      <div id="ph-pane-trashed" class="sub-pane">
+        <div class="m-toolbar">
+          <div class="m-toolbar-left">
+            <strong style="color:var(--danger); font-size:14px;">🗑️ Διαγραμμένες Φωτογραφίες</strong>
+          </div>
+          <div class="m-toolbar-right">
+            <button class="btn btn-danger" onclick="window.PhotosAdmin.emptyTrash()">🔥 Οριστικό Άδειασμα Κάδου</button>
+          </div>
+        </div>
+        <div class="cards-grid" id="ph-grid-trashed"></div>
+      </div>
+
+      <!-- Κουμπί Φόρτωσης Παλαιότερων -->
+      <div id="ph-load-more-wrap" style="text-align:center; margin-top:24px;">
+        <button id="ph-load-more-btn" class="btn btn-primary" style="padding:11px 24px; display:none;" onclick="window.PhotosAdmin.loadMore()">
+          ⬇️ Φόρτωση Παλαιότερων
+        </button>
+      </div>
+    `;
+
+  // Προσθήκη του Slideshow Lightbox στο κεντρικό κέλυφος (αν δεν υπάρχει ήδη)
+    if (!document.getElementById("ph-slideshow-lightbox")) {
+      const root = document.getElementById("master-root") || document.body;
+    const lb = document.createElement("div");
+      lb.id = "ph-slideshow-lightbox";
+      lb.onclick = (e) => {
+        if ((e.target === lb || e.target.classList.contains("ph-lb-stage")) && !isLbBlurMode) closeSlideshow();
+      };
+      lb.innerHTML = `
+        <span class="ph-lb-close" onclick="event.stopPropagation(); window.PhotosAdmin.closeSlideshow()">&times;</span>
+        <div id="ph-lb-counter" class="ph-lb-counter"></div>
+        <div class="ph-lb-stage">
+          <button class="ph-lb-nav ph-lb-prev" onclick="event.stopPropagation(); window.PhotosAdmin.navSlideshow(-1)">&#10094;</button>
+          <img id="ph-lb-img" src="" onclick="event.stopPropagation()" />
+          <canvas id="ph-lb-blur-canvas" style="display:none; max-width:82vw; max-height:73vh; border-radius:8px; box-shadow:0 10px 40px rgba(0,0,0,0.6); cursor:crosshair; touch-action:none;" onclick="event.stopPropagation()"></canvas>
+          <button class="ph-lb-nav ph-lb-next" onclick="event.stopPropagation(); window.PhotosAdmin.navSlideshow(1)">&#10095;</button>
+        </div>
+        <div id="ph-lb-caption"></div>
+        <div id="ph-lb-actions" onclick="event.stopPropagation()"></div>
+      `;
+      root.appendChild(lb);
+    }
+  }
+
+  // --- Firebase Ακροατές ---
+  function startListening() {
+    if (!db || listenerAttached) return;
+    listenerAttached = true;
+
+    db.ref("album_settings/current_theme").off();
+    db.ref("album_settings/current_theme").on("value", snap => {
+      const theme = snap.val();
+      currentThemeId = theme ? (theme.id || "") : "";
+      const activeNameEl = document.getElementById("ph-active-theme-name");
+      if (activeNameEl) activeNameEl.innerText = (theme && theme.name) ? theme.name : "Κανένα";
+      renderThemesUI();
+    });
+
+    db.ref("album_settings/themes").off();
+    db.ref("album_settings/themes").on("value", snap => {
+      allThemes = snap.val() || {};
+      renderThemesUI();
+      syncPhotosAndUI();
+    });
+
+    attachPhotoStreams();
+  }
+
+  function attachPhotoStreams() {
+    if (!db) return;
+    if (photosListenerRef) photosListenerRef.off();
+    if (pendingListenerRef) pendingListenerRef.off();
+
+    const mergeAndRender = () => {
+      if (!latestSnapData || !pendingSnapData) return;
+
+      const pendingMap = {};
+      if (pendingSnapData.exists()) {
+        pendingSnapData.forEach(c => {
+          const val = c.val();
+          if (val && typeof val === "object") pendingMap[c.key] = val;
+        });
+      }
+
+      allPhotos = [];
+      if (latestSnapData.exists()) {
+        latestSnapData.forEach(child => {
+          const val = child.val();
+          if (val && typeof val === "object") {
+            allPhotos.push({ ...val, key: child.key });
+          }
+          delete pendingMap[child.key];
+        });
+      }
+
+      Object.keys(pendingMap).forEach(key => {
+        allPhotos.push({ ...pendingMap[key], key });
+      });
+
+      allPhotos.sort((a, b) => (a.key > b.key ? -1 : (a.key < b.key ? 1 : 0)));
+      latestSnapCount = latestSnapData.numChildren();
+
+      syncPhotosAndUI();
+    };
+
+    photosListenerRef = db.ref("album_photos").orderByKey().limitToLast(photoLimit);
+    photosListenerRef.on("value", snap => {
+      latestSnapData = snap;
+      mergeAndRender();
+    });
+
+    pendingListenerRef = db.ref("album_photos").orderByChild("status").equalTo("pending");
+    pendingListenerRef.on("value", snap => {
+      pendingSnapData = snap;
+      mergeAndRender();
+    });
+  }
+
+  function stopListening() {
+    if (db) {
+      db.ref("album_settings/current_theme").off();
+      db.ref("album_settings/themes").off();
+    }
+    if (photosListenerRef) photosListenerRef.off();
+    if (pendingListenerRef) pendingListenerRef.off();
+    photosListenerRef = null;
+    pendingListenerRef = null;
+    latestSnapData = null;
+    pendingSnapData = null;
+    listenerAttached = false;
+    allPhotos = [];
+    allThemes = {};
+    editMode = {};
+    closeSlideshow();
+  }
+
+  function loadMore() {
+    photoLimit += 40;
+    attachPhotoStreams();
+  }
+
+  // --- Απόδοση Θεμάτων & Dropdowns ---
+  function setBadge(id, count) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.innerText = count;
+    el.classList.toggle("show", count > 0);
+  }
+
+  function renderThemesUI() {
+    const list = document.getElementById("ph-theme-list");
+    const filter = document.getElementById("ph-theme-filter");
+    const bulkMoveSelect = document.getElementById("ph-bulk-move-theme");
+    if (!list || !filter) return;
+
+    const oldFilter = filter.value;
+    const oldBulkMove = bulkMoveSelect ? bulkMoveSelect.value : "";
+
+    let filterHtml = '<option value="all">Όλα τα Θέματα</option>';
+    let bulkHtml = '<option value="">-- Μεταφορά σε Θέμα --</option>';
+    let listHtml = "";
+
+    const themeKeys = Object.keys(allThemes).sort((a, b) => {
+      if (a === currentThemeId) return -1;
+      if (b === currentThemeId) return 1;
+      return ((allThemes[b] && allThemes[b].timestamp) || 0) - ((allThemes[a] && allThemes[a].timestamp) || 0);
+    });
+
+    themeKeys.forEach(key => {
+      const t = allThemes[key] || {};
+      const isCurrent = (key === currentThemeId);
+      const isArchived = (t.archived === true);
+      const safeKeyAttr = MasterAdmin.escapeHtml(key);
+      const jsKey = escJsAttr(key);
+      const safeName = MasterAdmin.escapeHtml(t.name || "Χωρίς Όνομα");
+
+      filterHtml += `<option value="${safeKeyAttr}">${safeName}${isArchived ? " (Αρχειοθετημένο)" : ""}</option>`;
+      if (!isArchived) {
+        bulkHtml += `<option value="${safeKeyAttr}">${safeName}</option>`;
+      }
+
+      const statusBadge = isCurrent
+        ? '<span class="ph-theme-status" style="background:var(--success);">ΕΝΕΡΓΟ</span>'
+        : (isArchived ? '<span class="ph-theme-status" style="background:var(--gray);">ΑΡΧΕΙΟΘΕΤΗΜΕΝΟ</span>' : "");
+
+      let btns = "";
+      if (!isCurrent) {
+        btns += `<button class="btn btn-success btn-sm" onclick="window.PhotosAdmin.setActiveTheme('${jsKey}')">⭐ Ορισμός Ενεργό</button>`;
+      }
+      if (!isCurrent && !isArchived) {
+        btns += `<button class="btn btn-outline btn-sm" onclick="window.PhotosAdmin.archiveTheme('${jsKey}')">📦 Αρχειοθέτηση</button>`;
+      }
+      if (isArchived) {
+        btns += `<button class="btn btn-outline btn-sm" style="color:var(--primary);" onclick="window.PhotosAdmin.unarchiveTheme('${jsKey}')">♻️ Επαναφορά</button>`;
+      }
+      if (!isCurrent) {
+        btns += `<button class="btn btn-danger btn-sm" onclick="window.PhotosAdmin.deleteTheme('${jsKey}')">🗑️ Διαγραφή</button>`;
+      }
+
+      listHtml += `
+        <div class="ph-theme-item${isCurrent ? " is-current" : ""}"
+             ondragover="event.preventDefault()"
+             ondrop="window.PhotosAdmin.dropPhoto(event, '${jsKey}')">
+          <div><strong style="font-size:15px;">${safeName}</strong>${statusBadge}</div>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">${btns}</div>
+        </div>
+      `;
+    });
+
+    filter.innerHTML = filterHtml;
+    if (bulkMoveSelect) bulkMoveSelect.innerHTML = bulkHtml;
+    list.innerHTML = themeKeys.length > 0
+      ? listHtml
+      : `<div class="m-empty">Δεν υπάρχουν αποθηκευμένα θέματα.</div>`;
+
+    if (Array.from(filter.options).some(o => o.value === oldFilter)) {
+      filter.value = oldFilter;
+    }
+    if (bulkMoveSelect && Array.from(bulkMoveSelect.options).some(o => o.value === oldBulkMove)) {
+      bulkMoveSelect.value = oldBulkMove;
+    }
+
+    setBadge("ph-badge-themes", themeKeys.length);
+  }
+
+  // --- Καταμέτρηση & Έξυπνη Απόδοση Καρτών ---
+  function updateLoadMoreVisibility() {
+    const btn = document.getElementById("ph-load-more-btn");
+    if (!btn) return;
+    const show = (activeSubTab !== "themes") && (latestSnapCount >= photoLimit);
+    btn.style.display = show ? "inline-flex" : "none";
+  }
+
+  function syncPhotosAndUI() {
+    let pen = 0, app = 0, tra = 0, activeTotal = 0;
+
+    for (let i = 0; i < allPhotos.length; i++) {
+      const p = allPhotos[i];
+      if (!p || !p.url) continue;
+      if (p.status === "pending") { pen++; activeTotal++; }
+      else if (p.status === "approved") { app++; activeTotal++; }
+      else if (p.status === "trashed") { tra++; }
+      else { activeTotal++; }
+    }
+
+    // Ενημέρωση Κεντρικού Κελύφους (Φάση 1)
+    MasterAdmin.updateModuleStats("photos", { pending: pen, approved: app, trashed: tra });
+
+    // Ενημέρωση Τοπικών Μετρητών
+    const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.innerText = v; };
+    setTxt("ph-stat-total", activeTotal);
+    setTxt("ph-stat-pen", pen);
+    setTxt("ph-stat-app", app);
+    setTxt("ph-stat-tra", tra);
+
+    setBadge("ph-badge-pending", pen);
+    setBadge("ph-badge-approved", app);
+    setBadge("ph-badge-trashed", tra);
+
+    updateLoadMoreVisibility();
+
+    if (MasterAdmin.isModuleActive("photos")) {
+      renderActiveSubTab();
+      needsRender = false;
+    } else {
+      needsRender = true;
+    }
+
+    syncSlideshowWithLiveData();
+  }
+
+  function renderActiveSubTab() {
+    updateLoadMoreVisibility();
+    if (activeSubTab === "themes") return;
+
+    const type = activeSubTab; // 'pending' | 'approved' | 'trashed'
+    const targetGrid = document.getElementById(`ph-grid-${type}`);
+    if (!targetGrid) return;
+
+    const filterEl = document.getElementById("ph-theme-filter");
+    const themeFilter = filterEl ? filterEl.value : "all";
+
+    const visiblePhotos = allPhotos.filter(p => {
+      if (!p || !p.url || p.status !== type) return false;
+      if (type === "approved" && themeFilter !== "all" && p.theme_id !== themeFilter) return false;
+      return true;
+    });
+
+    if (visiblePhotos.length === 0) {
+      const emptyMessages = {
+        pending: "☕ <strong>Όλα καθαρά!</strong><br>Δεν υπάρχουν νέες φωτογραφίες προς έγκριση.",
+        approved: "Δεν βρέθηκαν εγκεκριμένες φωτογραφίες για αυτή την επιλογή.",
+        trashed: "Ο κάδος φωτογραφιών είναι άδειος."
+      };
+      targetGrid.innerHTML = `<div class="m-empty">${emptyMessages[type]}</div>`;
+      const sAll = document.getElementById(`ph-selectAll-${type}`);
+      if (sAll) sAll.checked = false;
+      return;
+    }
+
+    // Αφαίρεση τυχόν προηγούμενου μηνύματος κενής λίστας
+    targetGrid.querySelectorAll(".m-empty").forEach(el => el.remove());
+
+    const stClass = type === "pending" ? "st-pending" : (type === "approved" ? "st-approved" : "st-trashed");
+    const activeKeys = new Set();
+
+    visiblePhotos.forEach((photo, idx) => {
+      activeKeys.add(photo.key);
+      const domKey = makeDomKey(photo.key);
+      const jsKey = escJsAttr(photo.key);
+      const safeKeyVal = MasterAdmin.escapeHtml(photo.key);
+
+      const tData = allThemes[photo.theme_id];
+      const themeName = (tData && tData.name) ? MasterAdmin.escapeHtml(tData.name) : "Παλιό/Διαγραμμένο Θέμα";
+      const thumbUrl = MasterAdmin.toCloudinaryUrl(photo.url, { width: 400, angle: photo.angle || 0 });
+
+      let captionHtml = "";
+      if (editMode[photo.key]) {
+        captionHtml = `
+          <div style="width:100%; display:flex; flex-direction:column;">
+            <textarea id="ph-edit-input-${domKey}" class="ph-caption-input" rows="2" maxlength="150"
+                      placeholder="Γράψε λεζάντα...">${MasterAdmin.escapeHtml(photo.caption || "")}</textarea>
+            <div style="display:flex; gap:5px;">
+              <button class="btn btn-success btn-sm" style="flex:1;" onclick="window.PhotosAdmin.saveCaption('${jsKey}')">💾 OK</button>
+              <button class="btn btn-gray btn-sm" style="flex:1;" onclick="window.PhotosAdmin.cancelCaption('${jsKey}')">Άκυρο</button>
+            </div>
+          </div>
+        `;
+      } else {
+        const hasCap = Boolean(photo.caption);
+        const dispCaption = hasCap
+          ? `💬 "${MasterAdmin.escapeHtml(photo.caption).replace(/\n/g, "<br>")}"`
+          : "(Χωρίς λεζάντα)";
+        const capStyle = hasCap ? "font-style:italic;" : "font-style:italic; color:var(--text-muted);";
+        captionHtml = `
+          <div style="${capStyle}">${dispCaption}</div>
+          <button class="ph-edit-pencil" onclick="window.PhotosAdmin.startCaptionEdit('${jsKey}')" title="Διόρθωση Λεζάντας">✏️</button>
+        `;
+      }
+
+      let actionsHtml = "";
+      if (type === "pending") {
+        actionsHtml = `
+          <div style="display:flex; gap:6px;">
+            <button class="btn btn-success" style="flex:1;" onclick="window.PhotosAdmin.approvePhoto('${jsKey}')">✔️ Έγκριση</button>
+            <button class="btn btn-danger" style="flex:1;" onclick="window.PhotosAdmin.deletePhoto('${jsKey}', false)">❌ Κάδος</button>
+          </div>
+        `;
+      } else if (type === "approved") {
+        actionsHtml = `
+          <button class="btn btn-outline btn-block" style="color:var(--danger);" onclick="window.PhotosAdmin.deletePhoto('${jsKey}', true)">
+            🗑️ Απόσυρση (Στον Κάδο)
+          </button>
+        `;
+      } else {
+        actionsHtml = `
+          <div style="display:flex; gap:6px;">
+            <button class="btn btn-success" style="flex:1;" onclick="window.PhotosAdmin.restorePhoto('${jsKey}')">♻️ Επαναφορά</button>
+            <button class="btn btn-danger" style="flex:1;" onclick="window.PhotosAdmin.hardDeletePhoto('${jsKey}')">🔥 Οριστική</button>
+          </div>
+        `;
+      }
+
+      const showCheckbox = (type === "pending" || type === "approved");
+      const cbHtml = showCheckbox
+        ? `<input type="checkbox" class="ph-cb-bulk ph-cb-${type}" value="${safeKeyVal}"
+                  onchange="window.PhotosAdmin.onItemCheck('${type}', this.checked)">`
+        : "";
+
+      const innerHtml = `
+        <div class="ph-card-head">
+          <div class="ph-head-left">
+            ${cbHtml}
+            <span class="ph-theme-badge${type === "approved" ? " is-app" : ""}" title="${themeName}">📁 ${themeName}</span>
+          </div>
+          <div class="ph-mini-tools">
+            <button class="ph-icon-btn" onclick="window.PhotosAdmin.openBlur('${jsKey}')" title="Εργαλείο Θόλωσης Προσώπων">🎭</button>
+            <button class="ph-icon-btn" onclick="window.PhotosAdmin.rotatePhoto('${jsKey}')" title="Περιστροφή 90°">↻</button>
+          </div>
+        </div>
+        <img src="${MasterAdmin.escapeHtml(thumbUrl)}" class="ph-thumb" draggable="false" loading="lazy" decoding="async"
+             onclick="window.PhotosAdmin.openSlideshow('${jsKey}')" title="Κλικ για Slideshow & Έλεγχο">
+        <div class="ph-caption-wrap">${captionHtml}</div>
+        ${actionsHtml}
+      `;
+
+      const cardId = `ph-card-${domKey}`;
+      let existingCard = document.getElementById(cardId);
+
+      // Αν η κάρτα υπήρχε σε άλλη καρτέλα (άλλαξε status), την αφαιρούμε από εκεί για καθαρή κατάσταση
+      if (existingCard && existingCard.parentElement !== targetGrid) {
+        existingCard.remove();
+        existingCard = null;
+      }
+
+      if (existingCard) {
+        existingCard.draggable = !editMode[photo.key];
+        existingCard.className = `m-card ph-photo-card ${stClass}`;
+
+        const editInput = document.getElementById(`ph-edit-input-${domKey}`);
+        const isFocused = editInput ? (document.activeElement === editInput) : false;
+        const currentEditText = editInput ? editInput.value : null;
+        const caretStart = (editInput && isFocused) ? editInput.selectionStart : null;
+        const caretEnd = (editInput && isFocused) ? editInput.selectionEnd : null;
+
+        if (existingCard.dataset.sig !== innerHtml) {
+          const oldCb = existingCard.querySelector(`.ph-cb-${type}`);
+          const wasChecked = oldCb ? oldCb.checked : false;
+
+          existingCard.innerHTML = innerHtml;
+          existingCard.dataset.sig = innerHtml;
+
+          const newCb = existingCard.querySelector(`.ph-cb-${type}`);
+          if (newCb) newCb.checked = wasChecked;
+
+          if (currentEditText !== null) {
+            const newEditInput = document.getElementById(`ph-edit-input-${domKey}`);
+            if (newEditInput) newEditInput.value = currentEditText;
+          }
+        }
+
+        const expectedNode = targetGrid.children[idx];
+        if (expectedNode !== existingCard) {
+          targetGrid.insertBefore(existingCard, expectedNode || null);
+        }
+
+        if (isFocused) {
+          const finalInput = document.getElementById(`ph-edit-input-${domKey}`);
+          if (finalInput) {
+            finalInput.focus();
+            if (caretStart !== null) finalInput.setSelectionRange(caretStart, caretEnd);
+          }
+        }
+      } else {
+        const newCard = document.createElement("div");
+        newCard.className = `m-card ph-photo-card ${stClass}`;
+        newCard.id = cardId;
+        newCard.dataset.photoKey = photo.key;
+        newCard.draggable = !editMode[photo.key];
+        newCard.ondragstart = (ev) => { ev.dataTransfer.setData("photoId", photo.key); };
+        newCard.innerHTML = innerHtml;
+        newCard.dataset.sig = innerHtml;
+
+        targetGrid.insertBefore(newCard, targetGrid.children[idx] || null);
+      }
+    });
+
+    // Καθαρισμός καρτών που έφυγαν από την τρέχουσα προβολή
+    Array.from(targetGrid.querySelectorAll(".ph-photo-card")).forEach(card => {
+      if (!activeKeys.has(card.dataset.photoKey)) card.remove();
+    });
+
+    // Συγχρονισμός του "Επιλογή Όλων"
+    const sAll = document.getElementById(`ph-selectAll-${type}`);
+    if (sAll && sAll.checked) {
+      const totalCbs = targetGrid.querySelectorAll(`.ph-cb-${type}`).length;
+      const checkedCbs = targetGrid.querySelectorAll(`.ph-cb-${type}:checked`).length;
+      if (totalCbs !== checkedCbs) sAll.checked = false;
+    }
+  }
+
+  // --- Πλοήγηση & Επιλογές ---
+  function openSubTab(subKey) {
+    const normalized = subKey === "trash" ? "trashed" : subKey;
+    if (!["pending", "approved", "themes", "trashed"].includes(normalized)) return;
+
+    activeSubTab = normalized;
+    document.querySelectorAll("#mod-photos .sub-tab-btn").forEach(b => b.classList.remove("active"));
+    document.querySelectorAll("#mod-photos .sub-pane").forEach(p => p.classList.remove("active"));
+
+    const btn = document.getElementById(`ph-subbtn-${normalized}`);
+    const pane = document.getElementById(`ph-pane-${normalized}`);
+    if (btn) btn.classList.add("active");
+    if (pane) pane.classList.add("active");
+
+    document.querySelectorAll("#mod-photos .ph-cb-bulk").forEach(cb => { cb.checked = false; });
+
+    renderActiveSubTab();
+  }
+
+  function onFilterChange() {
+    document.querySelectorAll("#ph-pane-approved .ph-cb-bulk").forEach(cb => { cb.checked = false; });
+    renderActiveSubTab();
+  }
+
+  function toggleSelectAll(type) {
+    const master = document.getElementById(`ph-selectAll-${type}`);
+    if (!master) return;
+    document.querySelectorAll(`#ph-grid-${type} .ph-cb-${type}`).forEach(cb => {
+      cb.checked = master.checked;
+    });
+  }
+
+  function onItemCheck(type, isChecked) {
+    if (!isChecked) {
+      const master = document.getElementById(`ph-selectAll-${type}`);
+      if (master) master.checked = false;
+    }
+  }
+
+  // --- Λεζάντες ---
+  function startCaptionEdit(id) {
+    editMode[id] = true;
+    renderActiveSubTab();
+    const domKey = makeDomKey(id);
+    setTimeout(() => {
+      const el = document.getElementById(`ph-edit-input-${domKey}`);
+      if (el) {
+        el.focus();
+        el.selectionStart = el.selectionEnd = el.value.length;
+      }
+    }, 15);
+  }
+
+  function cancelCaption(id) {
+    editMode[id] = false;
+    renderActiveSubTab();
+  }
+
+  function saveCaption(id) {
+    const domKey = makeDomKey(id);
+    const el = document.getElementById(`ph-edit-input-${domKey}`);
+    if (!el) return;
+    const val = el.value.trim();
+
+    editMode[id] = false;
+    const photo = allPhotos.find(p => p.key === id);
+    if (photo) photo.caption = val;
+    renderActiveSubTab();
+
+    db.ref("album_photos/" + id + "/caption").set(val)
+      .then(() => {
+        bumpAlbumVer();
+        MasterAdmin.toast("Η λεζάντα αποθηκεύτηκε!");
+      })
+      .catch(() => {
+        MasterAdmin.toast("Αποτυχία! Ελέγξτε μήπως ξεπεράσατε τους 150 χαρακτήρες.", true);
+        db.ref("album_photos/" + id).once("value").then(snap => {
+          const p = allPhotos.find(x => x.key === id);
+          if (p && snap.exists()) {
+            p.caption = snap.val().caption;
+            renderActiveSubTab();
+          }
+        });
+      });
+  }
+
+  // --- Ενέργειες Φωτογραφιών ---
+  function approvePhoto(id) {
+    const p = allPhotos.find(x => x.key === id);
+    if (!p) return;
+    db.ref("album_photos/" + id).update({
+      status: "approved",
+      theme_status: (p.theme_id || "") + "_approved"
+    }).then(() => {
+      bumpAlbumVer();
+      MasterAdmin.toast("Η φωτογραφία εγκρίθηκε!");
+    }).catch(() => MasterAdmin.toast("Σφάλμα έγκρισης.", true));
+  }
+
+  async function deletePhoto(id, isApproved = false) {
+    const result = await Swal.fire({
+      title: "Είστε σίγουροι;",
+      text: isApproved ? "Να αποσυρθεί η φωτογραφία στον Κάδο;" : "Να μεταφερθεί η φωτογραφία στον Κάδο;",
+      icon: "warning",
+      showCancelButton: true,
+      confirmButtonColor: "#e74c3c",
+      cancelButtonColor: "#7f8c8d",
+      confirmButtonText: "Ναι, στον Κάδο",
+      cancelButtonText: "Άκυρο"
+    });
+
+    if (result.isConfirmed) {
+      const p = allPhotos.find(x => x.key === id);
+      if (p) {
+        await db.ref("album_photos/" + id).update({
+          status: "trashed",
+          theme_status: (p.theme_id || "") + "_trashed"
+        });
+        bumpAlbumVer();
+        MasterAdmin.toast("Μεταφέρθηκε στον Κάδο!");
+        return true;
+      }
+    }
+    return false;
+  }
+
+  function restorePhoto(id) {
+    const p = allPhotos.find(x => x.key === id);
+    if (!p) return;
+    db.ref("album_photos/" + id).update({
+      status: "pending",
+      theme_status: (p.theme_id || "") + "_pending"
+    }).then(() => {
+      bumpAlbumVer();
+      MasterAdmin.toast("Η φωτογραφία επανήλθε στις Εκκρεμότητες!");
+    }).catch(() => MasterAdmin.toast("Σφάλμα επαναφοράς.", true));
+  }
+
+  async function hardDeletePhoto(id) {
+    const result = await Swal.fire({
+      title: "Οριστική Διαγραφή!",
+      text: "Η φωτογραφία θα διαγραφεί μόνιμα από τη βάση. Συνέχεια;",
+      icon: "error",
+      showCancelButton: true,
+      confirmButtonColor: "#e74c3c",
+      cancelButtonColor: "#7f8c8d",
+      confirmButtonText: "Ναι, διαγραφή!",
+      cancelButtonText: "Άκυρο"
+    });
+
+    if (result.isConfirmed) {
+      db.ref("album_photos/" + id).remove()
+        .then(() => MasterAdmin.toast("Διαγράφηκε οριστικά."))
+        .catch(() => MasterAdmin.toast("Σφάλμα διαγραφής.", true));
+    }
+  }
+
+  async function emptyTrash() {
+    const result = await Swal.fire({
+      title: "Οριστικό Άδειασμα Κάδου;",
+      text: "Όλες οι φωτογραφίες στον κάδο θα διαγραφούν οριστικά!",
+      icon: "warning",
+      showCancelButton: true,
+      confirmButtonColor: "#e74c3c",
+      cancelButtonColor: "#7f8c8d",
+      confirmButtonText: "Ναι, άδειασμα!",
+      cancelButtonText: "Άκυρο"
+    });
+
+    if (result.isConfirmed) {
+      db.ref("album_photos").orderByChild("status").equalTo("trashed").once("value", snap => {
+        if (!snap.exists()) {
+          MasterAdmin.toast("Ο κάδος είναι ήδη άδειος!", true);
+          return;
+        }
+        const updates = {};
+        snap.forEach(child => { updates[child.key] = null; });
+        db.ref("album_photos").update(updates)
+          .then(() => MasterAdmin.toast("Ο κάδος φωτογραφιών άδειασε εντελώς!"))
+          .catch(() => MasterAdmin.toast("Σφάλμα κατά το άδειασμα.", true));
+      });
+    }
+  }
+
+  async function bulkAction(type, action) {
+    const cbs = document.querySelectorAll(`#ph-grid-${type} .ph-cb-${type}:checked`);
+    if (cbs.length === 0) {
+      MasterAdmin.toast("Δεν έχετε επιλέξει καμία φωτογραφία!", true);
+      return;
+    }
+
+    if (action === "delete" || action === "withdraw") {
+      const result = await Swal.fire({
+        title: "Επιβεβαίωση",
+        text: `Οι ${cbs.length} επιλεγμένες φωτογραφίες θα μεταφερθούν στον Κάδο. Συνέχεια;`,
+        icon: "warning",
+        showCancelButton: true,
+        confirmButtonColor: "#e74c3c",
+        cancelButtonColor: "#7f8c8d",
+        confirmButtonText: "Ναι, μεταφορά",
+        cancelButtonText: "Άκυρο"
+      });
+      if (!result.isConfirmed) return;
+    }
+
+    const updates = {};
+    cbs.forEach(cb => {
+      const p = allPhotos.find(x => x.key === cb.value);
+      if (p) {
+        if (action === "approve") {
+          updates[`album_photos/${cb.value}/status`] = "approved";
+          updates[`album_photos/${cb.value}/theme_status`] = (p.theme_id || "") + "_approved";
+        } else if (action === "delete" || action === "withdraw") {
+          updates[`album_photos/${cb.value}/status`] = "trashed";
+          updates[`album_photos/${cb.value}/theme_status`] = (p.theme_id || "") + "_trashed";
+        }
+      }
+      cb.checked = false;
+    });
+
+    const sAll = document.getElementById(`ph-selectAll-${type}`);
+    if (sAll) sAll.checked = false;
+
+    db.ref().update(updates)
+      .then(() => {
+        bumpAlbumVer();
+        MasterAdmin.toast(`Επιτυχής ενέργεια σε ${cbs.length} φωτογραφίες!`);
+      })
+      .catch(() => MasterAdmin.toast("Σφάλμα σύνδεσης. Δοκιμάστε ξανά.", true));
+  }
+
+  function bulkMoveSelected() {
+    const themeSelect = document.getElementById("ph-bulk-move-theme");
+    const targetThemeId = themeSelect ? themeSelect.value : "";
+    if (!targetThemeId) {
+      MasterAdmin.toast("Επιλέξτε πρώτα ένα θέμα προορισμού από τη λίστα!", true);
+      return;
+    }
+
+    const selected = document.querySelectorAll("#ph-grid-approved .ph-cb-approved:checked");
+    if (selected.length === 0) {
+      MasterAdmin.toast("Δεν έχετε επιλέξει φωτογραφίες προς μεταφορά!", true);
+      return;
+    }
+
+    const count = selected.length;
+    const updates = {};
+    selected.forEach(cb => {
+      const p = allPhotos.find(x => x.key === cb.value);
+      if (p) {
+        updates[`album_photos/${cb.value}/theme_id`] = targetThemeId;
+        updates[`album_photos/${cb.value}/theme_status`] = targetThemeId + "_" + p.status;
+      }
+      cb.checked = false;
+    });
+
+    const sAll = document.getElementById("ph-selectAll-approved");
+    if (sAll) sAll.checked = false;
+
+    db.ref().update(updates)
+      .then(() => {
+        bumpAlbumVer();
+        if (themeSelect) themeSelect.value = "";
+        MasterAdmin.toast(`Μεταφέρθηκαν ${count} φωτογραφίες!`);
+      })
+      .catch(() => MasterAdmin.toast("Σφάλμα κατά τη μεταφορά.", true));
+  }
+
+  function rotatePhoto(id) {
+    const photo = allPhotos.find(p => p.key === id);
+    if (!photo) return;
+    const newAngle = ((photo.angle || 0) + 90) % 360;
+    photo.angle = newAngle;
+    db.ref("album_photos/" + id + "/angle").set(newAngle)
+      .then(bumpAlbumVer)
+      .catch(() => MasterAdmin.toast("Σφάλμα περιστροφής.", true));
+  }
+
+  function dropPhoto(ev, newThemeId) {
+    ev.preventDefault();
+    const photoId = ev.dataTransfer.getData("photoId");
+    if (photoId && newThemeId) {
+      const p = allPhotos.find(x => x.key === photoId);
+      if (p) {
+        db.ref("album_photos/" + photoId).update({
+          theme_id: newThemeId,
+          theme_status: newThemeId + "_" + p.status
+        }).then(() => {
+          bumpAlbumVer();
+          MasterAdmin.toast("Το θέμα της φωτογραφίας άλλαξε!");
+        });
+      }
+    }
+  }
+
+  // --- Διαχείριση Θεμάτων ---
+  function setNewTheme() {
+    const el = document.getElementById("ph-new-theme-name");
+    if (!el) return;
+    const name = el.value.trim();
+    if (!name) {
+      MasterAdmin.toast("Γράψτε έναν τίτλο για το νέο θέμα.", true);
+      return;
+    }
+    const themeId = "theme_" + Date.now();
+    db.ref("album_settings/themes/" + themeId).set({
+      name,
+      timestamp: Date.now(),
+      archived: false
+    });
+    setActiveTheme(themeId, name);
+    el.value = "";
+  }
+
+  function setActiveTheme(id, providedName = "") {
+    const cleanName = (allThemes[id] && allThemes[id].name) ? allThemes[id].name : providedName;
+    db.ref("album_settings/current_theme").set({ id, name: cleanName });
+    db.ref("album_settings/themes/" + id + "/archived").set(false).then(bumpAlbumVer);
+    MasterAdmin.toast("Το θέμα ορίστηκε ως Ενεργό!");
+  }
+
+  function unarchiveTheme(id) {
+    db.ref("album_settings/themes/" + id + "/archived").set(false).then(bumpAlbumVer);
+    MasterAdmin.toast("Το θέμα επανήλθε από το αρχείο.");
+  }
+
+  async function archiveTheme(id) {
+    const result = await Swal.fire({
+      title: "Αρχειοθέτηση Θέματος;",
+      text: "Οι γονείς δεν θα μπορούν να ανεβάσουν νέες φωτογραφίες σε αυτό, αλλά οι παλιές διατηρούν κανονικά τον τίτλο τους.",
+      icon: "info",
+      showCancelButton: true,
+      confirmButtonColor: "#1e6cff",
+      cancelButtonColor: "#7f8c8d",
+      confirmButtonText: "Ναι, αρχειοθέτηση",
+      cancelButtonText: "Άκυρο"
+    });
+
+    if (result.isConfirmed) {
+      db.ref("album_settings/themes/" + id + "/archived").set(true).then(bumpAlbumVer);
+      if (id === currentThemeId) db.ref("album_settings/current_theme").remove();
+      MasterAdmin.toast("Το θέμα αρχειοθετήθηκε.");
+    }
+  }
+
+  async function deleteTheme(id) {
+    const result = await Swal.fire({
+      title: "Οριστική Διαγραφή Θέματος;",
+      text: "Το θέμα θα διαγραφεί οριστικά! Οι φωτογραφίες του θα εμφανίζονται ως «Παλιό/Διαγραμμένο Θέμα».",
+      icon: "error",
+      showCancelButton: true,
+      confirmButtonColor: "#e74c3c",
+      cancelButtonColor: "#7f8c8d",
+      confirmButtonText: "Ναι, διαγραφή!",
+      cancelButtonText: "Άκυρο"
+    });
+
+    if (result.isConfirmed) {
+      db.ref("album_settings/themes/" + id).remove().then(bumpAlbumVer);
+      if (id === currentThemeId) db.ref("album_settings/current_theme").remove();
+      MasterAdmin.toast("Το θέμα διαγράφηκε οριστικά.");
+    }
+  }
+
+// --- Slideshow Lightbox & Επιτόπου Θόλωση Προσώπων ---
+  let isLbBlurMode = false;
+  let isLbUploadingBlur = false;
+  let lbBlurKey = null;
+  let isLbDrawing = false, lbStartX = 0, lbStartY = 0, lbRect = null, lbCachedRect = null, lbRaf = null;
+  let lbEventsBound = false;
+  let _lbFilterSupported = null;
+  const lbBackupCanvas = document.createElement("canvas");
+  const lbBackupCtx = lbBackupCanvas.getContext("2d");
+
+  function lbSupportsFilter() {
+    if (_lbFilterSupported !== null) return _lbFilterSupported;
+    try {
+      const tc = document.createElement("canvas");
+      tc.width = tc.height = 4;
+      const tctx = tc.getContext("2d");
+      if (typeof tctx.filter !== "string") return (_lbFilterSupported = false);
+      tctx.fillStyle = "#000";
+      tctx.fillRect(0, 0, 2, 4);
+      tctx.filter = "blur(2px)";
+      tctx.drawImage(tc, 0, 0);
+      _lbFilterSupported = tctx.getImageData(3, 2, 1, 1).data[3] > 0;
+    } catch (e) {
+      _lbFilterSupported = false;
+    }
+    return _lbFilterSupported;
+  }
+
+  function bindLbBlurEvents(canvas) {
+    if (lbEventsBound || !canvas) return;
+    lbEventsBound = true;
+    const ctx = canvas.getContext("2d");
+
+    const getPos = (evt) => {
+      const r = lbCachedRect || canvas.getBoundingClientRect();
+      return {
+        x: (evt.clientX - r.left) * (canvas.width / (r.width || 1)),
+        y: (evt.clientY - r.top) * (canvas.height / (r.height || 1))
+      };
+    };
+
+    const onDown = (e) => {
+      if (!isLbBlurMode || isLbUploadingBlur) return;
+      lbCachedRect = canvas.getBoundingClientRect();
+      isLbDrawing = true;
+      const p = getPos(e);
+      lbStartX = p.x; lbStartY = p.y; lbRect = null;
+    };
+
+    const onMove = (e) => {
+      if (!isLbDrawing || isLbUploadingBlur) return;
+      const p = getPos(e);
+      lbRect = { x: lbStartX, y: lbStartY, w: p.x - lbStartX, h: p.y - lbStartY };
+      if (lbRaf) return;
+      lbRaf = requestAnimationFrame(() => {
+        lbRaf = null;
+        if (!isLbDrawing || !lbRect) return;
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(lbBackupCanvas, 0, 0);
+        const cx = lbRect.x + lbRect.w / 2;
+        const cy = lbRect.y + lbRect.h / 2;
+        const rx = Math.max(0.1, Math.abs(lbRect.w / 2));
+        const ry = Math.max(0.1, Math.abs(lbRect.h / 2));
+        ctx.fillStyle = "rgba(255, 0, 0, 0.28)";
+        ctx.strokeStyle = "#ff3b30";
+        ctx.lineWidth = Math.max(2, canvas.width / 500);
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, rx, ry, 0, 0, 2 * Math.PI);
+        ctx.fill();
+        ctx.stroke();
+      });
+    };
+
+    const onUp = () => {
+      if (!isLbDrawing || isLbUploadingBlur) return;
+      isLbDrawing = false;
+      lbCachedRect = null;
+      if (lbRaf) { cancelAnimationFrame(lbRaf); lbRaf = null; }
+      if (!lbRect || Math.abs(lbRect.w) < 10 || Math.abs(lbRect.h) < 10) {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(lbBackupCanvas, 0, 0);
+        return;
+      }
+
+      const cx = lbRect.x + lbRect.w / 2;
+      const cy = lbRect.y + lbRect.h / 2;
+      const rx = Math.abs(lbRect.w / 2);
+      const ry = Math.abs(lbRect.h / 2);
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(lbBackupCanvas, 0, 0);
+      ctx.save();
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, rx, ry, 0, 0, 2 * Math.PI);
+      ctx.clip();
+
+      if (lbSupportsFilter()) {
+        const blurPx = Math.max(15, Math.round(canvas.width / 50));
+        ctx.filter = `blur(${blurPx}px)`;
+        ctx.drawImage(lbBackupCanvas, 0, 0);
+      } else {
+        const bx = Math.max(0, Math.floor(cx - rx - 8));
+        const by = Math.max(0, Math.floor(cy - ry - 8));
+        const bw = Math.min(canvas.width - bx, Math.ceil(rx * 2 + 16));
+        const bh = Math.min(canvas.height - by, Math.ceil(ry * 2 + 16));
+        if (bw > 0 && bh > 0) {
+          const tiny = document.createElement("canvas");
+          tiny.width = Math.max(2, Math.round(bw / 22));
+          tiny.height = Math.max(2, Math.round(bh / 22));
+          tiny.getContext("2d").drawImage(lbBackupCanvas, bx, by, bw, bh, 0, 0, tiny.width, tiny.height);
+          ctx.drawImage(tiny, 0, 0, tiny.width, tiny.height, bx, by, bw, bh);
+          tiny.width = tiny.height = 0;
+        }
+      }
+      ctx.restore();
+      lbBackupCtx.clearRect(0, 0, lbBackupCanvas.width, lbBackupCanvas.height);
+      lbBackupCtx.drawImage(canvas, 0, 0);
+    };
+
+    canvas.addEventListener("mousedown", onDown);
+    canvas.addEventListener("mousemove", onMove, { passive: true });
+    window.addEventListener("mouseup", onUp, { passive: true });
+    canvas.addEventListener("touchstart", e => { if (e.touches.length === 1) { e.preventDefault(); onDown(e.touches[0]); } }, { passive: false });
+    canvas.addEventListener("touchmove", e => { if (isLbDrawing && e.touches.length === 1) { e.preventDefault(); onMove(e.touches[0]); } }, { passive: false });
+    window.addEventListener("touchend", onUp, { passive: true });
+    window.addEventListener("touchcancel", onUp, { passive: true });
+  }
+
+  function isSlideshowOpen() {
+    const lb = document.getElementById("ph-slideshow-lightbox");
+    return Boolean(lb && lb.style.display === "flex");
+  }
+
+  function getFilteredListForSlideshow() {
+    const filterEl = document.getElementById("ph-theme-filter");
+    const themeFilter = filterEl ? filterEl.value : "all";
+
+    return allPhotos.filter(p => {
+      if (!p || !p.url) return false;
+      if (activeSubTab === "pending" && p.status === "pending") return true;
+      if (activeSubTab === "approved" && p.status === "approved") {
+        return (themeFilter === "all" || p.theme_id === themeFilter);
+      }
+      if (activeSubTab === "trashed" && p.status === "trashed") return true;
+      return false;
+    });
+  }
+
+  function openSlideshow(key) {
+    lbPhotos = getFilteredListForSlideshow();
+    lbIndex = lbPhotos.findIndex(p => p.key === key);
+    if (lbIndex === -1) return;
+
+    if (isLbBlurMode) cancelSlideshowBlur(true);
+    renderSlideshow();
+    const lb = document.getElementById("ph-slideshow-lightbox");
+    if (lb) lb.style.display = "flex";
+    document.body.style.overflow = "hidden";
+    document.addEventListener("keydown", phLightboxKeyHandler);
+  }
+
+  function closeSlideshow() {
+    if (isLbUploadingBlur) {
+      MasterAdmin.toast("Περιμένετε να ολοκληρωθεί το ανέβασμα...", true);
+      return;
+    }
+    if (isLbBlurMode) cancelSlideshowBlur(true);
+    const lb = document.getElementById("ph-slideshow-lightbox");
+    if (lb) lb.style.display = "none";
+    document.body.style.overflow = "";
+    const img = document.getElementById("ph-lb-img");
+    if (img) img.removeAttribute("src");
+    document.removeEventListener("keydown", phLightboxKeyHandler);
+  }
+
+  function navSlideshow(step) {
+    if (isLbUploadingBlur) {
+      MasterAdmin.toast("Περιμένετε να ολοκληρωθεί το ανέβασμα...", true);
+      return;
+    }
+    if (isLbBlurMode) cancelSlideshowBlur(true);
+    if (lbPhotos.length === 0) { closeSlideshow(); return; }
+    lbIndex += step;
+    if (lbIndex < 0) lbIndex = lbPhotos.length - 1;
+    if (lbIndex >= lbPhotos.length) lbIndex = 0;
+    renderSlideshow();
+  }
+
+  function renderSlideshow() {
+    if (isLbBlurMode) return;
+    if (lbPhotos.length === 0) { closeSlideshow(); return; }
+    const p = lbPhotos[lbIndex];
+    if (!p) { closeSlideshow(); return; }
+
+    const fullUrl = MasterAdmin.toCloudinaryUrl(p.url, { width: 1920, angle: p.angle || 0 });
+    const imgEl = document.getElementById("ph-lb-img");
+    if (imgEl) {
+      imgEl.style.display = "block";
+      imgEl.src = fullUrl;
+    }
+
+    const counterEl = document.getElementById("ph-lb-counter");
+    if (counterEl) counterEl.innerText = `${lbIndex + 1} / ${lbPhotos.length}`;
+
+    const capEl = document.getElementById("ph-lb-caption");
+    if (capEl) capEl.innerText = p.caption ? `💬 "${p.caption}"` : "";
+
+    const actionsEl = document.getElementById("ph-lb-actions");
+    if (actionsEl) {
+      const jsKey = escJsAttr(p.key);
+      let html = "";
+      if (p.status === "pending") {
+        html += `
+          <button class="btn btn-success" style="font-size:15px; padding:11px 20px;" onclick="window.PhotosAdmin.lbAction('${jsKey}', 'approve')">
+            ✔️ Έγκριση (Enter)
+          </button>
+          <button class="btn btn-danger" style="font-size:15px; padding:11px 20px;" onclick="window.PhotosAdmin.lbAction('${jsKey}', 'delete')">
+            ❌ Στον Κάδο (Del)
+          </button>
+        `;
+      }
+      html += `
+        <button class="btn btn-warning" style="font-size:15px; padding:11px 20px;" onclick="window.PhotosAdmin.openBlur('${jsKey}')">
+          🎭 Εργαλείο Θόλωσης
+        </button>
+      `;
+      actionsEl.innerHTML = html;
+    }
+  }
+
+  function syncSlideshowWithLiveData() {
+    if (!isSlideshowOpen() || isLbBlurMode || lbPhotos.length === 0) return;
+    const currentKey = lbPhotos[lbIndex] ? lbPhotos[lbIndex].key : null;
+    lbPhotos = getFilteredListForSlideshow();
+
+    if (lbPhotos.length === 0) {
+      closeSlideshow();
+      return;
+    }
+
+    const newIdx = lbPhotos.findIndex(p => p.key === currentKey);
+    if (newIdx !== -1) {
+      lbIndex = newIdx;
+    } else if (lbIndex >= lbPhotos.length) {
+      lbIndex = lbPhotos.length - 1;
+    }
+    renderSlideshow();
+  }
+
+  async function lbAction(key, action) {
+    const photo = allPhotos.find(p => p.key === key);
+    if (!photo || !photo.url) {
+      MasterAdmin.toast("Η φωτογραφία δεν βρέθηκε!", true);
+      closeSlideshow();
+      return;
+    }
+    if (action === "approve") {
+      approvePhoto(key);
+    } else if (action === "delete") {
+      await deletePhoto(key, false);
+    }
+  }
+
+  function phLightboxKeyHandler(e) {
+    if (!isSlideshowOpen()) return;
+    if (MasterAdmin.isBlurOpen()) return;
+    if (typeof Swal !== "undefined" && Swal.isVisible()) return;
+
+    if (e.key === "Escape") {
+      e.preventDefault();
+      if (isLbBlurMode) cancelSlideshowBlur();
+      else closeSlideshow();
+      return;
+    }
+
+    if (isLbBlurMode) return;
+
+    if (e.key === "ArrowRight") {
+      e.preventDefault();
+      navSlideshow(1);
+      return;
+    }
+    if (e.key === "ArrowLeft") {
+      e.preventDefault();
+      navSlideshow(-1);
+      return;
+    }
+
+    const p = lbPhotos[lbIndex];
+    if (p && p.status === "pending") {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        lbAction(p.key, "approve");
+      } else if (e.key === "Delete" || e.key === "Backspace") {
+        e.preventDefault();
+        lbAction(p.key, "delete");
+      }
+    }
+  }
+
+  function startSlideshowBlur(key) {
+    const p = lbPhotos.find(photo => photo.key === key) || allPhotos.find(photo => photo.key === key);
+    const canvas = document.getElementById("ph-lb-blur-canvas");
+    const actionsEl = document.getElementById("ph-lb-actions");
+    if (!p || !p.url || !canvas) return;
+
+    bindLbBlurEvents(canvas);
+    isLbBlurMode = true;
+    lbBlurKey = key;
+
+    const ctx = canvas.getContext("2d");
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    if (actionsEl) {
+      actionsEl.innerHTML = `<span style="color:#fff; font-size:15px; font-weight:600;">⏳ Φόρτωση εργαλείου θόλωσης...</span>`;
+    }
+
+    const loadUrl = MasterAdmin.toCloudinaryUrl(p.url, { width: 1920, angle: p.angle || 0 });
+    const imgObj = new Image();
+    imgObj.crossOrigin = "Anonymous";
+
+    imgObj.onerror = () => {
+      cancelSlideshowBlur();
+      MasterAdmin.toast("Σφάλμα φόρτωσης. Ελέγξτε τη σύνδεσή σας ή τυχόν Adblockers.", true);
+    };
+
+    imgObj.onload = () => {
+      if (!isLbBlurMode || lbBlurKey !== key) return;
+
+      const imgEl = document.getElementById("ph-lb-img");
+      if (imgEl) imgEl.style.display = "none";
+      canvas.style.display = "block";
+
+      canvas.width = lbBackupCanvas.width = imgObj.width;
+      canvas.height = lbBackupCanvas.height = imgObj.height;
+      ctx.drawImage(imgObj, 0, 0);
+      lbBackupCtx.drawImage(imgObj, 0, 0);
+
+      if (actionsEl) {
+        actionsEl.innerHTML = `
+          <span style="color:#fff; align-self:center; font-size:14px; margin-right:8px;">👇 Κάνε κλικ & σύρε πάνω σε πρόσωπο (μπορείς πολλά).</span>
+          <button class="btn btn-dark" style="font-size:14px; padding:10px 16px;" onclick="window.PhotosAdmin.rotateSlideshowBlur()">🔄 Περιστροφή 90°</button>
+          <button class="btn btn-success" id="ph-save-blur-btn" style="font-size:14px; padding:10px 18px;" onclick="window.PhotosAdmin.saveSlideshowBlur()">💾 Αποθήκευση & Αντικατάσταση</button>
+          <button class="btn btn-gray" style="font-size:14px; padding:10px 18px;" onclick="window.PhotosAdmin.cancelSlideshowBlur()">❌ Ακύρωση</button>
+        `;
+      }
+    };
+
+    imgObj.src = loadUrl + (loadUrl.includes("?") ? "&" : "?") + "nocache=" + Date.now();
+  }
+
+  function rotateSlideshowBlur() {
+    if (!isLbBlurMode || isLbUploadingBlur) return;
+    const canvas = document.getElementById("ph-lb-blur-canvas");
+    if (!canvas || !canvas.width) return;
+    const ctx = canvas.getContext("2d");
+
+    const tmp = document.createElement("canvas");
+    tmp.width = canvas.width; tmp.height = canvas.height;
+    tmp.getContext("2d").drawImage(canvas, 0, 0);
+
+    const nw = canvas.height, nh = canvas.width;
+    canvas.width = lbBackupCanvas.width = nw;
+    canvas.height = lbBackupCanvas.height = nh;
+
+    ctx.save();
+    ctx.translate(nw / 2, nh / 2);
+    ctx.rotate(Math.PI / 2);
+    ctx.drawImage(tmp, -tmp.width / 2, -tmp.height / 2);
+    ctx.restore();
+    tmp.width = tmp.height = 0;
+
+    lbBackupCtx.clearRect(0, 0, nw, nh);
+    lbBackupCtx.drawImage(canvas, 0, 0);
+  }
+
+  function cancelSlideshowBlur(silent = false) {
+    if (isLbUploadingBlur) {
+      MasterAdmin.toast("Περιμένετε να ολοκληρωθεί το ανέβασμα...", true);
+      return;
+    }
+    isLbBlurMode = false;
+    lbBlurKey = null;
+    isLbDrawing = false;
+
+    const canvas = document.getElementById("ph-lb-blur-canvas");
+    if (canvas) {
+      canvas.style.display = "none";
+      canvas.width = canvas.height = 0;
+    }
+    lbBackupCanvas.width = lbBackupCanvas.height = 0;
+
+    const imgEl = document.getElementById("ph-lb-img");
+    if (imgEl) imgEl.style.display = "block";
+
+    if (!silent && isSlideshowOpen()) renderSlideshow();
+  }
+
+  function saveSlideshowBlur() {
+    const canvas = document.getElementById("ph-lb-blur-canvas");
+    if (!isLbBlurMode || isLbUploadingBlur || !canvas || !lbBlurKey) return;
+
+    const targetKey = lbBlurKey;
+    const btn = document.getElementById("ph-save-blur-btn");
+    isLbUploadingBlur = true;
+    if (btn) {
+      btn.innerHTML = "⏳ Ανέβασμα...";
+      btn.disabled = true;
+    }
+    MasterAdmin.toast("Η ασφαλής εικόνα ανεβαίνει στο Cloudinary...");
+
+    canvas.toBlob(blob => {
+      if (!blob) {
+        isLbUploadingBlur = false;
+        if (btn) { btn.innerHTML = "💾 Αποθήκευση & Αντικατάσταση"; btn.disabled = false; }
+        return;
+      }
+
+      const fd = new FormData();
+      fd.append("file", blob, "blurred_album.jpg");
+      fd.append("upload_preset", PHOTOS_UPLOAD_PRESET);
+
+      fetch(`https://api.cloudinary.com/v1_1/${PHOTOS_CLOUD_NAME}/image/upload`, {
+        method: "POST",
+        body: fd
+      })
+        .then(res => res.json())
+        .then(data => {
+          if (!data.secure_url) throw new Error("Cloudinary error");
+          const updates = {};
+          updates[`album_photos/${targetKey}/url`] = data.secure_url;
+          updates[`album_photos/${targetKey}/angle`] = null;
+
+          return db.ref().update(updates).then(() => {
+            bumpAlbumVer();
+            isLbUploadingBlur = false;
+            MasterAdmin.toast("Επιτυχία! Αντικαταστάθηκε με την ασφαλή έκδοση.");
+
+            const p = allPhotos.find(x => x.key === targetKey);
+            if (p) { p.url = data.secure_url; p.angle = null; }
+            const lbp = lbPhotos.find(x => x.key === targetKey);
+            if (lbp) { lbp.url = data.secure_url; lbp.angle = null; }
+
+            if (lbBlurKey === targetKey) cancelSlideshowBlur();
+            renderActiveSubTab();
+          });
+        })
+        .catch(err => {
+          console.error(err);
+          isLbUploadingBlur = false;
+          MasterAdmin.toast("Αποτυχία ανεβάσματος. Δοκίμασε ξανά.", true);
+          if (btn) {
+            btn.innerHTML = "💾 Αποθήκευση & Αντικατάσταση";
+            btn.disabled = false;
+          }
+        });
+    }, "image/jpeg", 0.85);
+  }
+
+  function openBlur(key) {
+    if (!isSlideshowOpen()) openSlideshow(key);
+    if (isSlideshowOpen()) startSlideshowBlur(key);
+  }
+
+  // Δημόσιο αντικείμενο για τα onclick της Φάσης 4
+  window.PhotosAdmin = {
+    openSubTab, onFilterChange, toggleSelectAll, onItemCheck, loadMore,
+    startCaptionEdit, cancelCaption, saveCaption,
+    approvePhoto, deletePhoto, restorePhoto, hardDeletePhoto, emptyTrash,
+    bulkAction, bulkMoveSelected, rotatePhoto, dropPhoto,
+    setNewTheme, setActiveTheme, archiveTheme, unarchiveTheme, deleteTheme,
+    openSlideshow, closeSlideshow, navSlideshow, lbAction, openBlur,
+    rotateSlideshowBlur, saveSlideshowBlur, cancelSlideshowBlur
+  };
+
+  // Εκκίνηση και Εγγραφή στο MasterAdmin (Φάση 1)
+  function bootPhotosModule() {
+    if (!window.MasterAdmin || !window.MasterAdmin.dbs || !window.MasterAdmin.dbs.photos) {
+      setTimeout(bootPhotosModule, 60);
+      return;
+    }
+    db = window.MasterAdmin.dbs.photos;
+
+    window.MasterAdmin.registerModule("photos", {
+      init: buildLayout,
+      onLogin: startListening,
+      onLogout: stopListening,
+      onActivate: () => {
+        if (needsRender) {
+          renderActiveSubTab();
+          needsRender = false;
+        }
+      },
+      openSubTab
+    });
+  }
+
+  bootPhotosModule();
+})();
+</script>
