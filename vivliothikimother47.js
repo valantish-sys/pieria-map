@@ -194,16 +194,99 @@ let debounceTimeout;
   const historySection = document.getElementById('lib-history-section');
   const historyGrid = document.getElementById('lib-history-grid');
 // --- ΠΡΟΣΘΗΚΗ: Λειτουργία καθαρισμού ιστορικού ---
+// --- ΠΡΟΣΘΗΚΗ: Custom Κάρτα Επιβεβαίωσης & Καθαρισμός Ιστορικού ---
+  let confirmModal = null;
+  let confirmResolve = null;
+
+  function closeLibConfirm(result = false) {
+    if (!confirmModal || !confirmModal.classList.contains('show')) return;
+    confirmModal.classList.remove('show');
+    confirmModal.setAttribute('aria-hidden', 'true');
+    if (
+      !modal?.classList.contains('show') &&
+      !document.getElementById('lib-heroes-modal')?.classList.contains('show') &&
+      !document.body.classList.contains('lib-reader-open')
+    ) {
+      document.body.style.overflow = '';
+    }
+    const res = confirmResolve;
+    confirmResolve = null;
+    if (res) res(Boolean(result));
+  }
+
+  function openLibConfirm({
+    icon = '🗑️',
+    title = 'Επιβεβαίωση',
+    text = '',
+    okText = 'Επιβεβαίωση',
+    cancelText = 'Ακύρωση',
+    danger = true
+  } = {}) {
+    if (confirmResolve) closeLibConfirm(false);
+    if (!confirmModal) {
+      confirmModal = document.createElement('div');
+      confirmModal.id = 'lib-confirm-modal';
+      confirmModal.className = 'lib-confirm-modal';
+      confirmModal.setAttribute('aria-hidden', 'true');
+      confirmModal.innerHTML = `
+        <div class="lib-confirm-card" role="alertdialog" aria-modal="true" aria-labelledby="lib-confirm-title" aria-describedby="lib-confirm-desc">
+          <button type="button" class="lib-confirm-x" data-cfm="cancel" aria-label="Κλείσιμο">&times;</button>
+          <div class="lib-confirm-ico" id="lib-confirm-ico" aria-hidden="true"></div>
+          <h3 class="lib-confirm-title" id="lib-confirm-title"></h3>
+          <p class="lib-confirm-desc" id="lib-confirm-desc"></p>
+          <div class="lib-confirm-actions">
+            <button type="button" class="lib-confirm-btn is-cancel" data-cfm="cancel" id="lib-confirm-cancel"></button>
+            <button type="button" class="lib-confirm-btn is-ok" data-cfm="ok" id="lib-confirm-ok"></button>
+          </div>
+        </div>
+      `;
+      document.body.appendChild(confirmModal);
+      confirmModal.addEventListener('click', (ev) => {
+        if (ev.target === confirmModal) { closeLibConfirm(false); return; }
+        const act = ev.target.closest('[data-cfm]')?.dataset.cfm;
+        if (act === 'ok') closeLibConfirm(true);
+        else if (act === 'cancel') closeLibConfirm(false);
+      });
+    }
+
+    confirmModal.classList.toggle('dark-mode', container.classList.contains('dark-mode'));
+    const icoEl = confirmModal.querySelector('#lib-confirm-ico');
+    icoEl.textContent = icon;
+    icoEl.classList.toggle('is-danger', Boolean(danger));
+    confirmModal.querySelector('#lib-confirm-title').textContent = title;
+    confirmModal.querySelector('#lib-confirm-desc').textContent = text;
+    confirmModal.querySelector('#lib-confirm-cancel').textContent = cancelText;
+    const okBtn = confirmModal.querySelector('#lib-confirm-ok');
+    okBtn.textContent = okText;
+    okBtn.classList.toggle('is-danger', Boolean(danger));
+
+    confirmModal.classList.add('show');
+    confirmModal.setAttribute('aria-hidden', 'false');
+    document.body.style.overflow = 'hidden';
+    requestAnimationFrame(() => okBtn.focus({ preventScroll: true }));
+
+    return new Promise(resolve => { confirmResolve = resolve; });
+  }
+
+  async function askClearHistory() {
+    const ok = await openLibConfirm({
+      icon: '🗑️',
+      title: 'Διαγραφή ιστορικού;',
+      text: 'Θα αφαιρεθούν τα πρόσφατα παραμύθια από τη λίστα ανάγνωσής σας.',
+      okText: '🗑️ Διαγραφή',
+      cancelText: 'Ακύρωση',
+      danger: true
+    });
+    if (!ok) return;
+    historyUrls = [];
+    try { localStorage.removeItem('lib-history'); } catch (e) {}
+    renderHistory();
+    showToast("Το ιστορικό καθαρίστηκε 🗑️");
+  }
+
   const clearHistoryBtn = document.getElementById('lib-clear-history-btn');
   if (clearHistoryBtn) {
-   clearHistoryBtn.addEventListener('click', () => {
-      if (confirm('Είστε σίγουροι ότι θέλετε να διαγράψετε το ιστορικό;')) {
-        historyUrls = [];
-        try { localStorage.removeItem('lib-history'); } catch(e) {} // Ασφαλής διαγραφή χωρίς κίνδυνο crash
-        renderHistory();
-        showToast("Το ιστορικό καθαρίστηκε 🗑️");
-      }
-    });
+    clearHistoryBtn.addEventListener('click', askClearHistory);
   }
   const toast = document.getElementById('lib-toast');
   const backToTopBtn = document.getElementById('lib-back-to-top');
@@ -1707,8 +1790,9 @@ function closeModal(fromPopState) {
   if (closeBtn) closeBtn.addEventListener('click', () => closeModal(false));
   const modalOverlay = document.getElementById('lib-modal-overlay');
   if (modalOverlay) modalOverlay.addEventListener('click', () => closeModal(false));
- document.addEventListener('keydown', (e) => {
+document.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape') return;
+    if (confirmModal?.classList.contains('show')) { closeLibConfirm(false); return; }
     if (closeSortMenu()) return;
     if (readerEl?.classList.contains('show')) closeReader(false);
     else if (heroesModal?.classList.contains('show')) closeHeroesModal(false);
@@ -2071,10 +2155,7 @@ window.addEventListener('storage', (e) => {
 if (rail) {
     rail.addEventListener('click', (e) => {
       if (e.target.closest('#lib-rr-clr')) {
-        historyUrls = [];
-        try { localStorage.removeItem('lib-history'); } catch (err) {}
-        renderHistory();
-        showToast('🧹 Το ιστορικό πρόσφατων καθαρίστηκε');
+        askClearHistory();
         return;
       }
       const rrItem = e.target.closest('[data-rr-url]');
