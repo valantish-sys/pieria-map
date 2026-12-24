@@ -14,21 +14,22 @@
   var zoomNextBtn = document.getElementById("pzoodZoomNextBtn");
   if (!rootEl || !mapMount) return;
 
- var photoOldChurch = "https://katerini-experience.gr/wp-content/gallery/panagia-zoodoxou-pigis/IMG_0111.jpg";
+var photoOldChurch = "https://katerini-experience.gr/wp-content/gallery/panagia-zoodoxou-pigis/IMG_0111.jpg";
   var photoGroveArea = "https://katerini-experience.gr/wp-content/gallery/panagia-zoodoxou-pigis/IMG_0114.jpg";
   var photoShrinePan = "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEirhu5w5w8mTAO71RZQFCOFdv_zyb0gZMYiTfDEczPbV1-vnQRzSt0HMEjpQfG5i1LZQWD1BNmBJGnXl7tU-5cCnKgfe1fc6vVJZi9dYFx8Qxn6__uLdb8Geed7_haGxJ37WD7slapAKjONWd4knhs4B0lq5cvEBMOF9HoBs_hG7gmVffhz922OmFSgb2M/s1600/2026-06-28%2020_52_12-2025-09-25%2018_01_46-World%20of%20Warcraft.png.png";
-var photoBridge = "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEjOcmzU-NnawNxk_aj5PhHzLa6CwYP0XAD-Nvv5IUe9yq8lyVGZrWl9KKPnXvCOCTX7j7sKwOpBt0o_r77RaLH0KGvMxuOUQW1liKN4pS50U8uLky4h5-2G68BQMJHVy8d5wC1yiXjo_-ednb0vYelsk-5TKrSmzmlVjrvjqxLStF-Oyy-k2eyt5_yDGfY/s320/2026-11-26%2016_00_47-Android%20Device.png";
+  var photoBridge = "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEjOcmzU-NnawNxk_aj5PhHzLa6CwYP0XAD-Nvv5IUe9yq8lyVGZrWl9KKPnXvCOCTX7j7sKwOpBt0o_r77RaLH0KGvMxuOUQW1liKN4pS50U8uLky4h5-2G68BQMJHVy8d5wC1yiXjo_-ednb0vYelsk-5TKrSmzmlVjrvjqxLStF-Oyy-k2eyt5_yDGfY/s320/2026-11-26%2016_00_47-Android%20Device.png";
   var photoPlayground = "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEgcjNMsAOWFFttyvBXVfBh1HxiHUrIXzvMx3akImL4AN5NDKlQO194wO-Ss_N_DID6ml2chmQKLrqENWWKefB-0Lr08L2v7AXrZ2HpavjSkyoeHTROTAPBXfm4jaA5n53ISPfHR_OTQXGmgijhvLtWAnYHnBvxDRJFKTwQFPcYWRAWtTjk8uLynunQJDnM/s320/2026-11-26%2020_25_00-NVIDIA%20GeForce%20Overlay.png";
-  var photoCourtyard = "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEirT_N-Mvaqg2g5hH63wHRh6OgUs_BzJxyBx2tC0lJA2gtLZEdUOc-_0C3wuFk1CqcpLLKmG8kbMD3KqKFpq_fSkefoNCDqnJM0Gbr7lt-GwMGhRBwW57PpDUrmfkfG51nvWucNWiSA7HYLzpUN-XXkUQET5yfvyAu30JK0Q_ElmB2W_XjnADPHoW7PCGs/s320/78da233d-0335-4a6f-b467-14bbb5e6f306.webp";
+  var photoNewChurch = "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEirT_N-Mvaqg2g5hH63wHRh6OgUs_BzJxyBx2tC0lJA2gtLZEdUOc-_0C3wuFk1CqcpLLKmG8kbMD3KqKFpq_fSkefoNCDqnJM0Gbr7lt-GwMGhRBwW57PpDUrmfkfG51nvWucNWiSA7HYLzpUN-XXkUQET5yfvyAu30JK0Q_ElmB2W_XjnADPHoW7PCGs/s320/78da233d-0335-4a6f-b467-14bbb5e6f306.webp";
+  var photoCourtyard = "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEghbr0w6sG6F5nHrBeaFZP32MsJUEzc16vI-WhDJESKXFKheR14_NxfiC6PYIDSEOVgpqlop6tBjPPx2oZvxpP3k6jQBx4oX4D8Bggq-RbqN_i3RwmVZJVKxGWJrd-Vcavr5DoYyeQeN1Ky287h7ENyEPu2ApoO98Iz0M8WegsQiljX1ubvN9XsppGBVAk/s320/2026-12-24%2018_57_47-NVIDIA%20GeForce%20Overlay.png";
 
-var photoPomona = "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEga9R5KGtNkBdJlS29dV-Ys8gPJJn428E5IDLDF9OLlFoTHLIvTSCLWDYHu0ys6izbOtY6C_0hTTKp2GwofYFw0rrvhZ-YOsDCw26gSERjYH7NhH1pj0A4AQQUKkh88DNjY2oBlHbrQ44tRvWWqWAShq8W6FdZNR_evjEMufdGmguPsJ9dvGe96_UeE2Ts/s320/2026-11-27%2015_16_08-NVIDIA%20GeForce%20Overlay.png";
+  var photoPomona = "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEga9R5KGtNkBdJlS29dV-Ys8gPJJn428E5IDLDF9OLlFoTHLIvTSCLWDYHu0ys6izbOtY6C_0hTTKp2GwofYFw0rrvhZ-YOsDCw26gSERjYH7NhH1pj0A4AQQUKkh88DNjY2oBlHbrQ44tRvWWqWAShq8W6FdZNR_evjEMufdGmguPsJ9dvGe96_UeE2Ts/s320/2026-11-27%2015_16_08-NVIDIA%20GeForce%20Overlay.png";
   var photoKrini = "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEhGqeMeZMC0tgPWpQ6ZWekA8EUe1SMOdROjmQEhnex9E22xTslMivd5YBGvjN9mjdGTHOYKXDFtbxVz0Hp-Q-zqjFdmZkj1FpU57ImvkIQ9rWygHeADzofC6w7iH3yOanYoJ-EKBEQ3s7YZWHObtI-MJ33ia2D9_BlREbzrDKMoLL1m_k_hqF3tYgQb1SQ/s320/2026-11-27%2015_19_34-NVIDIA%20GeForce%20Overlay.png";
 
   var customZoodPhotos = {
     piliPlatoma:    photoShrinePan,   // 0: Πέτρινη Τοξωτή Πύλη & Πλάτωμα
     paliosNaos:     photoOldChurch,   // 1: Παλιός Πέτρινος Ναός (Βόρεια/Πάνω)
-    kainouriosNaos: photoShrinePan,   // 2: Καινούριος Ναός (Νότια/Κάτω)
-    archontariki:   photoCourtyard,   // 3: Αυλόγυρος, Αρχονταρίκι & Κεντρικός Πλάτανος
+    kainouriosNaos: photoNewChurch,   // 2: Καινούριος Ναός (Νότια/Κάτω) <-- Πήρε την παλιά του Αρχονταρικιού
+    archontariki:   photoCourtyard,   // 3: Αυλόγυρος, Αρχονταρίκι & Κεντρικός Πλάτανος <-- Πήρε τη νέα εικόνα
     gefyraKanali:   photoBridge,      // 4: Μικρή Γέφυρα & Κανάλι Νερού
     paidikiChara:   photoPlayground,  // 5: Παιδική Χαρά (Νότια του καναλιού)
     alsosPlatanion: photoGroveArea,   // 6: Άλσος Αιωνόβιων Πλατανιών
@@ -36,7 +37,6 @@ var photoPomona = "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEga
     pomona:         photoPomona,      // 8: Κτίριο Πομόνας (Γεώτρηση 200μ)
     krini:          photoKrini        // 9: Παραδοσιακή Κρήνη (Νερό Ολύμπου)
   };
-
   /* Συμπληρωματικοί κανόνες CSS για λεπτομέρειες κάρτας/κουρτίνας/κινητών */
   var styleTag = document.getElementById("pzoodInteractiveStyles");
   var extraRules =
@@ -509,7 +509,7 @@ var photoPomona = "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEga
       oldDesc: "Χαμηλό πέτρινο εκκλησάκι με τετράρριχτη κεραμοσκεπή, σκεπαστό προστώο (χαγιάτι) σε ξύλινους στύλους και χαμηλή θύρα ώστε ο προσκυνητής να σκύβει ευλαβικά μπαίνοντας!",
       newYr: "\u26EA Καινούριος Ναός (Νότια)",
       newIcons: "\uD83E\uDDF1 \uD83D\uDD14 \u26EA",
-      newImg: photoShrinePan,
+     newImg: customZoodPhotos.kainouriosNaos,
       newCap: "Ο Καινούριος Ναός (δεξιά/νότια, σε επαφή με τον παλιό) με τον πλινθόκτιστο τρούλο, τον τρίτοξο νάρθηκα και το καμπαναριό",
       newTitle: "Πλινθόκτιστος Τρούλος & Τρίτοξος Νάρθηκας",
       newDesc: "Λευκός ναός σε επαφή με τον παλιό, με οκταγωνικό τρούλο από κόκκινα τούβλα, τρίτοξο νάρθηκα με βαθύ κεραμιδί κίονες, ενσωματωμένο καμπαναριό και εξωτερικές αγιογραφίες!"
@@ -524,7 +524,7 @@ var photoPomona = "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEga
       oldDesc: "Αυθεντική κατανυκτική ατμόσφαιρα με ασβεστωμένους πέτρινους τοίχους, ξύλινη οροφή, παραδοσιακά ξύλινα στασίδια και παλαιό σκούρο ξύλινο τέμπλο με δύο σειρές εικόνων.",
       newYr: "\u2728 Άνεση Νέου Ναού",
       newIcons: "\u2728 \uD83C\uDFDB\uFE0F \uD83D\uDDBC\uFE0F",
-      newImg: photoShrinePan,
+     newImg: customZoodPhotos.kainouriosNaos,
       newCap: "Ο ευρύχωρος Καινούριος Ναός που καλύπτει τις ανάγκες των πιστών στις πανηγύρεις και τα μυστήρια",
       newTitle: "Λευκό Ανάγλυφο Τέμπλο & Μαρμάρινοι Κίονες",
       newDesc: "Φωτεινός και ευρύχωρος, με λευκό ανάγλυφο τέμπλο, μαρμάρινους κίονες, πολυέλαιο, τη μεγάλη τοιχογραφία της Ζωοδόχου Πηγής και την παλαιά φορητή εικόνα σε προσκυνητάρι!"
@@ -4366,8 +4366,8 @@ if (pillsListEl) {
       var visObs = new IntersectionObserver(function(entries) {
         for (var i = 0; i < entries.length; i++) {
           var vis = entries[i].isIntersecting;
-          mapIsVis = vis;
-         if (vis) {
+ mapIsVis = vis;
+          if (vis) {
             if (gracePauseT) { clearTimeout(gracePauseT); gracePauseT = 0; }
             if (isZoodSceneSelected()) mapWrap.classList.remove("is-paused");
             if (!photosPreloaded && isZoodSceneSelected()) {
@@ -4375,9 +4375,9 @@ if (pillsListEl) {
               var conn = navigator && (navigator.connection || navigator.mozConnection || navigator.webkitConnection);
               if (!conn || (!conn.saveData && !/2g|3g/.test(conn.effectiveType || ""))) {
                 var runPre = function() {
-                var preList = isTouchMobEnv()
+                  var preList = isTouchMobEnv()
                     ? [optImg(photoShrinePan, 640)]
-                    : [photoOldChurch, photoGroveArea, optImg(photoShrinePan, 640), optImg(photoCourtyard, 640), optImg(photoBridge, 640), optImg(photoPlayground, 640), optImg(photoPomona, 640), optImg(photoKrini, 640)];
+                    : [photoOldChurch, photoGroveArea, optImg(photoShrinePan, 640), optImg(photoNewChurch, 640), optImg(photoCourtyard, 640), optImg(photoBridge, 640), optImg(photoPlayground, 640), optImg(photoPomona, 640), optImg(photoKrini, 640)];
                   preList.forEach(function(u) {
                     if (!u) return;
                     var im = new Image();
