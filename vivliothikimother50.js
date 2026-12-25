@@ -4,12 +4,14 @@ document.addEventListener("DOMContentLoaded", () => {
   const CACHE_KEY = "lib_data_v4";
   const CACHE_TIME_KEY = "lib_time_v4";
 const CACHE_DURATION = 2 * 60 * 60 * 1000; // 2 ώρες προσωρινή μνήμη (Data Caching)
+  const MOB_TAB_MQ = window.matchMedia ? window.matchMedia('(max-width: 1200px), (hover: none), (pointer: coarse)') : null;
+  const isMobOrTab = () => MOB_TAB_MQ ? MOB_TAB_MQ.matches : (window.innerWidth <= 1200);
   const BATCH_SIZE = window.innerWidth <= 768 ? 12 : 18;
   const createSlug = (text) => String(text || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^\p{L}0-9]+/gu, '-').replace(/(^-|-$)+/g, '');
 
   const optCoverUrl = (rawUrl, isModal = false) => {
     if (!rawUrl || rawUrl.startsWith('data:') || /\.gif(?:[?#]|$)/i.test(rawUrl)) return rawUrl;
-    const isMob = window.innerWidth <= 768;
+    const isMob = isMobOrTab();
     const w = isModal ? (isMob ? 440 : 520) : (isMob ? 320 : 360);
     const h = Math.round(w * 1.5);
     if (rawUrl.includes('res.cloudinary.com') && rawUrl.includes('/upload/')) {
@@ -1555,8 +1557,8 @@ let scrollRaf = 0;
       const currentScrollY = Math.max(0, window.scrollY);
       const deltaY = currentScrollY - lastScrollY;
 
-      if (backToTopBtn) {
-        const isMobile = window.innerWidth <= 768;
+    if (backToTopBtn) {
+        const isMobile = isMobOrTab();
         let nextShow = backTopShown;
         if (currentScrollY <= 400) {
           nextShow = false;
@@ -3475,7 +3477,7 @@ const shareBtn = document.getElementById('lib-modal-share-btn');
     theme: { cat: 'all', ico: '💻', lbl: 'Ψηφιακά Παραμύθια', total: 0, clrGradeOnAll: false }
   };
 
-  const getCfPreloadRadius = () => window.matchMedia?.('(max-width: 1320px)').matches ? 3 : 4;
+const getCfPreloadRadius = () => (isMobOrTab() || window.matchMedia?.('(max-width: 1320px)').matches) ? 3 : 4;
   const calcCfRelOffset = (itemIdx, centerIdx, len) => {
     if (len <= 1) return 0;
     let diff = (itemIdx - centerIdx) % len;
@@ -3624,9 +3626,9 @@ const shareBtn = document.getElementById('lib-modal-share-btn');
       ageEl.hidden = false;
     }
 
-    const titleEl = document.getElementById('app-hero-title');
+  const titleEl = document.getElementById('app-hero-title');
     if (titleEl) {
-      const isCompact = Boolean(window.matchMedia?.('(max-width: 680px)').matches);
+      const isCompact = isMobOrTab();
       titleEl.textContent = (!isCompact && pick.author) ? `${pick.title} — ${pick.author}` : pick.title;
     }
 
@@ -3699,10 +3701,10 @@ const shareBtn = document.getElementById('lib-modal-share-btn');
       const rel = calcCfRelOffset(i, cfState.idx, len);
       if (Math.abs(rel) <= radius) hydrateCfItemMedia(cfState.els[i], cfState.items[i], rel === 0);
     }
-    const pick = cfState.items[cfState.idx];
+ const pick = cfState.items[cfState.idx];
     const titleEl = document.getElementById('app-hero-title');
     if (pick && titleEl) {
-      const isCompact = Boolean(window.matchMedia?.('(max-width: 680px)').matches);
+      const isCompact = isMobOrTab();
       titleEl.textContent = (!isCompact && pick.author) ? `${pick.title} — ${pick.author}` : pick.title;
     }
   };
@@ -4115,9 +4117,9 @@ window.addEventListener('storage', (e) => {
       lastRailRecSig = '';
       return;
     }
-    box.hidden = false;
+  box.hidden = false;
     if (cntEl) cntEl.textContent = String(recBooks.length);
-    if (window.innerWidth < 980) return;
+    if (isMobOrTab()) return;
 
     const top4 = recBooks.slice(0, 4);
     const readSet = new Set(readBooks);
