@@ -7,9 +7,11 @@
     color: #1e293b;
     line-height: 1.5;
   }
-  #pschCampusRoot {
+#pschCampusRoot {
     max-width: 1120px;
     margin: 14px auto;
+    contain: layout style;
+    touch-action: manipulation;
   }
   .psch-card-shell {
     border-radius: 20px;
@@ -22,15 +24,17 @@
     border-radius: 14px;
     border: 2px solid #94a3b8;
     background: #969aa1;
+    contain: layout paint;
   }
   #pschPlanSvg {
     display: block;
     width: 100%;
     height: auto;
     user-select: none;
+    -webkit-tap-highlight-color: transparent;
   }
   @media (max-width: 680px) {
-    .psch-card-shell { padding: 8px; border-radius: 16px; }
+    .psch-card-shell { padding: 8px; border-radius: 16px; box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06); }
   }
 </style>
 
@@ -195,7 +199,7 @@
         <!-- =====================================================================
              1. ΠΕΡΙΜΕΤΡΙΚΟΙ ΔΡΟΜΟΙ (ΑΓ. ΜΟΔΕΣΤΟΥ, ΠΙΣΩ ΔΡΟΜΟΣ, ΑΝΑΤΟΛΙΚΟΣ & ΝΟΤΙΟΣ)
              ===================================================================== -->
-        <rect width="1200" height="680" fill="#979ba2"/>
+      <rect id="pschHitBase" width="1200" height="680" fill="#979ba2"/>
         <!-- Διακριτικές γραμμές κρασπέδων ασφάλτου -->
         <rect x="38" y="19" width="1110" height="642" rx="37" fill="#888c93"/>
 
@@ -204,7 +208,7 @@
         <rect x="47" y="27" width="1092" height="624" rx="30" fill="url(#pschSidewalkPat)" stroke="#c7baa2" stroke-width="1.2"/>
 
         <!-- Κόκκινες/Κεραμιδί Εγκάρσιες Λωρίδες Πλακόστρωτου Πεζοδρομίου -->
-        <g fill="#d67a63" opacity="0.82">
+        <g fill="#d67a63" fill-opacity="0.82">
           <rect x="47" y="182" width="43" height="4.5"/>
           <rect x="47" y="542" width="43" height="4.5"/>
           <rect x="348" y="610" width="4.5" height="41"/>
@@ -337,9 +341,8 @@
           <path d="M 885.5,274.5 V 237.5 H 978.5" fill="none" stroke="#c8a156" stroke-width="2.2"/>
           <path d="M 896,248 Q 912,244 928,248 T 964,247 M 902,260 Q 922,256 942,260 T 970,259 M 894,268 Q 914,265 934,268" fill="none" stroke="#dfb560" stroke-width="1.3" stroke-linecap="round"/>
         </g>
-
-        <!-- ΖΩΓΡΑΦΙΣΤΑ ΠΑΙΧΝΙΔΙΑ ΚΙΜΩΛΙΑΣ ΣΤΟ ΔΑΠΕΔΟ (Κουτσό & Μαργαρίτα) -->
-        <g id="pschChalkGames" opacity="0.62" pointer-events="none">
+<!-- ΖΩΓΡΑΦΙΣΤΑ ΠΑΙΧΝΙΔΙΑ ΚΙΜΩΛΙΑΣ ΣΤΟ ΔΑΠΕΔΟ (Κουτσό & Μαργαρίτα) -->
+        <g id="pschChalkGames" fill-opacity="0.62" stroke-opacity="0.62" pointer-events="none">
           <!-- Κουτσό ανάμεσα στο Χαγιάτι και το Μπάσκετ -->
           <g transform="translate(612, 312)" fill="none" stroke-width="1.6">
             <path d="M 4,10 A 9,9 0 0,1 22,10 Z" fill="#fef08a" stroke="#f59e0b"/>
@@ -753,9 +756,9 @@
               <path d="M -2,-37 C 7,-39 15,-35 19,-29 C 28,-30 34,-23 33,-15 C 38,-8 38,2 33,9 C 35,17 29,25 21,27 C 15,34 6,36 -2,34 C -11,36 -20,33 -24,26 C -32,23 -37,15 -34,6 C -39,-1 -38,-10 -33,-16 C -34,-25 -27,-31 -18,-30 C -13,-36 -7,-39 -2,-37 Z" fill="#6aa443"/>
               <!-- Φωτισμένες τούφες (Φως από Πάνω-Αριστερά) -->
               <path d="M -14,-31 C -6,-36 6,-35 12,-28 C 19,-27 23,-20 20,-13 C 12,-8 2,-12 -6,-10 C -14,-8 -24,-12 -27,-19 C -28,-26 -21,-31 -14,-31 Z" fill="#85be58"/>
-              <circle cx="-14" cy="-20" r="9.5" fill="#9bcf6e" opacity="0.85"/>
-              <circle cx="4" cy="-24" r="7.5" fill="#9bcf6e" opacity="0.75"/>
-              <circle cx="-23" cy="-4" r="8" fill="#85be58" opacity="0.85"/>
+            <circle cx="-14" cy="-20" r="9.5" fill="#9bcf6e" fill-opacity="0.85"/>
+              <circle cx="4" cy="-24" r="7.5" fill="#9bcf6e" fill-opacity="0.75"/>
+              <circle cx="-23" cy="-4" r="8" fill="#85be58" fill-opacity="0.85"/>
               <!-- Εσωτερικά Κλαδιά Πλατάνου -->
               <g fill="none" stroke="#5b3e26" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M 0,3 L -16,-14 M -9,-7 L -22,-5 M -12,-10 L -11,-23" stroke-width="2.6"/>
@@ -874,7 +877,7 @@
           <!-- =================================================================
                2Α. ΣΚΙΕΣ ΔΕΝΤΡΩΝ ΕΠΑΝΩ ΣΤΗΝ ΑΥΛΗ & ΤΑ ΠΕΖΟΔΡΟΜΙΑ (0% GPU BLUR)
                ================================================================= -->
-          <g id="pschP2Shadows" fill="#0f172a" opacity="0.14" pointer-events="none">
+      <g id="pschP2Shadows" fill="#0f172a" fill-opacity="0.14" pointer-events="none">
             <!-- Σκιά Ελιάς & Θάμνου WC -->
             <ellipse cx="109" cy="101" rx="11" ry="10"/>
             <ellipse cx="137" cy="157" rx="26" ry="21"/>
@@ -1164,9 +1167,11 @@
             <rect x="876" y="228" width="112" height="56" rx="7" fill="none" stroke="#eab308" stroke-width="2.6" stroke-dasharray="6,4"/>
           </g>
 
-          <!-- Γραμμή Διαδρομής Παιδικών Βημάτων & Παλμός Επιλογής -->
-          <path id="pschWalkBg" d="" fill="none" stroke="#f59e0b" stroke-opacity="0.35" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="10,7" style="pointer-events:none"/>
-          <path id="pschWalkLine" d="" fill="none" stroke="#f59e0b" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="10,7" style="pointer-events:none"/>
+        <!-- Γραμμή Διαδρομής Παιδικών Βημάτων & Παλμός Επιλογής -->
+          <g id="pschWalkLayer">
+            <path id="pschWalkBg" d="" fill="none" stroke="#f59e0b" stroke-opacity="0.35" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="10,7"/>
+            <path id="pschWalkLine" d="" fill="none" stroke="#f59e0b" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="10,7"/>
+          </g>
           <circle id="pschPulseRing" class="psch-pulse-ring" cx="911" cy="632" r="26" fill="none" stroke="#0284c7" stroke-width="4" style="display:none"/>
 
           <!-- ==================== 12 ΠΑΤΗΣΙΜΑ ΣΗΜΕΙΑ (HOTSPOTS) ==================== -->
@@ -1294,7 +1299,11 @@
   .psch-modal-bg, .psch-modal-bg * { box-sizing: border-box; }
   body.psch-overlay-open { touch-action: manipulation; }
 
-  @keyframes pschPulseAnim {
+@keyframes pschPulseAnimA {
+    0%, 100% { transform: scale(0.92); opacity: 0.95; }
+    50% { transform: scale(1.22); opacity: 0.36; }
+  }
+  @keyframes pschPulseAnimB {
     0%, 100% { transform: scale(0.92); opacity: 0.95; }
     50% { transform: scale(1.22); opacity: 0.36; }
   }
@@ -1308,21 +1317,32 @@
     pointer-events: none !important;
     transform-box: fill-box;
     transform-origin: center;
+  }
+  .psch-pulse-ring.is-pulsing-a {
     will-change: transform, opacity;
-    animation: pschPulseAnim 1.6s infinite ease-in-out;
+    animation: pschPulseAnimA 1.6s infinite ease-in-out;
+  }
+  .psch-pulse-ring.is-pulsing-b {
+    will-change: transform, opacity;
+    animation: pschPulseAnimB 1.6s infinite ease-in-out;
+  }
+ #pschStudentWalker.is-walking {
+    will-change: transform;
+  }
+  #pschWalkLayer.is-walking {
+    will-change: opacity;
   }
 
-  /* Ειδικά Εφέ SVG (Σεισμός, Βρύσες, Αυλόπορτα, Ζώνη Πρωτακίων) */
+  /* Ειδικά Εφέ SVG (0% SVG paint/bbox κόστος όταν είναι κλειστά) */
   .psch-fx-quake, .psch-fx-gates, .psch-fx-taps, .psch-fx-play {
-    opacity: 0;
+    display: none;
     pointer-events: none;
-    transition: opacity 0.22s ease;
   }
   #pschPlanSvg[data-psch-fx="quake"] .psch-fx-quake,
-  #pschPlanSvg.is-quake-pinned .psch-fx-quake { opacity: 1; }
-  #pschPlanSvg[data-psch-fx="gates"] .psch-fx-gates { opacity: 1; }
-  #pschPlanSvg[data-psch-fx="taps"] .psch-fx-taps { opacity: 1; }
-  #pschPlanSvg[data-psch-fx="play"] .psch-fx-play { opacity: 1; }
+  #pschPlanSvg.is-quake-pinned .psch-fx-quake,
+  #pschPlanSvg[data-psch-fx="gates"] .psch-fx-gates,
+  #pschPlanSvg[data-psch-fx="taps"] .psch-fx-taps,
+  #pschPlanSvg[data-psch-fx="play"] .psch-fx-play { display: inline; }
 
   /* Παύση animations εκτός οθόνης ή κατά το scroll σε κινητά (0% άσκοπο GPU load) */
   .psch-card-shell.is-paused .psch-pulse-ring,
@@ -1331,10 +1351,12 @@
     will-change: auto;
   }
   @media (max-width: 960px), (hover: none), (pointer: coarse) {
-    .psch-pulse-ring { animation-iteration-count: 3 !important; }
+    .psch-pulse-ring.is-pulsing-a,
+    .psch-pulse-ring.is-pulsing-b { animation-iteration-count: 3 !important; }
   }
   @media (prefers-reduced-motion: reduce) {
-    .psch-pulse-ring { animation: none !important; }
+    .psch-pulse-ring.is-pulsing-a,
+    .psch-pulse-ring.is-pulsing-b { animation: none !important; will-change: auto; }
   }
 
   /* Modal Μεγέθυνσης Χάρτη */
@@ -1606,9 +1628,15 @@
       width: min(100%, max(400px, calc((92dvh - 320px) * 1.7647))) !important;
     }
   }
+#pschPlanSvg > :not(#pschHitBase):not(#pschPhase3Layer),
+  #pschPhase3Layer > :not(#pschNodesGroup) {
+    pointer-events: none !important;
+  }
   .psch-map-node { cursor: pointer; outline: none; }
-  .psch-map-node > circle { transition: stroke-width 0.15s, transform 0.15s; transform-box: fill-box; transform-origin: center; }
-  .psch-map-node:hover > circle { stroke-width: 4.5px; transform: scale(1.07); }
+  @media (hover: hover) and (pointer: fine) {
+    .psch-map-node > circle { transition: stroke-width 0.15s, transform 0.15s; transform-box: fill-box; transform-origin: center; }
+    .psch-map-node:hover > circle { stroke-width: 4.5px; transform: scale(1.07); }
+  }
   .psch-map-node:focus-visible > circle { stroke: #fde047 !important; stroke-width: 4.8px !important; }
   .psch-map-node.is-active > circle { stroke: #fde047 !important; stroke-width: 4.5px !important; }
   .psch-map-node.is-det-wrong { animation: pschDetShake 0.32s ease-in-out 2; }
@@ -2014,8 +2042,14 @@
     border-color: #facc15 !important;
   }
 
+.psch-map-status { contain: layout paint; }
+  .psch-step-pill { font-variant-numeric: tabular-nums; }
+  .psch-spot-card { contain: layout style; }
+
   /* Κινητά & Μικρές Οθόνες */
   @media (max-width: 720px), (max-width: 960px) and (max-height: 520px) {
+    .psch-card-shell { transition: none !important; }
+    .psch-btn, #pschPillsList li { transition: none !important; }
     .psch-card-shell:not(.is-zoomed) { padding: 9px; }
     .psch-map-title-group { width: 100%; justify-content: space-between; }
     .psch-map-head-right {
@@ -2036,7 +2070,11 @@
       white-space: normal !important;
       text-align: center;
     }
-    .psch-card-shell.is-zoomed { padding: 10px !important; width: 96vw !important; }
+    .psch-card-shell.is-zoomed {
+      padding: 10px !important;
+      width: 96vw !important;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.38) !important;
+    }
     .psch-card-shell.is-zoomed .psch-street-zoom-pill {
       display: flex !important;
       border-color: #0284c7 !important;
@@ -2057,7 +2095,7 @@
     .psch-card-shell.is-zoomed #pschViewport.is-mobile-zoom #pschPlanSvg {
       width: 175% !important;
       min-width: 780px !important;
-      max-width: none !important;
+      max-width: 1080px !important;
     }
   }
   @media (max-width: 640px) {
@@ -2121,10 +2159,11 @@
   var quakeBtn = document.getElementById("pschQuakeBtn");
   var canopyBtn = document.getElementById("pschCanopyBtn");
 
-  var grFmt = (typeof Intl !== "undefined" && Intl.NumberFormat) ? new Intl.NumberFormat("el-GR") : null;
+ var grFmt = (typeof Intl !== "undefined" && Intl.NumberFormat) ? new Intl.NumberFormat("el-GR") : null;
+  var mobileVp = window.innerWidth <= 720 || (window.innerWidth <= 960 && window.innerHeight <= 520);
   function fmtNum(n) { return grFmt ? grFmt.format(n) : String(n); }
   function isPinchZoomed() { return !!(window.visualViewport && window.visualViewport.scale > 1.02); }
-  function isMobileVp() { return window.innerWidth <= 720 || (window.innerWidth <= 960 && window.innerHeight <= 520); }
+  function isMobileVp() { return mobileVp; }
 
   /* =========================================================================
      ΔΕΔΟΜΕΝΑ ΤΩΝ 12 ΣΗΜΕΙΩΝ (100% ASCII \uXXXX ΓΙΑ ΜΗΔΕΝΙΚΟ &#65039; ΣΕ BLOGGER)
@@ -2312,8 +2351,8 @@
       reassure: "\uD83C\uDF33 Με σκιερά παγκάκια & κάδους καθαριότητας",
       title: "Το Κόκκινο Γήπεδο Μπάσκετ & τα Ανατολικά Παγκάκια",
       milestones: ["Κόκκινο Γήπεδο", "2 Μπασκέτες με Γαλάζιους Στύλους", "Σκιερά Παγκάκια & 3 Πράσινοι Κάδοι"],
-      story: "Στη δεξιά πλευρά της αυλής βρίσκεται το κόκκινο γήπεδο μπάσκετ και τις δύο μπασκέτες. Δίπλα του, κάτω από τη σκιά των τριών μεγάλων δέντρων, υπάρχουν δύο ξύλινα παγκάκια για ξεκούραση και οι τρεις πράσινοι κάδοι για να κρατάμε την αυλή μας πεντακάθαρη!",
-      tags: [
+     story: "Στη δεξιά πλευρά της αυλής βρίσκεται το κόκκινο γήπεδο μπάσκετ με τις δύο μπασκέτες. Δίπλα του, κάτω από τη σκιά των τριών μεγάλων δέντρων, υπάρχουν δύο ξύλινα παγκάκια για ξεκούραση και οι τρεις πράσινοι κάδοι για να κρατάμε την αυλή μας πεντακάθαρη!",
+     tags: [
         "\uD83C\uDFC0 2 Μπασκέτες & Έγχρωμο Δάπεδο",
         "\uD83E\uDD38 Υπαίθρια Φυσική Αγωγή",
         "\uD83E\uDE91 2 Παγκάκια κάτω από τα δέντρα",
@@ -2357,8 +2396,8 @@
         "\u2600\uFE0F Φυσική Δροσιά τον Ιούνιο & τον Σεπτέμβριο",
         "\uD83D\uDC9A Φροντίζουμε & Αγαπάμε το Πράσινο"
       ],
-      tip: "\uD83D\uDCA1 Συμβουλή για Πρωτάκια & Γονείς: Στη Μελέτη Περιβάλλοντος της Α\u0384 Δημοτικού βγαίνουμε συχνά στην αυλή για να γνωρίσουμε από κοντά ταη φλαμουριά, τα πεύκα, την ελιά και τα λουλούδια!"
-    }
+     tip: "\uD83D\uDCA1 Συμβουλή για Πρωτάκια & Γονείς: Στη Μελέτη Περιβάλλοντος της Α\u0384 Δημοτικού βγαίνουμε συχνά στην αυλή για να γνωρίσουμε από κοντά τη φλαμουριά, τα πεύκα, την ελιά και τα λουλούδια!"
+     }
   ];
 
  /* Συντεταγμένες & Διαδρομές από την Έξοδο Υπόγειας Διάβασης -> Αυλόπορτα -> Σημείο */
@@ -2539,9 +2578,8 @@
   /* =========================================================================
      ΧΕΙΡΙΣΜΟΣ ΑΦΗΣ (DRAG-SCROLL, SWIPE & ΚΟΝΤΙΝΟ ΕΥΡΕΤΗΡΙΟ HOTSPOTS)
      ========================================================================= */
-  var lastTouchTs = 0;
-  document.addEventListener("touchstart", function() { lastTouchTs = performance.now(); }, { passive: true });
-
+ var lastTouchTs = 0;
+  viewportEl.addEventListener("touchstart", function() { lastTouchTs = performance.now(); }, { passive: true });
   function bindDragScroll(scEl, onDragStart) {
     if (!scEl || scEl._pschDrag) return;
     scEl._pschDrag = true;
@@ -2686,19 +2724,29 @@
     }
   }
 
+var walkLayerEl = document.getElementById("pschWalkLayer");
+  var pulseToggle = false;
+  var walkPt = { x: 0, y: 0, dx: 0 };
+  if (pulseRingEl) {
+    pulseRingEl.addEventListener("animationend", function() {
+      pulseRingEl.classList.remove("is-pulsing-a", "is-pulsing-b");
+    });
+  }
+
   function stopWalkAnim(snapToEnd) {
     if (walkAnimRaf) { cancelAnimationFrame(walkAnimRaf); walkAnimRaf = null; }
+    if (walkerEl) walkerEl.classList.remove("is-walking");
+    if (walkLayerEl) walkLayerEl.classList.remove("is-walking");
     var snap = activeWalkSnap;
     activeWalkSnap = null;
     if (snapToEnd && typeof snap === "function") snap();
   }
-
   function runMapWalk(cfg) {
     stopWalkAnim(false);
     syncSvgFx();
     mapScrollAbort = false;
     walkDimsDirty = true;
-  if (typeof cfg.camX === "number") lastTargetX = cfg.camX;
+    if (typeof cfg.camX === "number") lastTargetX = cfg.camX;
     else if (typeof cfg.cx === "number") lastTargetX = cfg.cx;
     if (typeof cfg.camY === "number") lastTargetY = cfg.camY;
     else if (typeof cfg.cy === "number") lastTargetY = cfg.cy;
@@ -2713,15 +2761,15 @@
       pulseRingEl.setAttribute("cy", String(cfg.cy));
       pulseRingEl.setAttribute("stroke", cfg.color || "#0284c7");
       pulseRingEl.style.display = "";
-      pulseRingEl.style.animation = "none";
-      void pulseRingEl.getBoundingClientRect();
-      pulseRingEl.style.animation = "";
+      pulseToggle = !pulseToggle;
+      pulseRingEl.classList.remove(pulseToggle ? "is-pulsing-b" : "is-pulsing-a");
+      pulseRingEl.classList.add(pulseToggle ? "is-pulsing-a" : "is-pulsing-b");
     }
 
     if (pts.length < 2) {
       if (walkBgEl) walkBgEl.setAttribute("d", "");
       if (walkLineEl) { walkLineEl.style.strokeDasharray = ""; walkLineEl.style.strokeDashoffset = ""; walkLineEl.setAttribute("d", ""); }
-     if (walkerEl) {
+      if (walkerEl) {
         var wp0 = cfg.walkerPt || [958, 632];
         walkerEl.style.display = "";
         setWalkerPos(wp0[0], wp0[1], 1);
@@ -2749,7 +2797,11 @@
       walkLineEl.style.strokeDasharray = dashLen + " " + (dashLen + 16);
       walkLineEl.style.strokeDashoffset = String(dashLen);
     }
-    if (walkerEl) walkerEl.style.display = "";
+  if (walkLayerEl) walkLayerEl.classList.add("is-walking");
+    if (walkerEl) {
+      walkerEl.style.display = "";
+      walkerEl.classList.add("is-walking");
+    }
 
     var pointAt = function(d) {
       var cl = Math.max(0, Math.min(totalLen, d));
@@ -2757,10 +2809,16 @@
         var sg = segs[k];
         if (cl <= sg.start + sg.len || k === segs.length - 1) {
           var u = sg.len > 0 ? Math.min(1, (cl - sg.start) / sg.len) : 1;
-          return { x: sg.x0 + sg.dx * u, y: sg.y0 + sg.dy * u, dx: sg.dx };
+          walkPt.x = sg.x0 + sg.dx * u;
+          walkPt.y = sg.y0 + sg.dy * u;
+          walkPt.dx = sg.dx;
+          return walkPt;
         }
       }
-      return { x: pts[pts.length - 1][0], y: pts[pts.length - 1][1], dx: 0 };
+      walkPt.x = pts[pts.length - 1][0];
+      walkPt.y = pts[pts.length - 1][1];
+      walkPt.dx = 0;
+      return walkPt;
     };
 
     var targetSteps = cfg.steps || 0;
@@ -2769,6 +2827,8 @@
     activeWalkSnap = function() {
       if (walkBgEl) walkBgEl.setAttribute("d", "");
       if (walkLineEl) walkLineEl.style.strokeDashoffset = "0";
+      if (walkerEl) walkerEl.classList.remove("is-walking");
+      if (walkLayerEl) walkLayerEl.classList.remove("is-walking");
       var ep = pointAt(stopDist);
       setWalkerPos(ep.x, ep.y, Math.abs(ep.dx) > 1 ? (ep.dx > 0 ? -1 : 1) : 0);
       var bNow = document.getElementById("pschLiveStepBadge");
@@ -2777,10 +2837,19 @@
 
     var bobCycles = Math.max(6, Math.round(dur / 130) * 2);
     var t0 = performance.now();
+    var minFrameMs = mobileVp ? 26 : 0;
+    var lastFrameTs = 0;
     var lastVal = -1;
+    var lastScL = -1, lastScT = -1;
 
     var frame = function(now) {
       var p = Math.min(1, (now - t0) / dur);
+      if (p < 1 && minFrameMs && (now - lastFrameTs) < minFrameMs) {
+        walkAnimRaf = requestAnimationFrame(frame);
+        return;
+      }
+      lastFrameTs = now;
+
       var ease = 0.5 - 0.5 * Math.cos(Math.PI * p);
       var wp = pointAt(Math.min(ease * totalLen, stopDist));
 
@@ -2799,11 +2868,13 @@
       if (isMapZoomed && !mapScrollAbort) {
         if (cachedScW > cachedCW + 4) {
           var fx = wp.x + ease * (lastTargetX - wp.x);
-          viewportEl.scrollLeft = Math.max(0, Math.min(cachedScW - cachedCW, Math.round((fx / 1200) * cachedScW - cachedCW / 2)));
+          var nextL = Math.max(0, Math.min(cachedScW - cachedCW, Math.round((fx / 1200) * cachedScW - cachedCW / 2)));
+          if (nextL !== lastScL) { lastScL = nextL; viewportEl.scrollLeft = nextL; }
         }
         if (cachedScH > cachedCH + 4) {
           var fy = wp.y + ease * (lastTargetY - wp.y);
-          viewportEl.scrollTop = Math.max(0, Math.min(cachedScH - cachedCH, Math.round((fy / 680) * cachedScH - cachedCH / 2)));
+          var nextT = Math.max(0, Math.min(cachedScH - cachedCH, Math.round((fy / 680) * cachedScH - cachedCH / 2)));
+          if (nextT !== lastScT) { lastScT = nextT; viewportEl.scrollTop = nextT; }
         }
       }
 
@@ -2816,8 +2887,13 @@
         }
       }
 
-      if (p < 1) walkAnimRaf = requestAnimationFrame(frame);
-      else { walkAnimRaf = null; activeWalkSnap = null; }
+    if (p < 1) walkAnimRaf = requestAnimationFrame(frame);
+      else {
+        walkAnimRaf = null;
+        activeWalkSnap = null;
+        if (walkerEl) walkerEl.classList.remove("is-walking");
+        if (walkLayerEl) walkLayerEl.classList.remove("is-walking");
+      }
     };
     walkAnimRaf = requestAnimationFrame(frame);
   }
@@ -3329,11 +3405,12 @@ var tourStages = [
           "is-win", true
         );
       }
-    } else {
+  } else {
+      var hadWrong = !!(ndEl && ndEl.classList.contains("is-det-wrong"));
       clearDetWrong();
       if (ndEl) {
-        void ndEl.getBoundingClientRect();
-        ndEl.classList.add("is-det-wrong");
+        if (hadWrong) requestAnimationFrame(function() { ndEl.classList.add("is-det-wrong"); });
+        else ndEl.classList.add("is-det-wrong");
         detWrongT = setTimeout(clearDetWrong, 720);
       }
       drawDetBox('<span>\uD83E\uDD14 Εδώ είναι «' + lbl + '» \u2014 ' + compassHint(sm.cx, sm.cy, q.cx, q.cy) + '</span>', "is-warn", false);
@@ -3456,14 +3533,36 @@ var tourStages = [
   viewportEl.addEventListener("wheel", function() { if (walkAnimRaf) mapScrollAbort = true; }, { passive: true });
   viewportEl.addEventListener("touchmove", function() { if (walkAnimRaf) mapScrollAbort = true; }, { passive: true });
 
-  var touchBusyT = 0;
-  var bumpTouchBusy = function() {
-    if (!isMobileVp()) return;
-    shellEl.classList.add("is-touch-busy");
-    if (touchBusyT) clearTimeout(touchBusyT);
-    touchBusyT = setTimeout(function() { shellEl.classList.remove("is-touch-busy"); }, 220);
+var touchBusyT = 0, isTouchBusy = false, lastScrollBumpTs = 0, winScrollBound = false;
+  var clearTouchBusy = function() {
+    touchBusyT = 0;
+    isTouchBusy = false;
+    shellEl.classList.remove("is-touch-busy");
   };
-  window.addEventListener("scroll", function() { if (!isMapZoomed) bumpTouchBusy(); }, { passive: true });
+  var onWinScroll = function() {
+    if (isMapZoomed || !mobileVp) return;
+    var now = performance.now();
+    if (!isTouchBusy) {
+      isTouchBusy = true;
+      shellEl.classList.add("is-touch-busy");
+    } else if (now - lastScrollBumpTs < 90) {
+      return;
+    }
+    lastScrollBumpTs = now;
+    if (touchBusyT) clearTimeout(touchBusyT);
+    touchBusyT = setTimeout(clearTouchBusy, 220);
+  };
+  function setWinScrollActive(on) {
+    var want = !!(on && mobileVp);
+    if (want === winScrollBound) return;
+    winScrollBound = want;
+    if (want) window.addEventListener("scroll", onWinScroll, { passive: true });
+    else {
+      window.removeEventListener("scroll", onWinScroll);
+      if (touchBusyT) { clearTimeout(touchBusyT); clearTouchBusy(); }
+    }
+  }
+  setWinScrollActive(true);
 
 var downPt = null, touchMoved = false, suppressClickUntil = 0;
   shellEl.addEventListener("pointerdown", function(e) {
@@ -3471,8 +3570,11 @@ var downPt = null, touchMoved = false, suppressClickUntil = 0;
     touchMoved = false;
     downPt = { x: e.clientX, y: e.clientY };
   }, { passive: true });
-  shellEl.addEventListener("pointermove", function(e) {
-    if (downPt && (Math.abs(e.clientX - downPt.x) > 12 || Math.abs(e.clientY - downPt.y) > 12)) touchMoved = true;
+shellEl.addEventListener("pointermove", function(e) {
+    if (downPt && (Math.abs(e.clientX - downPt.x) > 12 || Math.abs(e.clientY - downPt.y) > 12)) {
+      touchMoved = true;
+      downPt = null;
+    }
   }, { passive: true });
   shellEl.addEventListener("pointerup", function() { downPt = null; }, { passive: true });
   shellEl.addEventListener("pointercancel", function() { touchMoved = true; downPt = null; }, { passive: true });
@@ -3650,6 +3752,8 @@ var downPt = null, touchMoved = false, suppressClickUntil = 0;
   );
 
 document.addEventListener("keydown", function(e) {
+    var k = e.key;
+    if (k !== "Escape" && k !== "ArrowLeft" && k !== "ArrowRight" && k !== "Tab") return;
     if (!isMapZoomed && (document.body.classList.contains("pexp-overlay-open") || document.body.classList.contains("pzood-overlay-open"))) return;
     if (e.key === "Tab" && isMapZoomed) {
       var fNodes = Array.prototype.filter.call(
@@ -3713,9 +3817,16 @@ document.addEventListener("keydown", function(e) {
     }
   });
 
+var resizeRaf = 0;
   window.addEventListener("resize", function() {
     walkDimsDirty = true;
-    if (isMapZoomed && !walkAnimRaf) scrollZoomedTo(lastTargetX, lastTargetY, false);
+    if (resizeRaf) return;
+    resizeRaf = requestAnimationFrame(function() {
+      resizeRaf = 0;
+      mobileVp = window.innerWidth <= 720 || (window.innerWidth <= 960 && window.innerHeight <= 520);
+      setWinScrollActive(isMapZoomed || !shellEl.classList.contains("is-paused"));
+      if (isMapZoomed && !walkAnimRaf) scrollZoomedTo(lastTargetX, lastTargetY, false);
+    });
   }, { passive: true });
 
   if (typeof window.IntersectionObserver === "function") {
@@ -3723,8 +3834,11 @@ document.addEventListener("keydown", function(e) {
       for (var i = 0; i < entries.length; i++) {
         if (entries[i].isIntersecting) {
           shellEl.classList.remove("is-paused");
+          setWinScrollActive(true);
         } else if (!isMapZoomed) {
           shellEl.classList.add("is-paused");
+          setWinScrollActive(false);
+          if (pulseRingEl) pulseRingEl.classList.remove("is-pulsing-a", "is-pulsing-b");
           stopTour(false);
           stopWalkAnim(true);
         }
