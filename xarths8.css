@@ -1,0 +1,742 @@
+
+ .pieria-tolkien-widget-1 {
+    width: 100%;
+    max-width: 680px;
+    margin-top: 10px;
+    margin-bottom: 10px;
+    margin-left: auto;
+    margin-right: auto;
+    background: #2b261f;
+    border: 4px solid #8c7355;
+    border-radius: 12px;
+    padding: 10px;
+    box-shadow: 0 15px 35px rgba(0,0,0,0.7), inset 0 0 15px rgba(0,0,0,0.8);
+    text-align: center;
+    font-family: 'Lora', serif;
+    position: relative;
+    box-sizing: border-box;
+  }
+
+  .pt-title-1 {
+    font-family: 'Cinzel', serif;
+    font-size: 24px;
+    font-weight: 900;
+    color: #d4c29d;
+    margin: 0;
+    letter-spacing: 2px;
+    text-shadow: 2px 2px 4px rgba(0,0,0,0.8);
+  }
+
+  .pt-subtitle-1 {
+    font-size: 13px;
+    color: #a39274;
+    font-style: italic;
+    margin-top: 4px;
+  }
+
+/* ΤΟ ΧΑΡΤΙ ΠΕΡΓΑΜΗΝΗΣ (2.5D Vellum χωρίς τετραγωνισμένο πλέγμα) */
+  .tolkien-map-frame-1 {
+    --t25-scale: 1;
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 11;
+    border: 3px solid #5c4a36;
+    border-radius: 4px;
+    box-shadow: inset 0 0 38px rgba(68, 49, 28, 0.55);
+    overflow: hidden;
+    contain: layout paint;
+    background-color: #e8dcc0;
+    background-image:
+      radial-gradient(ellipse at 50% 50%, rgba(250, 243, 224, 0.45) 0%, transparent 58%, rgba(89, 67, 42, 0.36) 100%),
+      radial-gradient(circle at 22% 28%, rgba(196, 174, 134, 0.22) 0%, transparent 45%),
+      radial-gradient(circle at 60% 75%, rgba(184, 160, 118, 0.2) 0%, transparent 48%);
+  }
+
+  /* Ενιαίο στατικό επίπεδο εδάφους (ζωγραφίζεται 1 φορά στη μνήμη στα κινητά) */
+  #map-area .t-static-terrain-1 {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 11;
+    contain: layout paint style;
+  }
+
+  @media (max-width: 999px) {
+    #map-area .t-static-terrain-1 {
+      transform: translateZ(0);
+      backface-visibility: hidden;
+    }
+  }
+
+  /* 2.5D ΧΑΡΤΟΓΡΑΦΙΚΟ ΥΠΟΒΑΘΡΟ & ΑΝΑΓΛΥΦΑ ΣΤΟΙΧΕΙΑ (Χωρίς drop-shadow φίλτρα) */
+  #map-area .t25-defs {
+    position: absolute;
+    width: 0;
+    height: 0;
+    overflow: hidden;
+    pointer-events: none;
+  }
+
+  #map-area .t25-base-svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 2;
+  }
+
+  #map-area .t25-stamp {
+    position: absolute;
+    width: calc(var(--w, 120px) * var(--t25-scale, 1));
+    height: calc(var(--h, 80px) * var(--t25-scale, 1));
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+    overflow: visible;
+    contain: layout style;
+  }
+
+  #map-area .t25-canopy    { z-index: 4; }
+  #map-area .t25-mtn-back  { z-index: 5; }
+  #map-area .t25-pines     { z-index: 6; }
+  #map-area .t25-mtn-front { z-index: 7; }
+
+  /* ΠΙΝΕΖΕΣ - ΜΕΣΑΙΩΝΙΚΑ ΛΑΒΑΡΑ (Banners) */
+  #map-area .t-banner {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    cursor: pointer !important;
+    z-index: 20;
+    transition: transform 0.2s;
+  }
+
+  #map-area .t-banner:hover {
+    transform: translate(-50%, -60%) scale(1.15);
+    z-index: 50;
+  }
+
+  #map-area .banner-label {
+    background: #6e2525;
+    border: 1.5px solid #d4c29d;
+    color: #f7f4eb;
+    font-family: 'Cinzel', serif;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 4px 8px;
+    border-radius: 2px;
+    box-shadow: 2px 4px 6px rgba(0,0,0,0.4);
+    white-space: nowrap;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    letter-spacing: 0.5px;
+  }
+
+  /* ΠΕΡΙΣΤΑΣΗ: ΒΑΣΙΛΙΚΟ ΛΑΒΑΡΟ */
+  #map-area .banner-peristasi { z-index: 40; }
+  
+  #map-area .banner-peristasi .banner-label {
+    position: relative;
+    background: #c29b38;
+    color: #1a140c;
+    border: 2px solid #ffffff;
+    font-weight: 900;
+    box-shadow: 0 0 15px rgba(194, 155, 56, 0.8);
+  }
+
+  #map-area .banner-peristasi .banner-label::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: rgba(255, 250, 220, 0.24);
+    pointer-events: none;
+    opacity: 0;
+    animation: royal-pulse-1 2.5s infinite ease-in-out;
+  }
+
+  .pt-anim-paused-1 #map-area .banner-peristasi .banner-label::after {
+    animation-play-state: paused !important;
+  }
+
+  @keyframes royal-pulse-1 {
+    0%, 100% { opacity: 0; }
+    50% { opacity: 1; }
+  }
+
+ /* ΔΙΠΛΗ ΧΑΡΤΟΓΡΑΦΙΚΗ ΜΠΟΡΝΤΟΥΡΑ & 4 ΓΩΝΙΑΚΕΣ ΡΟΖΕΤΕΣ */
+  #map-area .t25-frame {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 10;
+    box-shadow: inset 0 0 0 3px #dfd0b2;
+  }
+
+  #map-area .t25-bar {
+    position: absolute;
+    box-sizing: border-box;
+    border: 1.4px solid #3d2c1b;
+  }
+
+  #map-area .t25-bar-n,
+  #map-area .t25-bar-s {
+    left: 14px;
+    right: 14px;
+    height: 6.5px;
+    background: repeating-linear-gradient(
+      90deg,
+      #e8dac0 0px, #e8dac0 26px,
+      #3d2c1b 26px, #3d2c1b 27.2px,
+      #9e8664 27.2px, #9e8664 53px,
+      #3d2c1b 53px, #3d2c1b 54.2px
+    );
+  }
+  #map-area .t25-bar-n { top: 3px; }
+  #map-area .t25-bar-s { bottom: 3px; }
+
+  #map-area .t25-bar-w,
+  #map-area .t25-bar-e {
+    top: 14px;
+    bottom: 14px;
+    width: 6.5px;
+    background: repeating-linear-gradient(
+      180deg,
+      #e8dac0 0px, #e8dac0 26px,
+      #3d2c1b 26px, #3d2c1b 27.2px,
+      #9e8664 27.2px, #9e8664 53px,
+      #3d2c1b 53px, #3d2c1b 54.2px
+    );
+  }
+  #map-area .t25-bar-w { left: 3px; }
+  #map-area .t25-bar-e { right: 3px; }
+
+  #map-area .t25-corner {
+    position: absolute;
+    width: 13px;
+    height: 13px;
+    box-sizing: border-box;
+    background-color: #e8dac0;
+    border: 1.4px solid #3d2c1b;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpolygon points='10,2 11.8,8.2 18,10 11.8,11.8 10,18 8.2,11.8 2,10 8.2,8.2' fill='%234a3723'/%3E%3Cpolygon points='10,5 11.5,8.5 15,10 11.5,11.5 10,15 8.5,11.5 5,10 8.5,8.5' fill='%239e845e' transform='rotate(45 10 10)'/%3E%3Ccircle cx='10' cy='10' r='1.6' fill='%23e8dac0' stroke='%233d2c1b' stroke-width='0.8'/%3E%3C/svg%3E");
+    background-size: 100% 100%;
+  }
+  #map-area .t25-corner.c-tl { top: 2px; left: 2px; }
+  #map-area .t25-corner.c-tr { top: 2px; right: 2px; }
+  #map-area .t25-corner.c-bl { bottom: 2px; left: 2px; }
+  #map-area .t25-corner.c-br { bottom: 2px; right: 2px; }
+
+  /* ΚΛΙΜΑΚΑ ΑΠΟΣΤΑΣΕΩΝ (0 - 5 - 10 χλμ / km) */
+  #map-area .t25-scale-box {
+    position: absolute;
+    bottom: 16px;
+    right: 18px;
+    z-index: 9;
+    pointer-events: none;
+    text-align: center;
+    color: #2c3a3e;
+  }
+
+  #map-area .t25-sc-title {
+    font-family: 'Cinzel', serif;
+    font-size: 8.5px;
+    font-weight: 700;
+    letter-spacing: 0.7px;
+    margin-bottom: 2px;
+  }
+
+  #map-area .t25-sc-nums {
+    display: flex;
+    justify-content: space-between;
+    font-family: 'Cinzel', serif;
+    font-size: 8.5px;
+    font-weight: 700;
+    line-height: 1;
+    margin-bottom: 2px;
+  }
+
+  #map-area .t25-sc-bar {
+    width: 88px;
+    height: 5px;
+    box-sizing: border-box;
+    border: 1.2px solid #2b2116;
+    background: linear-gradient(
+      90deg,
+      #4a3928 0%, #4a3928 25%,
+      #e8dac0 25%, #e8dac0 50%,
+      #4a3928 50%, #4a3928 75%,
+      #e8dac0 75%, #e8dac0 100%
+    );
+  }
+
+  #map-area .t25-sc-unit {
+    font-family: 'Lora', serif;
+    font-size: 8px;
+    font-weight: 600;
+    margin-top: 2px;
+  }
+
+  /* 2.5D ΚΙΝΟΥΜΕΝΑ ΚΑΡΑΒΑΚΙΑ (3/4 προοπτική, καστέλο πρύμνης, φουσκωμένα πανιά & αφρός) */
+  #map-area .t-boat {
+    position: absolute;
+    width: 31px;
+    height: 27px;
+    z-index: 15;
+    pointer-events: none;
+    background-repeat: no-repeat;
+    background-size: 100% 100%;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 56 48'%3E%3Cdefs%3E%3ClinearGradient id='hs' x1='0%25' y1='0%25' x2='15%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%23b58450'/%3E%3Cstop offset='55%25' stop-color='%23875a30'/%3E%3Cstop offset='100%25' stop-color='%23523216'/%3E%3C/linearGradient%3E%3ClinearGradient id='hd' x1='0%25' y1='0%25' x2='0%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%236b4421'/%3E%3Cstop offset='100%25' stop-color='%233b220d'/%3E%3C/linearGradient%3E%3ClinearGradient id='sm' x1='15%25' y1='10%25' x2='85%25' y2='90%25'%3E%3Cstop offset='0%25' stop-color='%23fffaf0'/%3E%3Cstop offset='55%25' stop-color='%23efe0bf'/%3E%3Cstop offset='100%25' stop-color='%23c4ab7e'/%3E%3C/linearGradient%3E%3ClinearGradient id='sj' x1='0%25' y1='20%25' x2='100%25' y2='85%25'%3E%3Cstop offset='0%25' stop-color='%23faf2df'/%3E%3Cstop offset='100%25' stop-color='%23c9b186'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cellipse cx='27.5' cy='41.5' rx='19.5' ry='3.3' fill='%232b4b59' opacity='0.38'/%3E%3Cpath d='M5 41.8 Q16 44.6 28 43.6 T51 41.2' fill='none' stroke='%23416473' stroke-width='1.15' stroke-linecap='round' opacity='0.72'/%3E%3Cpath d='M10.5 40.4 Q21 42.8 32 41.9 Q40.5 42.4 47.5 39.7' fill='none' stroke='%23e8f4f8' stroke-width='1.35' stroke-linecap='round' opacity='0.88'/%3E%3Cline x1='42.5' y1='30.5' x2='53.5' y2='25.2' stroke='%233b2310' stroke-width='1.7' stroke-linecap='round'/%3E%3Cline x1='26.5' y1='6' x2='12.5' y2='28.5' stroke='%233b2716' stroke-width='0.75' opacity='0.68'/%3E%3Cline x1='26.5' y1='5.8' x2='52.5' y2='25.4' stroke='%233b2716' stroke-width='0.65' opacity='0.55'/%3E%3Cpath d='M10 29.4 Q26 26.8 45.8 29.5 L41.5 33 Q25 31.5 12 32.5 Z' fill='%2359391c' stroke='%23241509' stroke-width='1'/%3E%3Cpath d='M6.2 25.2 L16.2 24.2 L18.4 27.6 L8.2 28.5 Z' fill='%23bd8d58' stroke='%23241509' stroke-width='1' stroke-linejoin='round'/%3E%3Cpath d='M6.2 25.2 L8.2 28.5 L10.6 35 L7.6 33.2 Z' fill='url(%23hd)' stroke='%23241509' stroke-width='1.05' stroke-linejoin='round'/%3E%3Cline x1='26.5' y1='3.8' x2='26.5' y2='31.2' stroke='%23361f0d' stroke-width='2' stroke-linecap='round'/%3E%3Cpath d='M28 8.4 C36.8 12.2 44.2 19 51.2 25.5 C44.2 25 38.2 25.8 33.8 27.6 C34.4 20.4 31.8 13.8 28 8.4 Z' fill='url(%23sj)' stroke='%23241509' stroke-width='1.05' stroke-linejoin='round'/%3E%3Cpath d='M8.2 28.2 C18 31.2 33.2 31.2 46.8 28.6 C44.8 34.4 40.5 38.8 35.4 40.2 C26.4 41.4 17.5 41.2 11.4 39.2 C9.1 36.4 8.2 32.4 8.2 28.2 Z' fill='url(%23hs)' stroke='%23241509' stroke-width='1.2' stroke-linejoin='round'/%3E%3Cpath d='M9.8 35.2 C18.5 37.4 32.5 37.4 42.5 35.2 C40.3 38.2 38 39.6 35.4 40.2 C26.4 41.4 17.5 41.2 11.4 39.2 C10.5 38 10 36.6 9.8 35.2 Z' fill='url(%23hd)' opacity='0.78'/%3E%3Cpath d='M9.1 31.9 C19 34.4 33 34.4 44.7 31.9' fill='none' stroke='%233b2310' stroke-width='0.9' opacity='0.75'/%3E%3Cpath d='M8.5 28.5 C18.2 31.4 33.2 31.4 46.4 28.9' fill='none' stroke='%23e3be7d' stroke-width='1'/%3E%3Ccircle cx='14.5' cy='31.4' r='1.05' fill='%23d9b16c' stroke='%23241509' stroke-width='0.6'/%3E%3Ccircle cx='20.5' cy='32.3' r='1.05' fill='%23d9b16c' stroke='%23241509' stroke-width='0.6'/%3E%3Cline x1='13.2' y1='10.4' x2='37.2' y2='8.1' stroke='%233b2310' stroke-width='1.55' stroke-linecap='round'/%3E%3Cpath d='M14 10.4 L36.6 8.3 C41.4 14.4 42 21.4 38 26.8 C30.8 24.8 23.4 25.2 16.4 27.5 C19.8 21.8 19 15.4 14 10.4 Z' fill='url(%23sm)' stroke='%23241509' stroke-width='1.2' stroke-linejoin='round'/%3E%3Cpath d='M21.6 9.7 C25.6 15.4 26 21.2 23 26.1 M29.2 9 C33.5 15 33.9 20.8 31 25.8' fill='none' stroke='%238c7350' stroke-width='0.75' opacity='0.55'/%3E%3Cpath d='M26.5 4 C30 3 32.6 5 36 4.2 C33.2 6.3 30.2 6 26.5 7 Z' fill='%238f2d24' stroke='%23241509' stroke-width='0.75' stroke-linejoin='round'/%3E%3C/svg%3E");
+    animation: t-boat-1 10.5s infinite ease-in-out;
+  }
+
+  #map-area .t-boat:nth-child(even) {
+    animation-delay: -3.6s;
+    animation-duration: 12.2s;
+  }
+  #map-area .t-boat:nth-child(3n) {
+    animation-delay: -7.1s;
+    animation-duration: 9.6s;
+  }
+
+  /* ΤΟ ΣΧΗΜΑ ΤΟΥ ΓΛΑΡΟΥ */
+  #map-area .t-bird {
+    position: absolute;
+    width: 16px;
+    height: 7px;
+    z-index: 12; 
+    animation: t-flap-1 2.5s infinite ease-in-out;
+    opacity: 0.9;
+  }
+
+  #map-area .t-bird::before {
+    content: '';
+    position: absolute;
+    left: 0; top: 0;
+    width: 50%; height: 100%;
+    border-top: 2px solid #2b1a08;
+    border-right: 2px solid #2b1a08;
+    border-radius: 0 100% 0 0;
+  }
+
+  #map-area .t-bird::after {
+    content: '';
+    position: absolute;
+    right: 0; top: 0;
+    width: 50%; height: 100%;
+    border-top: 2px solid #2b1a08;
+    border-left: 2px solid #2b1a08;
+    border-radius: 100% 0 0 0;
+  }
+
+  @keyframes t-flap-1 {
+    0%, 100% { transform: scaleY(1) translateY(0px); }
+    50%      { transform: scaleY(0.4) translateY(-3px); }
+  }
+/* Εφαρμογή σε τάμπλετ και υπολογιστές (από 681px και πάνω) */
+@media (min-width: 681px) {
+  .tolkien-map-frame-1 {
+    --t25-scale: 1.03;
+    aspect-ratio: 16 / 15;
+  }
+  .pieria-tolkien-widget-1 {
+    margin-top: 35px;
+  }
+  #map-area .t-boat {
+    width: 44px;
+    height: 38px;
+  }
+  #map-area .t-dolphin {
+    width: 38px;
+    height: 25px;
+  }
+  #map-area .banner-label {
+    font-size: 10.5px;
+    padding: 4.5px 9px;
+  }
+}
+
+.tolkien-tt-img-1 {
+  width: 100%;
+  height: 130px;
+  object-fit: cover;
+  border: 2px solid #8c7355;
+  border-radius: 4px;
+  margin-bottom: 8px;
+  box-shadow: 0 4px 8px rgba(0,0,0,0.4);
+  filter: sepia(0.3) contrast(1.1);
+}
+
+#map-area .hidden-group {
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.35s ease, visibility 0.35s ease;
+  pointer-events: none;
+}
+
+#map-area .visible-group {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 0.35s ease, visibility 0.35s ease;
+  pointer-events: auto;
+}
+
+/* 2.5D ΚΙΝΟΥΜΕΝΑ ΔΕΛΦΙΝΙΑ (Ανάγλυφο άλμα 3/4, διπλά πτερύγια βάθους & πιτσιλιές) */
+#map-area .t-dolphin {
+  position: absolute;
+  width: 28px;
+  height: 18px;
+  z-index: 15;
+  pointer-events: none;
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 52 34'%3E%3Cdefs%3E%3ClinearGradient id='db' x1='35%25' y1='0%25' x2='55%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%23335061'/%3E%3Cstop offset='52%25' stop-color='%235a7e91'/%3E%3Cstop offset='100%25' stop-color='%2389aab8'/%3E%3C/linearGradient%3E%3ClinearGradient id='dl' x1='0%25' y1='0%25' x2='0%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%23edf5f7'/%3E%3Cstop offset='100%25' stop-color='%23b5cdd6'/%3E%3C/linearGradient%3E%3ClinearGradient id='dd' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%23385566'/%3E%3Cstop offset='100%25' stop-color='%23213642'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cellipse cx='27' cy='29' rx='17.5' ry='2.8' fill='%232b4b59' opacity='0.34'/%3E%3Cpath d='M5.5 28.6 Q15 31.4 25 29.3 M30.5 29.6 Q39.5 31.5 47.5 28.8' fill='none' stroke='%23416473' stroke-width='1.15' stroke-linecap='round' opacity='0.75'/%3E%3Cpath d='M8 27.5 Q13.5 25.2 18.8 27.8 M34.5 28.2 Q39 26.5 44 28.2' fill='none' stroke='%23e8f4f8' stroke-width='1.35' stroke-linecap='round' opacity='0.9'/%3E%3Ccircle cx='11.8' cy='24' r='1' fill='%23e8f4f8' opacity='0.85'/%3E%3Cpath d='M8.6 21.4 C5.2 19 3.2 16.4 2.5 14 C5.8 15 8.8 17 10.6 19.8 Z' fill='url(%23dd)' stroke='%231b2930' stroke-width='1.05' stroke-linejoin='round'/%3E%3Cpath d='M33.4 17.2 C34.6 20.6 33.6 23 31.6 24 C31.3 21.6 31.6 19.3 32 17.2 Z' fill='url(%23dd)' stroke='%231b2930' stroke-width='1' stroke-linejoin='round'/%3E%3Cpath d='M22.5 8.4 C23.2 3.8 26.2 1.8 29.4 1.5 C27.5 4.4 27.5 6.8 29 8.7 Z' fill='url(%23db)' stroke='%231b2930' stroke-width='1.15' stroke-linejoin='round'/%3E%3Cpath d='M9.2 21.2 C12.5 14.5 18.8 8.5 27.5 7.8 C35.5 7.2 42.2 10.2 45.4 14.8 C47.2 15.8 48.8 16.8 49.2 17.7 C49.4 18.5 48.2 19.1 46.4 18.8 C44.2 18.5 42.4 18 40.5 17.6 C34.8 15.2 27.5 14.8 20.8 17.8 C16.5 19.6 13.2 21.8 10.4 23.2 Z' fill='url(%23db)'/%3E%3Cpath d='M13.5 21.3 C18.5 16.8 26.5 13.2 35.5 14.2 C39.2 14.6 42.5 16 45.2 18.3 C43.5 18.2 41.8 17.9 40.5 17.6 C34.8 15.2 27.5 14.8 20.8 17.8 C17.8 19.1 15.4 20.3 13.5 21.3 Z' fill='url(%23dl)'/%3E%3Cpath d='M9.2 21.2 C12.5 14.5 18.8 8.5 27.5 7.8 C35.5 7.2 42.2 10.2 45.4 14.8 C47.2 15.8 48.8 16.8 49.2 17.7 C49.4 18.5 48.2 19.1 46.4 18.8 C44.2 18.5 42.4 18 40.5 17.6 C34.8 15.2 27.5 14.8 20.8 17.8 C16.5 19.6 13.2 21.8 10.4 23.2 Z' fill='none' stroke='%231b2930' stroke-width='1.2' stroke-linejoin='round'/%3E%3Cpath d='M15 19 C22 13.5 31.5 12.2 40.5 15.5' fill='none' stroke='%232b4554' stroke-width='0.75' opacity='0.55'/%3E%3Cpath d='M17 11.8 C22 9.4 28.5 8.9 34.5 9.8' fill='none' stroke='%23b5d1de' stroke-width='0.8' stroke-linecap='round' opacity='0.65'/%3E%3Cpath d='M44.2 17.2 Q46.5 17.9 48.5 17.7' fill='none' stroke='%231b2930' stroke-width='0.85' stroke-linecap='round'/%3E%3Cpath d='M10.4 22.2 C8.8 24.8 6.2 26.5 3.5 26.8 C4.8 24.2 6.8 22.2 9.4 20.8 Z' fill='%236c90a3' stroke='%231b2930' stroke-width='1.1' stroke-linejoin='round'/%3E%3Cpath d='M36.2 15.8 C35.2 19.5 32.8 22.2 29.8 23.2 C31 20.2 32.5 17.6 34.2 15.4 Z' fill='%236c90a3' stroke='%231b2930' stroke-width='1.05' stroke-linejoin='round'/%3E%3Ccircle cx='43.2' cy='15.1' r='1.15' fill='%23162229'/%3E%3Ccircle cx='43.5' cy='14.8' r='0.38' fill='%23ffffff'/%3E%3C/svg%3E");
+  animation: dolphin-arc-1 9.5s infinite ease-in-out;
+}
+
+#map-area .t-dolphin:nth-child(even) {
+  animation-delay: -3.2s;
+  animation-duration: 11.2s;
+}
+#map-area .t-dolphin:nth-child(3n) {
+  animation-delay: -6.4s;
+  animation-duration: 8.8s;
+}
+
+@keyframes t-boat-1 {
+  0%   { transform: translate3d(0px, 0px, 0) rotate(-2.5deg); }
+  25%  { transform: translate3d(6px, -2.5px, 0) rotate(1.8deg); }
+  50%  { transform: translate3d(12px, 0.5px, 0) rotate(-1.5deg); }
+  75%  { transform: translate3d(5px, -2px, 0) rotate(2.2deg); }
+  100% { transform: translate3d(0px, 0px, 0) rotate(-2.5deg); }
+}
+
+@keyframes dolphin-arc-1 {
+  0%   { transform: translate3d(0px, 2px, 0) rotate(-7deg); }
+  28%  { transform: translate3d(6px, -7px, 0) rotate(2deg); }
+  55%  { transform: translate3d(11px, 2px, 0) rotate(11deg); }
+  78%  { transform: translate3d(4px, 4px, 0) rotate(0deg); }
+  100% { transform: translate3d(0px, 2px, 0) rotate(-7deg); }
+}
+.pt-header-1 { 
+    margin-bottom: 16px; 
+    position: relative;
+  }
+  
+  .sound-toggle-btn-1 {
+    position: absolute;
+    top: 0px;
+    right: -7px;
+    background: transparent;
+    border: 1px solid #8c7355;
+    border-radius: 4px;
+    color: #d4c29d;
+    font-size: 16px;
+    cursor: pointer;
+    padding: 5px 5px;
+    transition: background 0.3s;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.5);
+  }
+  .sound-toggle-btn-1:hover { background: #591c1c; }
+@media (max-width: 768px) {
+  .pt-header-1 {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    text-align: center;
+    width: 100%;
+  }
+
+  .pt-title-1, .pt-subtitle-1 {
+    width: 100%;
+  }
+
+  .sound-toggle-btn-1 {
+    position: static !important;
+    margin-top: -45px;
+    margin-bottom: 2px;
+    align-self: flex-end;
+    padding: 5px 6px;
+  }
+}
+@media (min-width: 900px) {
+  .sound-toggle-btn-1 {
+    top: 30px;
+  }
+}
+
+/* === 🧭 ΠΥΞΙΔΑ ΧΑΡΤΗ === */
+#map-area .t-compass-container {
+  position: absolute;
+  bottom: 15px;
+  left: 14px;
+  width: 80px;
+  height: 80px;
+  z-index: 30;
+  pointer-events: none;
+  filter: drop-shadow(3px 5px 6px rgba(0,0,0,0.5));
+}
+
+@media (max-width: 680px) {
+  #map-area .t-compass-container {
+    width: 54px;
+    height: 54px;
+    bottom: 10px;
+    left: 8px;
+  }
+}
+/* === ΝΕΟ ΚΟΥΜΠΙ ΠΛΟΗΓΗΣΗΣ (Compact Έκδοση) === */
+.map-action-btn-1 {
+  width: 100%;
+  margin-top: 5px;
+  padding: 8px 18px;
+  background: linear-gradient(135deg, #591c1c 0%, #3a0e0e 100%);
+  color: #d4c29d;
+  font-family: 'Cinzel', serif;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  border: 1px solid #8c7355;
+  border-radius: 4px;
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.5), inset 0 0 6px rgba(0, 0, 0, 0.4);
+  cursor: pointer;
+  transition: all 0.2s ease;
+  text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.8);
+  box-sizing: border-box;
+}
+
+.map-action-btn-1:hover {
+  background: linear-gradient(135deg, #7a2626 0%, #4a1515 100%);
+  color: #f4ecd8;
+  border-color: #d4c29d;
+  box-shadow: 0 5px 10px rgba(0, 0, 0, 0.6), 0 0 8px rgba(212, 194, 157, 0.2);
+}
+
+.map-action-btn-1:active {
+  transform: translateY(1px);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
+}
+#map-area .compass-needle {
+    transform-origin: 50px 50px;
+    animation: magnetic-heavy-wobble-1 24s infinite ease-in-out;
+  }
+
+  @keyframes magnetic-heavy-wobble-1 {
+    0%   { transform: rotate(0deg); }
+    20%  { transform: rotate(50deg); }
+    50%  { transform: rotate(0deg); }
+    70%  { transform: rotate(-50deg); }
+    100% { transform: rotate(0deg); }
+  }
+
+/* === 📜 Η ΠΕΡΓΑΜΗΝΗ ΠΟΥ ΞΕΤΥΛΙΓΕΤΑΙ === */
+  .tolkien-tooltip-1 {
+    position: absolute;
+    top: 50%; left: 50%;
+    width: 82%;
+    max-width: 340px;
+    background: #f4ecd8;
+    border: 3px solid #6e2525;
+    border-radius: 4px;
+    padding: 20px;
+    box-shadow: 0 25px 50px rgba(0,0,0,0.9);
+    z-index: 100;
+    text-align: center;
+    visibility: hidden;
+    opacity: 0;
+    transform: translate(-50%, -65%);
+    clip-path: inset(-100px -100px 100% -100px);
+    transition: clip-path 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.15),
+                transform 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.15),
+                opacity 0.4s ease, 
+                visibility 0.6s;
+  }
+
+  .tolkien-tooltip-1.active {
+    visibility: visible;
+    opacity: 1;
+    transform: translate(-50%, -50%);
+    clip-path: inset(-100px -100px -100px -100px);
+  }
+
+  .tolkien-tooltip-1::before,
+  .tolkien-tooltip-1::after {
+    content: '';
+    position: absolute;
+    left: -8px; 
+    right: -8px;
+    height: 12px;
+    background: linear-gradient(180deg, #3b2a1a 0%, #8c7355 50%, #2b1a08 100%);
+    border: 1px solid #1a1107;
+    border-radius: 8px;
+    box-shadow: 0 5px 10px rgba(0,0,0,0.6);
+    z-index: 105;
+  }
+
+  .tolkien-tooltip-1::before {
+    top: -6px;
+  }
+
+  .tolkien-tooltip-1::after {
+    bottom: -6px;
+  }
+
+  .tolkien-tooltip-1 h4 {
+    font-family: 'Cinzel', serif;
+    margin: 0 0 10px 0;
+    color: #591c1c;
+    font-size: 17px;
+    font-weight: 900;
+    border-bottom: 1px dashed #a39274;
+    padding-bottom: 6px;
+  }
+
+.tolkien-tooltip-1 p {
+    margin: 0 0 18px 0;
+    color: #3b3228;
+    font-size: 13px;
+    line-height: 1.5;
+    max-height: 165px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .close-t-btn-1 {
+    background: #591c1c;
+    color: #d4c29d;
+    font-family: 'Cinzel', serif;
+    border: 1px solid #8c7355;
+    padding: 8px 18px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    letter-spacing: 1px;
+    border-radius: 2px;
+    transition: all 0.2s;
+  }
+  
+  .close-t-btn-1:hover { 
+    background: #7a2626; 
+    transform: scale(1.05);
+  }
+/* ΟΝΟΜΑΤΑ ΠΕΡΙΟΧΩΝ & 2.5D ΑΓΡΙΟΛΟΥΛΟΥΔΑ ΠΕΔΙΑΔΑΣ */
+#map-area .map-paper-text {
+  position: absolute;
+  font-family: 'Cinzel', serif;
+  font-weight: 900;
+  pointer-events: none;
+  z-index: 3;
+  text-transform: uppercase;
+  white-space: nowrap;
+  user-select: none;
+}
+
+#map-area .map-paper-text.label-pieria {
+  top: 23%;
+  left: 15px;
+  font-size: 20px;
+  letter-spacing: 5px;
+  color: #5c462e;
+  opacity: 0.55;
+  writing-mode: vertical-rl;
+  transform: rotate(180deg) translateY(50%);
+}
+
+#map-area .map-paper-text.label-thermaikos {
+  top: 33%;
+  right: 16px;
+  font-size: 21px;
+  letter-spacing: 7px;
+  color: #36525e;
+  opacity: 0.5;
+  writing-mode: vertical-rl;
+  transform: translateY(-50%);
+}
+
+#map-area .t-terrain-flowers {
+  position: absolute;
+  background-image: url("data:image/svg+xml,%3Csvg width='48' height='48' viewBox='0 0 48 48' xmlns='http://www.w3.org/2000/svg'%3E%3Cg stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 28 L12 17 M12 25 Q9.5 21.5 8 20 M12 24 Q14.5 20.5 16 19' stroke='%2333572b' stroke-width='1.2' fill='none'/%3E%3Ccircle cx='12' cy='15' r='2.8' fill='%23c84339' stroke='%232b1e14' stroke-width='0.9'/%3E%3Ccircle cx='10.2' cy='16.2' r='2' fill='%23d95348' stroke='%232b1e14' stroke-width='0.8'/%3E%3Ccircle cx='13.8' cy='16.2' r='2' fill='%23b5362d' stroke='%232b1e14' stroke-width='0.8'/%3E%3Ccircle cx='12' cy='15.8' r='0.9' fill='%23f2c94c'/%3E%3Cpath d='M34 38 L34 29 M34 35 Q32 32.5 30.8 31.5 M34 35 Q36 32.5 37.2 31.5' stroke='%2333572b' stroke-width='1.1' fill='none'/%3E%3Ccircle cx='34' cy='27.5' r='2.3' fill='%23dfb03b' stroke='%232b1e14' stroke-width='0.85'/%3E%3Ccircle cx='34' cy='27.5' r='0.8' fill='%237a4b1e'/%3E%3Cpath d='M23 13 L21.8 10 M24.2 13 L24.5 9.5 M25.5 13 L27 10.3' stroke='%238c7956' stroke-width='0.85' fill='none' opacity='0.7'/%3E%3Cpath d='M18 42 L17 39.5 M19.3 42 L19.6 39 M20.6 42 L21.8 39.8' stroke='%238c7956' stroke-width='0.85' fill='none' opacity='0.65'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 46px 46px;
+  pointer-events: none;
+  z-index: 1;
+}
+
+@media (max-width: 680px) {
+  .pieria-tolkien-widget-1 {
+    height: auto !important;
+    display: block !important;
+  }
+
+  .pt-title-1 {
+    font-size: 19px !important;
+    font-weight: 700 !important;
+    line-height: 1.3;
+  }
+
+  .pt-subtitle-1 {
+    font-size: 11px !important;
+  }
+
+  .tolkien-map-frame-1 {
+    --t25-scale: 0.78;
+    width: 100%;
+    height: auto !important;
+    position: relative !important;
+    top: auto !important;
+    left: auto !important;
+    aspect-ratio: 16 / 26 !important;
+  }
+
+  #map-area .t-terrain-flowers {
+    background-size: 36px 36px;
+  }
+
+  #map-area .t25-frame {
+    box-shadow: inset 0 0 0 2px #dfd0b2;
+  }
+  #map-area .t25-bar-n, #map-area .t25-bar-s { left: 10px; right: 10px; height: 4.5px; }
+  #map-area .t25-bar-n { top: 2px; }
+  #map-area .t25-bar-s { bottom: 2px; }
+  #map-area .t25-bar-w, #map-area .t25-bar-e { top: 10px; bottom: 10px; width: 4.5px; }
+  #map-area .t25-bar-w { left: 2px; }
+  #map-area .t25-bar-e { right: 2px; }
+  #map-area .t25-corner { width: 10px; height: 10px; }
+  #map-area .t25-corner.c-tl { top: 1px; left: 1px; }
+  #map-area .t25-corner.c-tr { top: 1px; right: 1px; }
+  #map-area .t25-corner.c-bl { bottom: 1px; left: 1px; }
+  #map-area .t25-corner.c-br { bottom: 1px; right: 1px; }
+
+  #map-area .t25-scale-box {
+    display: none;
+  }
+
+  #map-area .map-paper-text.label-pieria {
+    left: 9px;
+    font-size: 14px !important;
+    letter-spacing: 3px !important;
+  }
+  #map-area .map-paper-text.label-thermaikos {
+    right: 9px;
+    font-size: 14px !important;
+    letter-spacing: 4px !important;
+  }
+
+  #map-area .banner-label { font-size: 8px !important; padding: 3px 5px !important; }
+  #map-area .banner-peristasi .banner-label { font-size: 9px !important; }
+}
+
+@media (max-width: 480px) {
+  .tolkien-map-frame-1 {
+    --t25-scale: 0.63;
+  }
+}
+
+#map-area .t-banner.visited-banner {
+  opacity: 0.45 !important;
+  filter: grayscale(50%) !important;
+}
+
+#map-area .t-banner.visited-banner:hover {
+  opacity: 1 !important;
+  filter: none !important;
+}
