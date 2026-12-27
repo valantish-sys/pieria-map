@@ -1,0 +1,637 @@
+@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Lora:ital,wght@0,600;1,400&display=swap');
+
+ .pieria-tolkien-widget-1 {
+    width: 100%;
+    max-width: 680px;
+    margin-top: 10px;
+    margin-bottom: 10px;
+    margin-left: auto;
+    margin-right: auto;
+    background: #2b261f;
+    border: 4px solid #8c7355;
+    border-radius: 12px;
+    padding: 10px;
+    box-shadow: 0 15px 35px rgba(0,0,0,0.7), inset 0 0 15px rgba(0,0,0,0.8);
+    text-align: center;
+    font-family: 'Lora', serif;
+    position: relative;
+    box-sizing: border-box;
+  }
+
+  .pt-title-1 {
+    font-family: 'Cinzel', serif;
+    font-size: 24px;
+    font-weight: 900;
+    color: #d4c29d;
+    margin: 0;
+    letter-spacing: 2px;
+    text-shadow: 2px 2px 4px rgba(0,0,0,0.8);
+  }
+
+  .pt-subtitle-1 {
+    font-size: 13px;
+    color: #a39274;
+    font-style: italic;
+    margin-top: 4px;
+  }
+
+ /* ΤΟ ΧΑΡΤΙ ΠΕΡΓΑΜΗΝΗΣ */
+  .tolkien-map-frame-1 {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 11;
+    border: 3px solid #5c4a36;
+    border-radius: 4px;
+    box-shadow: inset 0 0 40px rgba(71, 52, 30, 0.6);
+    overflow: hidden;
+    background-color: #e3d8bc;
+    background-image: 
+      radial-gradient(circle at 50% 50%, transparent 60%, rgba(92, 74, 54, 0.4) 100%),
+      linear-gradient(rgba(181, 161, 126, 0.1) 2px, transparent 2px),
+      linear-gradient(90deg, rgba(181, 161, 126, 0.1) 2px, transparent 2px);
+    background-size: 100% 100%, 30px 30px, 30px 30px;
+  }
+
+/* CSS DRAWING: ΒΟΥΝΑ ΣΤΥΛ TOLKIEN */
+  #map-area .mountain-group {
+    position: absolute;
+    pointer-events: none;
+    filter: drop-shadow(5px 3px 2px rgba(0,0,0,0.25));
+  }
+
+  #map-area .t-peak {
+    position: absolute;
+    width: 0; height: 0;
+    border-left: 35px solid transparent;
+    border-right: 35px solid transparent;
+    border-bottom: 55px solid #4a525d;
+  }
+  
+  #map-area .t-peak::after {
+    content: '';
+    position: absolute;
+    top: 0; left: -12px;
+    width: 0; height: 0;
+    border-left: 12px solid transparent;
+    border-right: 12px solid transparent;
+    border-bottom: 22px solid #eef2f5;
+  }
+
+  /* ΠΙΝΕΖΕΣ - ΜΕΣΑΙΩΝΙΚΑ ΛΑΒΑΡΑ (Banners) */
+  #map-area .t-banner {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    cursor: pointer !important;
+    z-index: 20;
+    transition: transform 0.2s;
+  }
+
+  #map-area .t-banner:hover {
+    transform: translate(-50%, -60%) scale(1.15);
+    z-index: 50;
+  }
+
+  #map-area .banner-label {
+    background: #6e2525;
+    border: 1.5px solid #d4c29d;
+    color: #f7f4eb;
+    font-family: 'Cinzel', serif;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 4px 8px;
+    border-radius: 2px;
+    box-shadow: 2px 4px 6px rgba(0,0,0,0.4);
+    white-space: nowrap;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    letter-spacing: 0.5px;
+  }
+
+  /* ΠΕΡΙΣΤΑΣΗ: ΒΑΣΙΛΙΚΟ ΛΑΒΑΡΟ */
+  #map-area .banner-peristasi { z-index: 40; }
+  
+  #map-area .banner-peristasi .banner-label {
+    position: relative;
+    background: #c29b38;
+    color: #1a140c;
+    border: 2px solid #ffffff;
+    font-weight: 900;
+    box-shadow: 0 0 15px rgba(194, 155, 56, 0.8);
+  }
+
+  #map-area .banner-peristasi .banner-label::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: rgba(255, 250, 220, 0.24);
+    pointer-events: none;
+    opacity: 0;
+    animation: royal-pulse-1 2.5s infinite ease-in-out;
+  }
+
+  .pt-anim-paused-1 #map-area .banner-peristasi .banner-label::after {
+    animation-play-state: paused !important;
+  }
+
+  @keyframes royal-pulse-1 {
+    0%, 100% { opacity: 0; }
+    50% { opacity: 1; }
+  }
+
+  /* CSS DRAWING: ΔΕΝΤΡΑ (Στυλ Tolkien) */
+  #map-area .t-tree {
+    position: absolute;
+    width: 0; height: 0;
+    border-left: 8px solid transparent;
+    border-right: 8px solid transparent;
+    border-bottom: 20px solid #2b5736;
+  }
+  
+  #map-area .t-tree::after {
+    content: '';
+    position: absolute;
+    bottom: -24px; left: -2px;
+    width: 4px; height: 10px;
+    background: #5c4a36;
+  }
+
+  #map-area .tree-group {
+    position: absolute;
+    pointer-events: none;
+    z-index: 10;
+    filter: drop-shadow(2px 2px 1px rgba(0,0,0,0.2));
+  }
+
+  /* CSS DRAWING: ΒΑΡΚΕΣ (Στη Θάλασσα) */
+  #map-area .t-boat {
+    position: absolute;
+    width: 25px; height: 8px;
+    background: #5c4a36;
+    border-radius: 0 0 10px 10px;
+    filter: drop-shadow(2px 2px 2px rgba(0,0,0,0.3));
+    z-index: 15;
+    animation: t-boat-1 11s infinite ease-in-out;
+  }
+
+  #map-area .t-boat::before {
+    content: '';
+    position: absolute;
+    top: -10px; left: 10px;
+    width: 2px; height: 10px;
+    background: #5c4a36;
+  }
+
+  #map-area .t-boat::after {
+    content: '';
+    position: absolute;
+    top: -10px; left: 2px;
+    width: 0; height: 0;
+    border-left: 8px solid #f4ecd8;
+    border-bottom: 10px solid transparent;
+  }
+
+  /* ΤΟ ΣΧΗΜΑ ΤΟΥ ΓΛΑΡΟΥ */
+  #map-area .t-bird {
+    position: absolute;
+    width: 16px;
+    height: 7px;
+    z-index: 12; 
+    animation: t-flap-1 2.5s infinite ease-in-out;
+    opacity: 0.9;
+  }
+
+  #map-area .t-bird::before {
+    content: '';
+    position: absolute;
+    left: 0; top: 0;
+    width: 50%; height: 100%;
+    border-top: 2px solid #2b1a08;
+    border-right: 2px solid #2b1a08;
+    border-radius: 0 100% 0 0;
+  }
+
+  #map-area .t-bird::after {
+    content: '';
+    position: absolute;
+    right: 0; top: 0;
+    width: 50%; height: 100%;
+    border-top: 2px solid #2b1a08;
+    border-left: 2px solid #2b1a08;
+    border-radius: 100% 0 0 0;
+  }
+
+  @keyframes t-flap-1 {
+    0%, 100% { transform: scaleY(1) translateY(0px); }
+    50%      { transform: scaleY(0.4) translateY(-3px); }
+  }
+/* Εφαρμογή σε τάμπλετ και υπολογιστές (από 681px και πάνω) */
+@media (min-width: 681px) {
+  .tolkien-map-frame-1 {
+    aspect-ratio: 16 / 15;
+  }
+  .pieria-tolkien-widget-1 {
+    margin-top: 35px;
+  }
+}
+.tolkien-tt-img-1 {
+    width: 100%;
+    max-height: 130px;
+    object-fit: cover;
+    border: 2px solid #8c7355;
+    border-radius: 4px;
+    margin-bottom: 8px;
+    box-shadow: 0 4px 8px rgba(0,0,0,0.4);
+    filter: sepia(0.3) contrast(1.1);
+  }
+#map-area .hidden-group {
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 1.4s ease, visibility 1.4s;
+    pointer-events: none;
+}
+
+#map-area .visible-group {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+}
+
+#map-area .t-dolphin {
+  position: absolute;
+  width: 20px;
+  height: 10px;
+  background: #3a434c;
+  border-radius: 50% 50% 20% 20%;
+  transform: rotate(-15deg);
+  z-index: 15;
+  animation: dolphin-arc-1 15s infinite ease-in-out;
+}
+
+#map-area .t-dolphin::before {
+  content: '';
+  position: absolute;
+  top: -5px; left: 6px;
+  width: 6px; height: 6px;
+  background: #3a434c;
+  border-radius: 50% 50% 0 0;
+  clip-path: polygon(0 100%, 35% 0, 100% 100%);
+  transform: rotate(18deg);
+}
+
+#map-area .t-dolphin::after {
+  content: '';
+  position: absolute;
+  top: 2px; left: -5px;
+  width: 6px; height: 6px;
+  background: #3a434c;
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+}
+
+@keyframes dolphin-arc-1 {
+  0%   { transform: translateY(0) translateX(0) rotate(0deg); }
+  25%  { transform: translateY(-15px) translateX(10px) rotate(15deg); }
+  50%  { transform: translateY(0) translateX(20px) rotate(0deg); }
+  75%  { transform: translateY(-10px) translateX(10px) rotate(-10deg); }
+  100% { transform: translateY(0) translateX(0) rotate(0deg); }
+}
+
+@keyframes t-boat-1 {
+  0%   { transform: translateX(0px) translateY(0px) rotate(-3deg); }
+  10%  { transform: translateX(2px) translateY(-1px) rotate(-1deg); }
+  20%  { transform: translateX(5px) translateY(0px) rotate(2deg); }
+  30%  { transform: translateX(8px) translateY(-2px) rotate(0deg); }
+  40%  { transform: translateX(11px) translateY(-1px) rotate(3deg); }
+  50%  { transform: translateX(15px) translateY(0px) rotate(1deg); }
+  60%  { transform: translateX(11px) translateY(-2px) rotate(-2deg); }
+  70%  { transform: translateX(8px) translateY(-1px) rotate(2deg); }
+  80%  { transform: translateX(5px) translateY(0px) rotate(-1deg); }
+  90%  { transform: translateX(2px) translateY(-1px) rotate(1deg); }
+  100% { transform: translateX(0px) translateY(0px) rotate(-3deg); }
+}
+
+/* SVG ΠΟΤΑΜΙΑ */
+#map-area .tolkien-rivers-svg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 5;
+}
+
+#map-area .t-river-path {
+  fill: none;
+  stroke: #3a6b68;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(1px 1px 1px rgba(0,0,0,0.2));
+  opacity: 0.85;
+}
+
+#map-area .t-river-branch {
+  stroke-width: 1.8;
+  opacity: 0.75;
+}
+.pt-header-1 { 
+    margin-bottom: 16px; 
+    position: relative;
+  }
+  
+  .sound-toggle-btn-1 {
+    position: absolute;
+    top: 0px;
+    right: -7px;
+    background: transparent;
+    border: 1px solid #8c7355;
+    border-radius: 4px;
+    color: #d4c29d;
+    font-size: 16px;
+    cursor: pointer;
+    padding: 5px 5px;
+    transition: background 0.3s;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.5);
+  }
+  .sound-toggle-btn-1:hover { background: #591c1c; }
+@media (max-width: 768px) {
+  .pt-header-1 {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    text-align: center;
+    width: 100%;
+  }
+
+  .pt-title-1, .pt-subtitle-1 {
+    width: 100%;
+  }
+
+  .sound-toggle-btn-1 {
+    position: static !important;
+    margin-top: -45px;
+    margin-bottom: 2px;
+    align-self: flex-end;
+    padding: 5px 6px;
+  }
+}
+@media (min-width: 900px) {
+  .sound-toggle-btn-1 {
+    top: 30px;
+  }
+}
+
+/* === 🧭 ΠΥΞΙΔΑ ΧΑΡΤΗ === */
+#map-area .t-compass-container {
+  position: absolute;
+  bottom: 15px;
+  left: 0px;
+  width: 75px;
+  height: 75px;
+  z-index: 30;
+  pointer-events: none;
+  filter: drop-shadow(3px 5px 6px rgba(0,0,0,0.5));
+}
+
+@media (max-width: 680px) {
+  #map-area .t-compass-container {
+    width: 55px;
+    height: 55px;
+    bottom: 9px;
+    left: 0px;
+  }
+}
+/* === ΝΕΟ ΚΟΥΜΠΙ ΠΛΟΗΓΗΣΗΣ (Compact Έκδοση) === */
+.map-action-btn-1 {
+  width: 100%;
+  margin-top: 5px;
+  padding: 8px 18px;
+  background: linear-gradient(135deg, #591c1c 0%, #3a0e0e 100%);
+  color: #d4c29d;
+  font-family: 'Cinzel', serif;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  border: 1px solid #8c7355;
+  border-radius: 4px;
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.5), inset 0 0 6px rgba(0, 0, 0, 0.4);
+  cursor: pointer;
+  transition: all 0.2s ease;
+  text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.8);
+  box-sizing: border-box;
+}
+
+.map-action-btn-1:hover {
+  background: linear-gradient(135deg, #7a2626 0%, #4a1515 100%);
+  color: #f4ecd8;
+  border-color: #d4c29d;
+  box-shadow: 0 5px 10px rgba(0, 0, 0, 0.6), 0 0 8px rgba(212, 194, 157, 0.2);
+}
+
+.map-action-btn-1:active {
+  transform: translateY(1px);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
+}
+#map-area .compass-needle {
+    transform-origin: 50px 50px;
+    animation: magnetic-heavy-wobble-1 24s infinite ease-in-out;
+  }
+
+  @keyframes magnetic-heavy-wobble-1 {
+    0%   { transform: rotate(0deg); }
+    20%  { transform: rotate(50deg); }
+    50%  { transform: rotate(0deg); }
+    70%  { transform: rotate(-50deg); }
+    100% { transform: rotate(0deg); }
+  }
+
+/* === 📜 Η ΠΕΡΓΑΜΗΝΗ ΠΟΥ ΞΕΤΥΛΙΓΕΤΑΙ === */
+  .tolkien-tooltip-1 {
+    position: absolute;
+    top: 50%; left: 50%;
+    width: 82%;
+    max-width: 340px;
+    background: #f4ecd8;
+    border: 3px solid #6e2525;
+    border-radius: 4px;
+    padding: 20px;
+    box-shadow: 0 25px 50px rgba(0,0,0,0.9);
+    z-index: 100;
+    text-align: center;
+    visibility: hidden;
+    opacity: 0;
+    transform: translate(-50%, -65%);
+    clip-path: inset(-100px -100px 100% -100px);
+    transition: clip-path 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.15),
+                transform 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.15),
+                opacity 0.4s ease, 
+                visibility 0.6s;
+  }
+
+  .tolkien-tooltip-1.active {
+    visibility: visible;
+    opacity: 1;
+    transform: translate(-50%, -50%);
+    clip-path: inset(-100px -100px -100px -100px);
+  }
+
+  .tolkien-tooltip-1::before,
+  .tolkien-tooltip-1::after {
+    content: '';
+    position: absolute;
+    left: -8px; 
+    right: -8px;
+    height: 12px;
+    background: linear-gradient(180deg, #3b2a1a 0%, #8c7355 50%, #2b1a08 100%);
+    border: 1px solid #1a1107;
+    border-radius: 8px;
+    box-shadow: 0 5px 10px rgba(0,0,0,0.6);
+    z-index: 105;
+  }
+
+  .tolkien-tooltip-1::before {
+    top: -6px;
+  }
+
+  .tolkien-tooltip-1::after {
+    bottom: -6px;
+  }
+
+  .tolkien-tooltip-1 h4 {
+    font-family: 'Cinzel', serif;
+    margin: 0 0 10px 0;
+    color: #591c1c;
+    font-size: 17px;
+    font-weight: 900;
+    border-bottom: 1px dashed #a39274;
+    padding-bottom: 6px;
+  }
+
+  .tolkien-tooltip-1 p {
+    margin: 0 0 18px 0;
+    color: #3b3228;
+    font-size: 13px;
+    line-height: 1.5;
+  }
+
+  .close-t-btn-1 {
+    background: #591c1c;
+    color: #d4c29d;
+    font-family: 'Cinzel', serif;
+    border: 1px solid #8c7355;
+    padding: 8px 18px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    letter-spacing: 1px;
+    border-radius: 2px;
+    transition: all 0.2s;
+  }
+  
+  .close-t-btn-1:hover { 
+    background: #7a2626; 
+    transform: scale(1.05);
+  }
+/* ΟΝΟΜΑΤΑ ΠΕΡΙΟΧΩΝ ΕΝΣΩΜΑΤΩΜΕΝΑ ΣΤΟ ΧΑΡΤΙ */
+#map-area .map-paper-text {
+  position: absolute;
+  font-family: 'Cinzel', serif;
+  font-weight: 900;
+  color: #3b2a1a;
+  opacity: 0.25;
+  pointer-events: none;
+  z-index: 2;
+  text-transform: uppercase;
+  white-space: nowrap;
+  user-select: none;
+}
+
+@media (max-width: 480px) {
+  #map-area .map-paper-text { font-size: 16px !important; letter-spacing: 2px !important; }
+}
+
+#map-area .t-terrain-flowers {
+  position: absolute;
+  background-image: url("data:image/svg+xml,%3Csvg width='40' height='40' viewBox='0 0 40 40' xmlns='http://www.w3.org/2000/svg'%3E%3Cg stroke-width='1.2' stroke-linecap='round' stroke-linejoin='round' opacity='1'%3E%3Cpath d='M10 25 Q10 20 8 18 M10 25 Q11 19 13 17 M10 25 L10 15' stroke='%23194d22' fill='none'/%3E%3Cpath d='M10 15 C8 13, 7 11, 10 10 C13 11, 12 13, 10 15 M7 13 C6 15, 8 16, 10 15 C12 16, 14 15, 13 13' stroke='%231a1a1a' fill='%23e74c3c'/%3E%3Cpath d='M28 32 L28 26' stroke='%23194d22' fill='none'/%3E%3Cpath d='M28 26 C26 25, 26 23, 28 23 C30 23, 30 25, 28 26 M26 25 L30 25' stroke='%231a1a1a' fill='%23f1c40f'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 40px 40px;
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* CSS DRAWING: ΘΑΛΑΣΣΑ */
+#map-area .tolkien-sea {
+  position: absolute;
+  top: 0; right: 0;
+  width: 38%;
+  height: 100%;
+  background: transparent;
+  border-left: none;
+  box-shadow: none;
+  z-index: 1;
+}
+
+#map-area .tolkien-sea::before {
+  content: '';
+  position: absolute;
+  top: 0; right: 0;
+  width: 100%; height: 100%;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='seaGrad1' x1='0%25' y1='0%25' x2='100%25' y2='0%25'%3E%3Cstop offset='0%25' stop-color='%237092a1'/%3E%3Cstop offset='100%25' stop-color='%2384a5b3'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M15,0 C40,15 5,35 15,50 C25,65 0,80 15,95 C20,98 15,100 10,100 L100,100 L100,0 Z' fill='url(%23seaGrad1)'/%3E%3Cpath d='M15,0 C40,15 5,35 15,50 C25,65 0,80 15,95 C20,98 15,100 10,100' fill='none' stroke='%23d4c29d' stroke-width='3' opacity='0.7'/%3E%3Cpath d='M15,0 C40,15 5,35 15,50 C25,65 0,80 15,95 C20,98 15,100 10,100' fill='none' stroke='%232b1a08' stroke-width='1.2'/%3E%3Cpath d='M20,0 C45,15 10,35 20,50 C30,65 5,80 20,95 C25,98 20,100 15,100' fill='none' stroke='%23587b8a' stroke-width='0.6' stroke-dasharray='2 2'/%3E%3Cpath d='M25,0 C50,15 15,35 25,50 C35,65 10,80 25,95 C30,98 25,100 20,100' fill='none' stroke='%23587b8a' stroke-width='0.4' stroke-dasharray='1 3'/%3E%3C/svg%3E");
+  background-size: 100% 100%;
+  pointer-events: none;
+}
+
+#map-area .tolkien-sea::after {
+  content: '~   ~   ~\A  ~   ~   ~\A    ~   ~\A  ~   ~   ~\A    ~   ~\A  ~   ~   ~\A    ~   ~\A  ~   ~   ~\A    ~   ~\A  ~   ~   ~\A    ~   ~\A  ~   ~   ~\A    ~   ~\A  ~   ~   ~\A    ~   ~';
+  white-space: pre;
+  position: absolute;
+  top: 2%; left: 20%;
+  color: rgba(43, 65, 75, 0.3);
+  font-family: monospace;
+  font-size: 20px;
+  line-height: 40px;
+  pointer-events: none;
+}
+@media (max-width: 680px) {
+  .pieria-tolkien-widget-1 {
+    height: auto !important;
+    display: block !important;
+  }
+
+  .pt-title-1 { 
+    font-size: 19px !important; 
+    font-weight: 700 !important;
+    line-height: 1.3;
+  }
+  
+  .pt-subtitle-1 {
+    font-size: 11px !important;
+  }
+
+  .tolkien-map-frame-1 {
+    width: 100%;
+    height: auto !important;
+    position: relative !important;
+    top: auto !important;
+    left: auto !important;
+    aspect-ratio: 16 / 26 !important;
+  }
+
+  #map-area .banner-label { font-size: 8px !important; padding: 3px 5px !important; }
+  #map-area .banner-peristasi .banner-label { font-size: 9px !important; }
+}
+
+#map-area .t-banner.visited-banner {
+  opacity: 0.45 !important;
+  filter: grayscale(50%) !important;
+}
+
+#map-area .t-banner.visited-banner:hover {
+  opacity: 1 !important;
+  filter: grayscale(0%) !important;
+}
+
+#map-area .tree-group, #map-area .mountain-group {
+  contain: layout style;
+}
