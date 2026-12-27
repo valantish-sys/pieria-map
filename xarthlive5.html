@@ -1,0 +1,604 @@
+<div id="xarthslive-widget" class="pieria-tolkien-widget-1" data-no-lightbox="1">
+  
+ <div class="pt-header-1">
+    <div class="pt-title-1">🏘️🌲Πιερία: Γειτονιές της Ιστορίας</div>
+    <div class="pt-subtitle-1">Επιλέξτε ένα μέρος για να ξετυλίξετε τα μυστικά του.</div>
+    <button id="sound-btn-1" type="button" class="sound-toggle-btn-1" title="Ήχος Ναι/Όχι">🔊</button>
+  </div>
+
+  <div class="tolkien-map-frame-1" id="map-area">
+
+<!-- === 🧭 Η ΠΥΞΙΔΑ ΤΟΥ ΧΑΡΤΗ (Στατικό Καντράν + GPU Βελόνα) === -->
+    <div class="t-compass-container" style="filter: none;">
+      <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" style="position:absolute;top:0;left:0;width:100%;height:100%;filter:drop-shadow(3px 5px 6px rgba(0,0,0,0.5));">
+        <defs>
+          <linearGradient id="gold-carve-1" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#d4c29d"></stop>
+            <stop offset="50%" stop-color="#8c7355"></stop>
+            <stop offset="100%" stop-color="#3b2a1a"></stop>
+          </linearGradient>
+          <filter id="engraved-shadow-1" x="-20%" y="-20%" width="140%" height="140%">
+            <feDropShadow dx="1.5" dy="2.5" stdDeviation="2" flood-color="#1a1107" flood-opacity="0.85"></feDropShadow>
+          </filter>
+        </defs>
+
+        <circle cx="50" cy="50" r="46" fill="rgba(212, 194, 157, 0.5)" stroke="url(#gold-carve-1)" stroke-width="3" filter="url(#engraved-shadow-1)"></circle>
+        <circle cx="50" cy="50" r="40" fill="none" stroke="#4a3121" stroke-width="1.5" opacity="0.7"></circle>
+        <circle cx="50" cy="50" r="36" fill="none" stroke="url(#gold-carve-1)" stroke-width="2" stroke-dasharray="3 4"></circle>
+        <circle cx="50" cy="50" r="16" fill="none" stroke="#5c4a36" stroke-width="0.5" stroke-dasharray="1 2"></circle>
+
+        <g fill="#4a1515" font-family="'Cinzel', serif" font-size="13" font-weight="900" text-anchor="middle" dominant-baseline="central" filter="url(#engraved-shadow-1)">
+          <text x="50" y="12">Β</text>
+          <text x="50" y="88">Ν</text>
+          <text x="88" y="50">Α</text>
+          <text x="12" y="50">Δ</text>
+        </g>
+      </svg>
+
+      <svg class="compass-needle" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" style="position:absolute;top:0;left:0;width:100%;height:100%;transform-origin:50% 50%;will-change:transform;">
+        <defs>
+          <linearGradient id="gold-carve-1n" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#d4c29d"></stop>
+            <stop offset="50%" stop-color="#8c7355"></stop>
+            <stop offset="100%" stop-color="#3b2a1a"></stop>
+          </linearGradient>
+          <filter id="engraved-shadow-1n" x="-20%" y="-20%" width="140%" height="140%">
+            <feDropShadow dx="1.5" dy="2.5" stdDeviation="2" flood-color="#1a1107" flood-opacity="0.85"></feDropShadow>
+          </filter>
+        </defs>
+
+        <g filter="url(#engraved-shadow-1n)">
+          <g transform="translate(50 50) rotate(45) scale(0.65) translate(-50 -50)">
+            <path d="M50 50 L50 15 L55 50 Z" fill="#1a1107"></path>
+            <path d="M50 50 L50 15 L45 50 Z" fill="#634c32"></path>
+            <path d="M50 50 L85 50 L50 45 Z" fill="#634c32"></path>
+            <path d="M50 50 L85 50 L50 55 Z" fill="#1a1107"></path>
+            <path d="M50 50 L50 85 L55 50 Z" fill="#634c32"></path>
+            <path d="M50 50 L50 85 L45 50 Z" fill="#1a1107"></path>
+            <path d="M50 50 L15 50 L50 45 Z" fill="#1a1107"></path>
+            <path d="M50 50 L15 50 L50 55 Z" fill="#634c32"></path>
+          </g>
+
+          <g>
+            <path d="M50 50 L50 16 L56 50 Z" fill="#4a1515"></path>
+            <path d="M50 50 L50 16 L44 50 Z" fill="#9e2a2b"></path>
+            <path d="M50 50 L84 50 L50 44 Z" fill="url(#gold-carve-1n)"></path>
+            <path d="M50 50 L84 50 L50 56 Z" fill="#1a1107"></path>
+            <path d="M50 50 L50 84 L56 50 Z" fill="url(#gold-carve-1n)"></path>
+            <path d="M50 50 L50 84 L44 50 Z" fill="#1a1107"></path>
+            <path d="M50 50 L16 50 L50 44 Z" fill="#1a1107"></path>
+            <path d="M50 50 L16 50 L50 56 Z" fill="url(#gold-carve-1n)"></path>
+          </g>
+
+          <circle cx="50" cy="50" r="5" fill="#2b1a08" stroke="url(#gold-carve-1n)" stroke-width="1.5"></circle>
+          <circle cx="50" cy="50" r="2.5" fill="#f4ecd8"></circle>
+        </g>
+      </svg>
+    </div>
+
+    <!-- === ΕΝΙΑΙΟ ΣΤΑΤΙΚΟ ΕΔΑΦΟΣ (CACHED BITMAP LAYER 1ου ΧΑΡΤΗ) === -->
+    <div class="t-static-terrain-1">
+      <!-- Αγριολούλουδα πεδιάδας -->
+      <div class="t-terrain-flowers" style="top: 3%; left: 53.5%; width: 13%; height: 94%;"></div>
+
+      <!-- 2.5D ΧΑΡΤΟΓΡΑΦΙΚΟ ΥΠΟΒΑΘΡΟ: Λόφοι Προπόδων, Μονοπάτια Χωριών, Ποτάμια, Χτενισμένη Ακτή & Θερμαϊκός -->
+      <svg class="t25-base-svg" viewBox="0 0 680 468" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="t25-sea-grad-1" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#89abb9"></stop>
+            <stop offset="38%" stop-color="#7c9fad"></stop>
+            <stop offset="100%" stop-color="#6e909f"></stop>
+          </linearGradient>
+          <linearGradient id="t25-hill-grad-1" x1="30%" y1="0%" x2="70%" y2="100%">
+            <stop offset="0%" stop-color="#dfd0b0" stop-opacity="0.95"></stop>
+            <stop offset="55%" stop-color="#c8b086" stop-opacity="0.72"></stop>
+            <stop offset="100%" stop-color="#e8dcc0" stop-opacity="0"></stop>
+          </linearGradient>
+        </defs>
+
+        <!-- 1. ΑΝΑΓΛΥΦΟΙ 2.5D ΛΟΦΟΙ ΠΡΟΠΟΔΩΝ -->
+        <g class="t25-foothills">
+          <!-- Λιβάδι & Ρυάκια -->
+          <path d="M 56 106 Q 92 75 130 106 Z" fill="url(#t25-hill-grad-1)"></path>
+          <path d="M 104 113 Q 142 83 180 113 Z" fill="url(#t25-hill-grad-1)"></path>
+          <path d="M 56 106 Q 92 75 130 106 M 104 113 Q 142 83 180 113" fill="none" stroke="#634d35" stroke-width="1.25" stroke-linecap="round" vector-effect="non-scaling-stroke"></path>
+          <path d="M 96 89 Q 106 95 114 103 M 103 93 Q 112 98 119 104 M 146 95 Q 156 101 164 109 M 153 99 Q 162 104 169 110" fill="none" stroke="#755c40" stroke-width="0.9" stroke-linecap="round" opacity="0.65" vector-effect="non-scaling-stroke"></path>
+
+          <!-- Βόρειοι λόφοι προς Αιγίνιο & Κίτρος -->
+          <path d="M 294 94 Q 328 71 362 94 Z" fill="url(#t25-hill-grad-1)"></path>
+          <path d="M 322 107 Q 353 87 384 107 Z" fill="url(#t25-hill-grad-1)"></path>
+          <path d="M 294 94 Q 328 71 362 94 M 322 107 Q 353 87 384 107" fill="none" stroke="#634d35" stroke-width="1.15" stroke-linecap="round" opacity="0.85" vector-effect="non-scaling-stroke"></path>
+          <path d="M 332 81 Q 342 86 350 92 M 356 95 Q 365 100 372 105" fill="none" stroke="#755c40" stroke-width="0.85" stroke-linecap="round" opacity="0.6" vector-effect="non-scaling-stroke"></path>
+
+          <!-- Έλαφος, Ρητίνη & Μηλιά -->
+          <path d="M 70 172 Q 112 140 154 172 Z" fill="url(#t25-hill-grad-1)"></path>
+          <path d="M 132 181 Q 174 150 216 181 Z" fill="url(#t25-hill-grad-1)"></path>
+          <path d="M 188 172 Q 222 149 256 172 Z" fill="url(#t25-hill-grad-1)"></path>
+          <path d="M 70 172 Q 112 140 154 172 M 132 181 Q 174 150 216 181 M 188 172 Q 222 149 256 172" fill="none" stroke="#634d35" stroke-width="1.25" stroke-linecap="round" vector-effect="non-scaling-stroke"></path>
+          <path d="M 116 153 Q 128 160 138 169 M 124 158 Q 135 164 143 170 M 178 162 Q 190 169 199 178 M 186 167 Q 196 172 204 179 M 226 159 Q 236 164 244 170" fill="none" stroke="#755c40" stroke-width="0.9" stroke-linecap="round" opacity="0.65" vector-effect="non-scaling-stroke"></path>
+
+          <!-- Κεντρικοί πρόποδες (Κατερίνη - Κονταριώτισσα - Αγ. Δημήτριος) -->
+          <path d="M 176 263 Q 215 234 254 263 Z" fill="url(#t25-hill-grad-1)"></path>
+          <path d="M 230 273 Q 270 244 310 273 Z" fill="url(#t25-hill-grad-1)"></path>
+          <path d="M 152 283 Q 194 255 236 283 Z" fill="url(#t25-hill-grad-1)"></path>
+          <path d="M 208 293 Q 249 266 290 293 Z" fill="url(#t25-hill-grad-1)"></path>
+          <path d="M 176 263 Q 215 234 254 263 M 230 273 Q 270 244 310 273 M 152 283 Q 194 255 236 283 M 208 293 Q 249 266 290 293" fill="none" stroke="#634d35" stroke-width="1.25" stroke-linecap="round" vector-effect="non-scaling-stroke"></path>
+          <path d="M 218 246 Q 230 253 240 261 M 226 251 Q 236 256 245 262 M 274 256 Q 286 263 296 271 M 198 267 Q 210 274 220 281 M 252 278 Q 264 284 275 291" fill="none" stroke="#755c40" stroke-width="0.9" stroke-linecap="round" opacity="0.65" vector-effect="non-scaling-stroke"></path>
+
+          <!-- Νότιοι πρόποδες (Βροντού - Λιτόχωρο - Πλαταμώνας) -->
+          <path d="M 268 322 Q 304 297 340 322 Z" fill="url(#t25-hill-grad-1)"></path>
+          <path d="M 304 336 Q 336 314 368 336 Z" fill="url(#t25-hill-grad-1)"></path>
+          <path d="M 310 439 Q 346 416 382 439 Z" fill="url(#t25-hill-grad-1)"></path>
+          <path d="M 268 322 Q 304 297 340 322 M 304 336 Q 336 314 368 336 M 310 439 Q 346 416 382 439" fill="none" stroke="#634d35" stroke-width="1.15" stroke-linecap="round" opacity="0.88" vector-effect="non-scaling-stroke"></path>
+          <path d="M 308 308 Q 319 314 328 320 M 340 323 Q 350 328 358 334 M 350 426 Q 361 432 370 437" fill="none" stroke="#755c40" stroke-width="0.85" stroke-linecap="round" opacity="0.6" vector-effect="non-scaling-stroke"></path>
+        </g>
+
+        <!-- 2. ΠΑΛΙΑ ΜΟΝΟΠΑΤΙΑ ΟΙΚΙΣΜΩΝ ΠΙΕΡΙΑΣ -->
+        <g fill="none" stroke="#664d34" stroke-width="1.85" stroke-dasharray="6 6" stroke-linecap="round" opacity="0.58">
+          <!-- Αιγίνιο -> Μακρύγιαλος -> Ν. Τραπεζούντα -> Κατερίνη -> Περίσταση -> Λιτόχωρο -> Πλαταμώνας -->
+          <path d="M 388 47 Q 418 72, 428 98 Q 392 132, 354 159 Q 326 184, 306 206 Q 356 220, 401 234 Q 362 282, 333 332 Q 395 385, 442 435" vector-effect="non-scaling-stroke"></path>
+          <!-- Ορεινές διαδρομές: Κατερίνη -> Έλαφος -> Ρυάκια -> Λιβάδι & Ρητίνη -> Μηλιά -->
+          <path d="M 306 206 Q 286 165, 265 131 Q 228 112, 197 98 Q 178 72, 163 47" vector-effect="non-scaling-stroke"></path>
+          <path d="M 306 206 Q 238 182, 170 164 Q 134 178, 102 192" vector-effect="non-scaling-stroke"></path>
+        </g>
+
+        <!-- 3. 2.5D ΠΟΤΑΜΙΑ -->
+        <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M 210 110 C 260 90, 310 150, 473 130 M 136 225 C 200 260, 220 180, 290 230 S 380 290, 466 250 M 102 340 C 180 380, 260 300, 350 360 S 420 330, 454 360" stroke="#2c4b4e" stroke-width="4.5" opacity="0.85" vector-effect="non-scaling-stroke"></path>
+          <path d="M 210 160 C 230 180, 220 200, 240 212" stroke="#2c4b4e" stroke-width="3" opacity="0.8" vector-effect="non-scaling-stroke"></path>
+          <path d="M 210 110 C 260 90, 310 150, 473 130 M 136 225 C 200 260, 220 180, 290 230 S 380 290, 466 250 M 102 340 C 180 380, 260 300, 350 360 S 420 330, 454 360" stroke="#5c8e99" stroke-width="2.6" vector-effect="non-scaling-stroke"></path>
+          <path d="M 210 160 C 230 180, 220 200, 240 212" stroke="#5c8e99" stroke-width="1.6" vector-effect="non-scaling-stroke"></path>
+          <path d="M 210 110 C 260 90, 310 150, 473 130 M 136 225 C 200 260, 220 180, 290 230 S 380 290, 466 250 M 102 340 C 180 380, 260 300, 350 360 S 420 330, 454 360" stroke="#a9cfd8" stroke-width="0.85" opacity="0.7" vector-effect="non-scaling-stroke"></path>
+        </g>
+
+        <!-- 4. ΑΜΜΟΥΔΙΑ & ΧΤΕΝΙΣΜΕΝΗ ΑΚΤΟΓΡΑΜΜΗ -->
+        <path d="M 460 0 C 525 70, 435 164, 460 234 C 486 304, 422 374, 460 445 C 473 459, 460 468, 447 468" fill="none" stroke="#f4ebd4" stroke-width="10" opacity="0.8" vector-effect="non-scaling-stroke"></path>
+        <path d="M 456.5 0 C 521.5 70, 431.5 164, 456.5 234 C 482.5 304, 418.5 374, 456.5 445 C 469.5 459, 456.5 468, 443.5 468" fill="none" stroke="#5c4630" stroke-width="6.5" stroke-dasharray="1.15 3.6" opacity="0.52" vector-effect="non-scaling-stroke"></path>
+
+        <!-- 5. ΘΑΛΑΣΣΑ ΘΕΡΜΑΪΚΟΥ & ΡΗΧΑ ΝΕΡΑ -->
+        <path d="M 460 0 C 525 70, 435 164, 460 234 C 486 304, 422 374, 460 445 C 473 459, 460 468, 447 468 L 680 468 L 680 0 Z" fill="url(#t25-sea-grad-1)"></path>
+        <path d="M 465 0 C 530 70, 440 164, 465 234 C 491 304, 427 374, 465 445 C 478 459, 465 468, 452 468" fill="none" stroke="#b5d0db" stroke-width="1.3" opacity="0.65" vector-effect="non-scaling-stroke"></path>
+        <path d="M 470 0 C 535 70, 445 164, 470 234 C 496 304, 432 374, 470 445 C 483 459, 470 468, 457 468" fill="none" stroke="#4d6e7d" stroke-width="0.9" stroke-dasharray="9 4" opacity="0.5" vector-effect="non-scaling-stroke"></path>
+        <path d="M 478 0 C 543 70, 453 164, 478 234 C 504 304, 440 374, 478 445 C 491 459, 478 468, 465 468" fill="none" stroke="#4d6e7d" stroke-width="0.7" stroke-dasharray="4 6" opacity="0.38" vector-effect="non-scaling-stroke"></path>
+        <path d="M 460 0 C 525 70, 435 164, 460 234 C 486 304, 422 374, 460 445 C 473 459, 460 468, 447 468" fill="none" stroke="#332214" stroke-width="1.9" vector-effect="non-scaling-stroke"></path>
+
+        <!-- 6. ΔΙΑΝΥΣΜΑΤΙΚΑ ΚΥΜΑΤΑΚΙΑ ΘΑΛΑΣΣΑΣ -->
+        <g fill="none" stroke="#3b5a68" stroke-width="1.2" stroke-linecap="round" opacity="0.48">
+          <path d="M 505 34 q 3 -2.5 6 0 t 6 0 M 566 28 q 3 -2.5 6 0 t 6 0 M 618 46 q 3 -2.5 6 0 t 6 0" vector-effect="non-scaling-stroke"></path>
+          <path d="M 532 74 q 3 -2.5 6 0 t 6 0 M 595 82 q 3 -2.5 6 0 t 6 0 M 498 116 q 3 -2.5 6 0 t 6 0" vector-effect="non-scaling-stroke"></path>
+          <path d="M 558 124 q 3 -2.5 6 0 t 6 0 M 614 134 q 3 -2.5 6 0 t 6 0 M 486 168 q 3 -2.5 6 0 t 6 0" vector-effect="non-scaling-stroke"></path>
+          <path d="M 544 176 q 3 -2.5 6 0 t 6 0 M 602 186 q 3 -2.5 6 0 t 6 0 M 506 218 q 3 -2.5 6 0 t 6 0" vector-effect="non-scaling-stroke"></path>
+          <path d="M 568 228 q 3 -2.5 6 0 t 6 0 M 622 246 q 3 -2.5 6 0 t 6 0 M 496 272 q 3 -2.5 6 0 t 6 0" vector-effect="non-scaling-stroke"></path>
+          <path d="M 552 284 q 3 -2.5 6 0 t 6 0 M 608 298 q 3 -2.5 6 0 t 6 0 M 486 332 q 3 -2.5 6 0 t 6 0" vector-effect="non-scaling-stroke"></path>
+          <path d="M 542 344 q 3 -2.5 6 0 t 6 0 M 598 356 q 3 -2.5 6 0 t 6 0 M 494 392 q 3 -2.5 6 0 t 6 0" vector-effect="non-scaling-stroke"></path>
+          <path d="M 548 404 q 3 -2.5 6 0 t 6 0 M 508 442 q 3 -2.5 6 0 t 6 0" vector-effect="non-scaling-stroke"></path>
+        </g>
+      </svg>
+
+      <!-- ΟΝΟΜΑΤΑ ΠΕΡΙΟΧΩΝ ΠΑΝΩ ΣΤΟ ΧΑΡΤΙ -->
+      <div class="map-paper-text label-pieria">ΠΙΕΡΙΑ ΟΡΗ</div>
+      <div class="map-paper-text label-thermaikos">ΘΕΡΜΑΪΚΟΣ</div>
+
+      <!-- ΔΙΠΛΗ ΧΑΡΤΟΓΡΑΦΙΚΗ ΜΠΟΡΝΤΟΥΡΑ & 4 ΓΩΝΙΕΣ -->
+      <div class="t25-frame">
+        <div class="t25-bar t25-bar-n"></div>
+        <div class="t25-bar t25-bar-s"></div>
+        <div class="t25-bar t25-bar-w"></div>
+        <div class="t25-bar t25-bar-e"></div>
+        <div class="t25-corner c-tl"></div>
+        <div class="t25-corner c-tr"></div>
+        <div class="t25-corner c-bl"></div>
+        <div class="t25-corner c-br"></div>
+      </div>
+
+      <!-- ΚΛΙΜΑΚΑ ΧΙΛΙΟΜΕΤΡΩΝ (Tablet & Desktop) -->
+      <div class="t25-scale-box">
+        <div class="t25-sc-title">ΚΛΙΜΑΚΑ / SCALE</div>
+        <div class="t25-sc-nums"><span>0</span><span>5</span><span>10</span></div>
+        <div class="t25-sc-bar"></div>
+        <div class="t25-sc-unit">χλμ / km</div>
+      </div>
+
+      <!-- ΒΙΒΛΙΟΘΗΚΗ 2.5D ΣΥΜΒΟΛΩΝ 1ου ΧΑΡΤΗ -->
+      <svg class="t25-defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <defs>
+          <linearGradient id="t25-rock-lit-1" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#a2adb5"></stop>
+            <stop offset="100%" stop-color="#7a8690"></stop>
+          </linearGradient>
+          <linearGradient id="t25-rock-mid-1" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#7f8b94"></stop>
+            <stop offset="100%" stop-color="#5e6973"></stop>
+          </linearGradient>
+          <linearGradient id="t25-rock-dark-1" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#606c76"></stop>
+            <stop offset="100%" stop-color="#3f4850"></stop>
+          </linearGradient>
+          <linearGradient id="t25-canopy-grad-1" x1="35%" y1="0%" x2="65%" y2="100%">
+            <stop offset="0%" stop-color="#89a860"></stop>
+            <stop offset="52%" stop-color="#6b8a48"></stop>
+            <stop offset="100%" stop-color="#4b6733"></stop>
+          </linearGradient>
+
+          <g id="t25-p1-1">
+            <ellipse cx="20.8" cy="49.5" rx="9.5" ry="2.8" fill="#8c7754" opacity="0.4"></ellipse>
+            <path d="M 18.4 41 L 21.6 41 L 22.2 50 L 17.8 50 Z" fill="#5c3e26" stroke="#26190e" stroke-width="0.9"></path>
+            <path d="M 20 22 L 6.5 42.5 Q 13.5 44.6 20 42.8 Z" fill="#558248"></path>
+            <path d="M 20 22 L 20 42.8 Q 26.5 44.6 33.5 42.5 Z" fill="#335931"></path>
+            <path d="M 20 22 L 6.5 42.5 Q 13.5 44.6 20 42.8 Q 26.5 44.6 33.5 42.5 Z" fill="none" stroke="#1e2d1c" stroke-width="1.05" stroke-linejoin="round"></path>
+            <path d="M 20 12 L 8.8 30.8 Q 14.5 32.6 20 31 Z" fill="#629152"></path>
+            <path d="M 20 12 L 20 31 Q 25.5 32.6 31.2 30.8 Z" fill="#3b6637"></path>
+            <path d="M 20 12 L 8.8 30.8 Q 14.5 32.6 20 31 Q 25.5 32.6 31.2 30.8 Z" fill="none" stroke="#1e2d1c" stroke-width="1.05" stroke-linejoin="round"></path>
+            <path d="M 20 3 L 11.8 19.2 Q 16 20.8 20 19.5 Z" fill="#6f9f5d"></path>
+            <path d="M 20 3 L 20 19.5 Q 24 20.8 28.2 19.2 Z" fill="#43723e"></path>
+            <path d="M 20 3 L 11.8 19.2 Q 16 20.8 20 19.5 Q 24 20.8 28.2 19.2 Z" fill="none" stroke="#1e2d1c" stroke-width="1.05" stroke-linejoin="round"></path>
+          </g>
+
+          <g id="t25-p2-1">
+            <ellipse cx="20.8" cy="49.5" rx="9" ry="2.6" fill="#8c7754" opacity="0.38"></ellipse>
+            <path d="M 18.5 41 L 21.5 41 L 22 50 L 18 50 Z" fill="#543822" stroke="#26190e" stroke-width="0.9"></path>
+            <path d="M 20 23 L 7.2 42.5 Q 13.8 44.4 20 42.7 Z" fill="#4b7641"></path>
+            <path d="M 20 23 L 20 42.7 Q 26.2 44.4 32.8 42.5 Z" fill="#2b4d2a"></path>
+            <path d="M 20 23 L 7.2 42.5 Q 13.8 44.4 20 42.7 Q 26.2 44.4 32.8 42.5 Z" fill="none" stroke="#1c291a" stroke-width="1.05" stroke-linejoin="round"></path>
+            <path d="M 20 13 L 9.5 31 Q 14.8 32.6 20 31.1 Z" fill="#578449"></path>
+            <path d="M 20 13 L 20 31.1 Q 25.2 32.6 30.5 31 Z" fill="#335931"></path>
+            <path d="M 20 13 L 9.5 31 Q 14.8 32.6 20 31.1 Q 25.2 32.6 30.5 31 Z" fill="none" stroke="#1c291a" stroke-width="1.05" stroke-linejoin="round"></path>
+            <path d="M 20 4 L 12.2 19.4 Q 16.2 20.8 20 19.6 Z" fill="#639253"></path>
+            <path d="M 20 4 L 20 19.6 Q 23.8 20.8 27.8 19.4 Z" fill="#3b6537"></path>
+            <path d="M 20 4 L 12.2 19.4 Q 16.2 20.8 20 19.6 Q 23.8 20.8 27.8 19.4 Z" fill="none" stroke="#1c291a" stroke-width="1.05" stroke-linejoin="round"></path>
+          </g>
+
+          <symbol id="t25-pines-pair-1" viewBox="0 0 68 70">
+            <use href="#t25-p2-1" transform="translate(4, 6) scale(0.95)"></use>
+            <use href="#t25-p1-1" transform="translate(25, 14) scale(1.04)"></use>
+          </symbol>
+
+          <symbol id="t25-pines-trio-1" viewBox="0 0 96 78">
+            <use href="#t25-p2-1" transform="translate(26, 2) scale(0.96)"></use>
+            <use href="#t25-p1-1" transform="translate(4, 15) scale(1.04)"></use>
+            <use href="#t25-p2-1" transform="translate(49, 19) scale(1.02)"></use>
+          </symbol>
+
+          <symbol id="t25-pines-quartet-1" viewBox="0 0 118 86">
+            <use href="#t25-p2-1" transform="translate(22, 2) scale(0.94)"></use>
+            <use href="#t25-p1-1" transform="translate(56, 5) scale(0.98)"></use>
+            <use href="#t25-p1-1" transform="translate(4, 21) scale(1.05)"></use>
+            <use href="#t25-p2-1" transform="translate(72, 25) scale(1.04)"></use>
+            <use href="#t25-p1-1" transform="translate(38, 28) scale(1.08)"></use>
+          </symbol>
+
+          <symbol id="t25-pines-line-1" viewBox="0 0 132 76">
+            <use href="#t25-p2-1" transform="translate(4, 6) scale(0.94)"></use>
+            <use href="#t25-p1-1" transform="translate(34, 13) scale(1.02)"></use>
+            <use href="#t25-p2-1" transform="translate(64, 9) scale(0.96)"></use>
+            <use href="#t25-p1-1" transform="translate(91, 18) scale(1.04)"></use>
+          </symbol>
+
+          <symbol id="t25-canopy-wide-1" viewBox="0 0 210 108">
+            <ellipse cx="105" cy="83" rx="92" ry="18" fill="#b49e77" opacity="0.48"></ellipse>
+            <g fill="#593c24" stroke="#26190e" stroke-width="0.9">
+              <rect x="34" y="75" width="4.5" height="12" rx="1"></rect>
+              <rect x="64" y="79" width="5" height="13" rx="1"></rect>
+              <rect x="98" y="81" width="5" height="13" rx="1"></rect>
+              <rect x="134" y="79" width="5" height="13" rx="1"></rect>
+              <rect x="166" y="74" width="4.5" height="12" rx="1"></rect>
+            </g>
+            <path d="M 22 72 C 10 70, 8 54, 20 47 C 19 34, 34 25, 48 30 C 55 17, 76 14, 89 24 C 101 12, 125 13, 136 26 C 150 18, 171 23, 176 37 C 191 39, 198 54, 188 66 C 193 77, 178 85, 163 81 C 152 89, 131 89, 120 82 C 106 91, 82 90, 70 82 C 55 88, 33 85, 22 72 Z" fill="url(#t25-canopy-grad-1)" stroke="#26351c" stroke-width="1.35" stroke-linejoin="round"></path>
+            <path d="M 24 69 C 38 78, 56 78, 70 72 C 84 80, 106 80, 120 72 C 133 79, 152 79, 163 71 C 175 75, 186 70, 187 63 C 191 75, 177 83, 163 80 C 151 88, 131 88, 120 81 C 106 90, 82 89, 70 81 C 55 87, 34 84, 24 69 Z" fill="#3a5227" opacity="0.45"></path>
+            <g fill="none" stroke="#9db972" stroke-width="1.3" stroke-linecap="round" opacity="0.72">
+              <path d="M 38 44 Q 50 34 63 43"></path>
+              <path d="M 76 36 Q 91 25 106 36"></path>
+              <path d="M 118 39 Q 133 29 147 40"></path>
+              <path d="M 56 59 Q 71 49 86 59"></path>
+              <path d="M 104 57 Q 120 47 135 58"></path>
+              <path d="M 148 55 Q 162 46 174 56"></path>
+            </g>
+            <g fill="none" stroke="#2a3b1f" stroke-width="1.15" stroke-linecap="round" opacity="0.65">
+              <path d="M 35 51 Q 49 59 64 50"></path>
+              <path d="M 75 44 Q 91 53 107 43"></path>
+              <path d="M 118 47 Q 133 55 148 46"></path>
+              <path d="M 54 67 Q 71 75 87 66"></path>
+              <path d="M 103 65 Q 120 73 136 64"></path>
+            </g>
+          </symbol>
+
+          <symbol id="t25-canopy-round-1" viewBox="0 0 150 108">
+            <ellipse cx="75" cy="84" rx="62" ry="17" fill="#b49e77" opacity="0.5"></ellipse>
+            <g fill="#593c24" stroke="#26190e" stroke-width="0.9">
+              <rect x="38" y="77" width="4.5" height="12" rx="1"></rect>
+              <rect x="72" y="81" width="5" height="13" rx="1"></rect>
+              <rect x="105" y="77" width="4.5" height="12" rx="1"></rect>
+            </g>
+            <path d="M 22 68 C 10 62, 12 44, 25 39 C 26 24, 43 16, 57 22 C 68 11, 91 12, 101 24 C 116 20, 132 31, 130 45 C 141 52, 139 69, 126 75 C 120 87, 99 90, 87 83 C 74 91, 52 90, 41 81 C 28 84, 19 77, 22 68 Z" fill="url(#t25-canopy-grad-1)" stroke="#26351c" stroke-width="1.35" stroke-linejoin="round"></path>
+            <path d="M 24 66 C 36 75, 53 76, 66 70 C 79 78, 99 77, 112 69 C 120 73, 128 70, 130 64 C 131 74, 121 84, 107 83 C 96 88, 88 85, 85 82 C 72 90, 52 89, 41 80 C 29 83, 21 75, 24 66 Z" fill="#3a5227" opacity="0.45"></path>
+            <g fill="none" stroke="#9db972" stroke-width="1.3" stroke-linecap="round" opacity="0.74">
+              <path d="M 36 42 Q 49 31 63 41"></path>
+              <path d="M 74 34 Q 89 24 103 35"></path>
+              <path d="M 48 59 Q 64 48 80 59"></path>
+              <path d="M 88 56 Q 103 46 117 57"></path>
+            </g>
+            <g fill="none" stroke="#2a3b1f" stroke-width="1.15" stroke-linecap="round" opacity="0.65">
+              <path d="M 35 49 Q 49 57 64 48"></path>
+              <path d="M 73 42 Q 89 50 104 41"></path>
+              <path d="M 47 66 Q 64 74 81 65"></path>
+              <path d="M 87 63 Q 103 71 118 62"></path>
+            </g>
+          </symbol>
+
+          <symbol id="t25-canopy-slope-1" viewBox="0 0 185 112">
+            <ellipse cx="94" cy="86" rx="78" ry="18" fill="#b49e77" opacity="0.48"></ellipse>
+            <g fill="#593c24" stroke="#26190e" stroke-width="0.9">
+              <rect x="34" y="72" width="4.5" height="12" rx="1"></rect>
+              <rect x="68" y="79" width="5" height="13" rx="1"></rect>
+              <rect x="106" y="83" width="5" height="13" rx="1"></rect>
+              <rect x="142" y="80" width="4.5" height="12" rx="1"></rect>
+            </g>
+            <path d="M 18 62 C 8 55, 11 38, 25 34 C 28 19, 47 12, 62 20 C 75 11, 98 15, 107 28 C 122 23, 141 31, 144 45 C 160 45, 173 58, 166 72 C 168 84, 151 91, 137 85 C 124 93, 102 93, 90 85 C 74 91, 52 87, 43 77 C 29 79, 17 72, 18 62 Z" fill="url(#t25-canopy-grad-1)" stroke="#26351c" stroke-width="1.35" stroke-linejoin="round"></path>
+            <g fill="none" stroke="#9db972" stroke-width="1.3" stroke-linecap="round" opacity="0.72">
+              <path d="M 34 36 Q 48 26 62 36"></path>
+              <path d="M 72 39 Q 88 28 103 39"></path>
+              <path d="M 52 56 Q 68 46 84 56"></path>
+              <path d="M 102 57 Q 118 47 134 57"></path>
+              <path d="M 126 68 Q 141 59 154 68"></path>
+            </g>
+            <g fill="none" stroke="#2a3b1f" stroke-width="1.15" stroke-linecap="round" opacity="0.65">
+              <path d="M 33 43 Q 48 51 63 42"></path>
+              <path d="M 71 46 Q 88 54 104 45"></path>
+              <path d="M 51 63 Q 68 71 85 62"></path>
+              <path d="M 101 64 Q 118 72 135 63"></path>
+            </g>
+          </symbol>
+
+          <symbol id="t25-mtn-pieria-top-1" viewBox="0 0 215 122">
+            <ellipse cx="108" cy="103" rx="96" ry="14" fill="#c5af8a" opacity="0.54"></ellipse>
+            <path d="M 52 24 L 8 98 L 50 100 L 55 64 L 48 44 Z" fill="url(#t25-rock-lit-1)"></path>
+            <path d="M 52 24 L 48 44 L 55 64 L 50 100 L 96 98 Z" fill="url(#t25-rock-dark-1)"></path>
+            <path d="M 52 24 L 33 56 L 42 50 L 49 57 L 48 44 Z" fill="#f7f9fa"></path>
+            <path d="M 52 24 L 48 44 L 49 57 L 58 49 L 68 55 Z" fill="#cdd9e0"></path>
+            <path d="M 8 98 L 52 24 L 96 98 M 52 24 L 48 44 L 55 64 L 50 100" fill="none" stroke="#2a2521" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"></path>
+            <path d="M 158 20 L 112 98 L 156 100 L 152 66 L 161 43 Z" fill="url(#t25-rock-lit-1)"></path>
+            <path d="M 158 20 L 161 43 L 152 66 L 156 100 L 204 98 Z" fill="url(#t25-rock-dark-1)"></path>
+            <path d="M 158 20 L 138 53 L 148 47 L 156 55 L 161 43 Z" fill="#f7f9fa"></path>
+            <path d="M 158 20 L 161 43 L 156 55 L 166 48 L 176 54 Z" fill="#cdd9e0"></path>
+            <path d="M 112 98 L 158 20 L 204 98 M 158 20 L 161 43 L 152 66 L 156 100" fill="none" stroke="#2a2521" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"></path>
+            <path d="M 105 10 L 42 108 L 103 110 L 109 74 L 99 44 Z" fill="url(#t25-rock-lit-1)"></path>
+            <path d="M 105 10 L 99 44 L 109 74 L 103 110 L 170 108 Z" fill="url(#t25-rock-dark-1)"></path>
+            <path d="M 105 10 L 80 49 L 90 42 L 99 52 L 99 44 Z" fill="#ffffff"></path>
+            <path d="M 105 10 L 99 44 L 99 52 L 111 43 L 120 51 L 129 47 Z" fill="#cfdbe2"></path>
+            <path d="M 76 74 L 54 108 M 109 74 L 136 108" fill="none" stroke="#2a2521" stroke-width="1.1" stroke-linecap="round" opacity="0.75"></path>
+            <path d="M 112 56 L 128 72 M 114 66 L 136 88 M 112 80 L 134 101 M 58 58 L 72 74 M 164 56 L 182 76" fill="none" stroke="#2b3036" stroke-width="0.9" stroke-linecap="round" opacity="0.6"></path>
+            <path d="M 42 108 L 105 10 L 170 108 M 105 10 L 99 44 L 109 74 L 103 110" fill="none" stroke="#26211d" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"></path>
+          </symbol>
+
+          <symbol id="t25-mtn-ridge-duo-1" viewBox="0 0 178 110">
+            <ellipse cx="90" cy="94" rx="78" ry="13" fill="#c5af8a" opacity="0.52"></ellipse>
+            <path d="M 122 20 L 76 95 L 120 97 L 126 60 L 118 40 Z" fill="url(#t25-rock-lit-1)"></path>
+            <path d="M 122 20 L 118 40 L 126 60 L 120 97 L 168 95 Z" fill="url(#t25-rock-dark-1)"></path>
+            <path d="M 122 20 L 103 51 L 112 45 L 118 52 L 118 40 Z" fill="#f7f9fa"></path>
+            <path d="M 122 20 L 118 40 L 118 52 L 129 45 L 139 51 Z" fill="#cdd9e0"></path>
+            <path d="M 76 95 L 122 20 L 168 95 M 122 20 L 118 40 L 126 60 L 120 97" fill="none" stroke="#2a2521" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"></path>
+            <path d="M 64 12 L 10 99 L 62 101 L 69 68 L 59 40 Z" fill="url(#t25-rock-lit-1)"></path>
+            <path d="M 64 12 L 59 40 L 69 68 L 62 101 L 120 99 Z" fill="url(#t25-rock-dark-1)"></path>
+            <path d="M 64 12 L 42 48 L 51 42 L 59 50 L 59 40 Z" fill="#ffffff"></path>
+            <path d="M 64 12 L 59 40 L 59 50 L 70 42 L 83 49 Z" fill="#cfdbe2"></path>
+            <path d="M 71 54 L 90 74 M 72 68 L 96 91 M 128 54 L 146 74" fill="none" stroke="#2b3036" stroke-width="0.9" stroke-linecap="round" opacity="0.6"></path>
+            <path d="M 10 99 L 64 12 L 120 99 M 64 12 L 59 40 L 69 68 L 62 101" fill="none" stroke="#26211d" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"></path>
+          </symbol>
+
+          <symbol id="t25-mtn-olympus-grand-1" viewBox="0 0 235 136">
+            <ellipse cx="118" cy="116" rx="106" ry="16" fill="#c2ab83" opacity="0.56"></ellipse>
+            <path d="M 52 28 L 8 108 L 50 110 L 56 70 L 48 48 Z" fill="url(#t25-rock-lit-1)"></path>
+            <path d="M 52 28 L 48 48 L 56 70 L 50 110 L 96 108 Z" fill="url(#t25-rock-dark-1)"></path>
+            <path d="M 52 28 L 34 60 L 43 53 L 49 60 L 48 48 Z" fill="#f7f9fa"></path>
+            <path d="M 52 28 L 48 48 L 49 60 L 59 52 L 69 58 Z" fill="#cdd9e0"></path>
+            <path d="M 8 108 L 52 28 L 96 108 M 52 28 L 48 48 L 56 70" fill="none" stroke="#2a2521" stroke-width="1.3" stroke-linejoin="round"></path>
+            <path d="M 178 24 L 130 108 L 176 110 L 171 68 L 181 45 Z" fill="url(#t25-rock-lit-1)"></path>
+            <path d="M 178 24 L 181 45 L 171 68 L 176 110 L 226 108 Z" fill="url(#t25-rock-dark-1)"></path>
+            <path d="M 178 24 L 158 58 L 168 51 L 176 59 L 181 45 Z" fill="#f7f9fa"></path>
+            <path d="M 178 24 L 181 45 L 176 59 L 187 51 L 198 58 Z" fill="#cdd9e0"></path>
+            <path d="M 130 108 L 178 24 L 226 108 M 178 24 L 181 45 L 171 68" fill="none" stroke="#2a2521" stroke-width="1.3" stroke-linejoin="round"></path>
+            <path d="M 114 7 L 40 120 L 111 122 L 119 80 L 107 44 Z" fill="url(#t25-rock-lit-1)"></path>
+            <path d="M 114 7 L 107 44 L 119 80 L 111 122 L 190 120 Z" fill="url(#t25-rock-dark-1)"></path>
+            <path d="M 114 7 L 84 53 L 96 45 L 107 57 L 107 44 Z" fill="#ffffff"></path>
+            <path d="M 114 7 L 107 44 L 107 57 L 120 46 L 130 55 L 142 49 Z" fill="#cfdbe2"></path>
+            <path d="M 120 58 L 142 80 M 122 72 L 150 99 M 119 88 L 146 114 M 84 76 L 58 116" fill="none" stroke="#292e33" stroke-width="0.95" stroke-linecap="round" opacity="0.65"></path>
+            <path d="M 40 120 L 114 7 L 190 120 M 114 7 L 107 44 L 119 80 L 111 122" fill="none" stroke="#241f1b" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path>
+            <path d="M 76 62 L 32 122 L 75 123 L 80 92 Z" fill="url(#t25-rock-mid-1)"></path>
+            <path d="M 76 62 L 80 92 L 75 123 L 116 122 Z" fill="url(#t25-rock-dark-1)"></path>
+            <path d="M 32 122 L 76 62 L 116 122 M 76 62 L 80 92 L 75 123" fill="none" stroke="#26211d" stroke-width="1.25" stroke-linejoin="round"></path>
+          </symbol>
+
+          <symbol id="t25-mtn-olympus-south-1" viewBox="0 0 195 112">
+            <ellipse cx="98" cy="96" rx="86" ry="13" fill="#c5af8a" opacity="0.54"></ellipse>
+            <path d="M 68 22 L 14 100 L 66 102 L 72 64 L 64 43 Z" fill="url(#t25-rock-lit-1)"></path>
+            <path d="M 68 22 L 64 43 L 72 64 L 66 102 L 116 100 Z" fill="url(#t25-rock-dark-1)"></path>
+            <path d="M 68 22 L 47 53 L 57 47 L 64 54 L 64 43 Z" fill="#f7f9fa"></path>
+            <path d="M 68 22 L 64 43 L 64 54 L 75 46 L 85 52 Z" fill="#cdd9e0"></path>
+            <path d="M 14 100 L 68 22 L 116 100 M 68 22 L 64 43 L 72 64" fill="none" stroke="#2a2521" stroke-width="1.35" stroke-linejoin="round"></path>
+            <path d="M 126 12 L 68 103 L 124 105 L 131 68 L 121 41 Z" fill="url(#t25-rock-lit-1)"></path>
+            <path d="M 126 12 L 121 41 L 131 68 L 124 105 L 182 103 Z" fill="url(#t25-rock-dark-1)"></path>
+            <path d="M 126 12 L 102 50 L 112 43 L 121 52 L 121 41 Z" fill="#ffffff"></path>
+            <path d="M 126 12 L 121 41 L 121 52 L 133 44 L 146 51 Z" fill="#cfdbe2"></path>
+            <path d="M 133 56 L 154 78 M 134 71 L 158 95" fill="none" stroke="#2b3036" stroke-width="0.9" stroke-linecap="round" opacity="0.62"></path>
+            <path d="M 68 103 L 126 12 L 182 103 M 126 12 L 121 41 L 131 68 L 124 105" fill="none" stroke="#241f1b" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"></path>
+          </symbol>
+        </defs>
+      </svg>
+
+      <!-- Α. ΕΝΩΜΕΝΟΙ 2.5D ΦΟΥΣΚΩΤΟΙ ΘΟΛΟΙ ΔΑΣΟΥΣ (Πρoσαρμοσμένοι στα ορεινά & ημιορεινά χωριά) -->
+      <svg class="t25-stamp t25-canopy" style="top: 8.5%; left: 33.5%; --w: 168px; --h: 86px;"><use href="#t25-canopy-wide-1"></use></svg>
+      <svg class="t25-stamp t25-canopy" style="top: 17.5%; left: 32%; --w: 166px; --h: 96px;"><use href="#t25-canopy-slope-1"></use></svg>
+      <svg class="t25-stamp t25-canopy" style="top: 23.5%; left: 42.5%; --w: 150px; --h: 80px;"><use href="#t25-canopy-wide-1"></use></svg>
+      <svg class="t25-stamp t25-canopy" style="top: 42.5%; left: 25%; --w: 132px; --h: 95px;"><use href="#t25-canopy-round-1"></use></svg>
+      <svg class="t25-stamp t25-canopy" style="top: 64.5%; left: 37.5%; --w: 176px; --h: 90px;"><use href="#t25-canopy-wide-1"></use></svg>
+      <svg class="t25-stamp t25-canopy" style="top: 78%; left: 35%; --w: 168px; --h: 94px;"><use href="#t25-canopy-slope-1"></use></svg>
+      <svg class="t25-stamp t25-canopy" style="top: 87.5%; left: 41.5%; --w: 176px; --h: 90px;"><use href="#t25-canopy-wide-1"></use></svg>
+      <svg class="t25-stamp t25-canopy" style="top: 93.5%; left: 46.5%; --w: 134px; --h: 86px;"><use href="#t25-canopy-round-1"></use></svg>
+
+      <!-- Β. 2.5D ΔΙΠΛΕΥΡΕΣ ΟΡΟΣΕΙΡΕΣ ΠΙΕΡΙΩΝ & ΟΛΥΜΠΟΥ -->
+      <svg class="t25-stamp t25-mtn-front" style="top: 10.5%; left: 16.5%; --w: 174px; --h: 100px;"><use href="#t25-mtn-pieria-top-1"></use></svg>
+      <svg class="t25-stamp t25-mtn-front" style="top: 25.5%; left: 13.5%; --w: 148px; --h: 92px;"><use href="#t25-mtn-ridge-duo-1"></use></svg>
+      <svg class="t25-stamp t25-mtn-back" style="top: 38.5%; left: 11%; --w: 144px; --h: 88px;"><use href="#t25-mtn-ridge-duo-1"></use></svg>
+      <svg class="t25-stamp t25-mtn-front" style="top: 48%; left: 12.5%; --w: 158px; --h: 92px;"><use href="#t25-mtn-pieria-top-1"></use></svg>
+      <svg class="t25-stamp t25-mtn-back" style="top: 60.5%; left: 12%; --w: 156px; --h: 95px;"><use href="#t25-mtn-ridge-duo-1"></use></svg>
+      <svg class="t25-stamp t25-mtn-front" style="top: 69%; left: 16%; --w: 196px; --h: 114px;"><use href="#t25-mtn-olympus-grand-1"></use></svg>
+      <svg class="t25-stamp t25-mtn-back" style="top: 81%; left: 11.5%; --w: 146px; --h: 90px;"><use href="#t25-mtn-ridge-duo-1"></use></svg>
+      <svg class="t25-stamp t25-mtn-front" style="top: 90.5%; left: 24%; --w: 174px; --h: 100px;"><use href="#t25-mtn-olympus-south-1"></use></svg>
+
+      <!-- Γ. 2.5D ΣΥΣΤΑΔΕΣ ΤΡΙΩΡΟΦΩΝ ΕΛΑΤΩΝ -->
+      <!-- Βόρεια Ζώνη: Λιβάδι, Ρυάκια, Έλαφος & Αιγίνιο -->
+      <svg class="t25-stamp t25-pines" style="top: 4.5%; left: 11.5%; --w: 72px; --h: 58px;"><use href="#t25-pines-trio-1"></use></svg>
+      <svg class="t25-stamp t25-pines" style="top: 4.5%; left: 26%; --w: 92px; --h: 67px;"><use href="#t25-pines-quartet-1"></use></svg>
+      <svg class="t25-stamp t25-pines" style="top: 6%; left: 46%; --w: 74px; --h: 60px;"><use href="#t25-pines-trio-1"></use></svg>
+      <svg class="t25-stamp t25-pines" style="top: 13.5%; left: 48%; --w: 54px; --h: 56px;"><use href="#t25-pines-pair-1"></use></svg>
+      <svg class="t25-stamp t25-pines" style="top: 17%; left: 7%; --w: 52px; --h: 54px;"><use href="#t25-pines-pair-1"></use></svg>
+      <svg class="t25-stamp t25-pines" style="top: 14.5%; left: 27%; --w: 74px; --h: 60px;"><use href="#t25-pines-trio-1"></use></svg>
+      <svg class="t25-stamp t25-pines" style="top: 17.5%; left: 41.5%; --w: 94px; --h: 68px;"><use href="#t25-pines-quartet-1"></use></svg>
+      <svg class="t25-stamp t25-pines" style="top: 24.5%; left: 33.5%; --w: 104px; --h: 60px;"><use href="#t25-pines-line-1"></use></svg>
+      <svg class="t25-stamp t25-pines" style="top: 25%; left: 48.5%; --w: 74px; --h: 60px;"><use href="#t25-pines-trio-1"></use></svg>
+      <svg class="t25-stamp t25-pines" style="top: 30%; left: 30%; --w: 74px; --h: 60px;"><use href="#t25-pines-trio-1"></use></svg>
+      <svg class="t25-stamp t25-pines" style="top: 31%; left: 44.5%; --w: 102px; --h: 58px;"><use href="#t25-pines-line-1"></use></svg>
+
+      <!-- Κεντρική Ζώνη: Ρητίνη, Μηλιά, Κατερίνη, Ν. Τραπεζούντα & Κονταριώτισσα -->
+      <svg class="t25-stamp t25-pines" style="top: 33.5%; left: 6.5%; --w: 52px; --h: 54px;"><use href="#t25-pines-pair-1"></use></svg>
+      <svg class="t25-stamp t25-pines" style="top: 38.5%; left: 23%; --w: 74px; --h: 60px;"><use href="#t25-pines-trio-1"></use></svg>
+      <svg class="t25-stamp t25-pines" style="top: 36.5%; left: 35%; --w: 54px; --h: 56px;"><use href="#t25-pines-pair-1"></use></svg>
+      <svg class="t25-stamp t25-pines" style="top: 40%; left: 50%; --w: 74px; --h: 60px;"><use href="#t25-pines-trio-1"></use></svg>
+      <svg class="t25-stamp t25-pines" style="top: 45%; left: 34.5%; --w: 74px; --h: 60px;"><use href="#t25-pines-trio-1"></use></svg>
+      <svg class="t25-stamp t25-pines" style="top: 49.5%; left: 46.5%; --w: 92px; --h: 67px;"><use href="#t25-pines-quartet-1"></use></svg>
+      <svg class="t25-stamp t25-pines" style="top: 52.5%; left: 26.5%; --w: 104px; --h: 60px;"><use href="#t25-pines-line-1"></use></svg>
+      <svg class="t25-stamp t25-pines" style="top: 54%; left: 7%; --w: 72px; --h: 58px;"><use href="#t25-pines-trio-1"></use></svg>
+      <svg class="t25-stamp t25-pines" style="top: 56.5%; left: 47.5%; --w: 74px; --h: 60px;"><use href="#t25-pines-trio-1"></use></svg>
+
+      <!-- Νότια Ζώνη: Αγ. Δημήτριος, Βροντού, Λιτόχωρο, Άνω Σκοτίνα & Παλαιοί Πόροι -->
+      <svg class="t25-stamp t25-pines" style="top: 59.5%; left: 25.5%; --w: 74px; --h: 60px;"><use href="#t25-pines-trio-1"></use></svg>
+      <svg class="t25-stamp t25-pines" style="top: 62.5%; left: 40.5%; --w: 94px; --h: 68px;"><use href="#t25-pines-quartet-1"></use></svg>
+      <svg class="t25-stamp t25-pines" style="top: 70.5%; left: 32.5%; --w: 76px; --h: 62px;"><use href="#t25-pines-trio-1"></use></svg>
+      <svg class="t25-stamp t25-pines" style="top: 74.5%; left: 45.5%; --w: 94px; --h: 68px;"><use href="#t25-pines-quartet-1"></use></svg>
+      <svg class="t25-stamp t25-pines" style="top: 75%; left: 6%; --w: 52px; --h: 54px;"><use href="#t25-pines-pair-1"></use></svg>
+      <svg class="t25-stamp t25-pines" style="top: 81.5%; left: 48%; --w: 76px; --h: 62px;"><use href="#t25-pines-trio-1"></use></svg>
+      <svg class="t25-stamp t25-pines" style="top: 83%; left: 28%; --w: 94px; --h: 68px;"><use href="#t25-pines-quartet-1"></use></svg>
+      <svg class="t25-stamp t25-pines" style="top: 89%; left: 13.5%; --w: 54px; --h: 56px;"><use href="#t25-pines-pair-1"></use></svg>
+      <svg class="t25-stamp t25-pines" style="top: 90%; left: 50%; --w: 74px; --h: 60px;"><use href="#t25-pines-trio-1"></use></svg>
+      <svg class="t25-stamp t25-pines" style="top: 94%; left: 38.5%; --w: 94px; --h: 68px;"><use href="#t25-pines-quartet-1"></use></svg>
+      <svg class="t25-stamp t25-pines" style="top: 95%; left: 52.5%; --w: 52px; --h: 54px;"><use href="#t25-pines-pair-1"></use></svg>
+    </div> <!-- Κλείνει το .t-static-terrain-1 -->
+<!-- HTML ΣΥΜΠΛΗΡΩΜΑ (Βάλτε το ΜΕΣΑ στο .tolkien-sea div) -->
+<!-- ΚΙΝΟΥΜΕΝΑ ΣΤΟΙΧΕΙΑ ΘΑΛΑΣΣΑΣ -->
+    <div class="t-boat" style="top:10%; left:72%;"></div>
+    <div class="t-boat" style="top:21%; left:83%;"></div>
+    <div class="t-boat" style="top:37%; left:85%;"></div>
+    <div class="t-boat" style="top:59%; left:75%;"></div>
+    <div class="t-boat" style="top:75%; left:85%;"></div>
+    <div class="t-boat" style="top:86%; left:72%;"></div>
+
+    <div class="t-dolphin" style="top:5%; left:79%;"></div>
+    <div class="t-dolphin" style="top:30%; left:74%;"></div>
+    <div class="t-dolphin" style="top:45%; left:80%;"></div>
+    <div class="t-dolphin" style="top:69%; left:82%;"></div>
+    <div class="t-dolphin" style="top:91%; left:75%;"></div>
+
+    <div class="t-bird" style="top: 15%; left: 91%; animation-delay: 0s;"></div>
+    <div class="t-bird" style="top: 25%; left: 77%; animation-delay: 0.6s; transform: scale(0.8);"></div>
+    <div class="t-bird" style="top: 48%; left: 88%; animation-delay: 1.2s; transform: scale(1.1);"></div>
+    <div class="t-bird" style="top: 78%; left: 80%; animation-delay: 0.3s;"></div>
+    <div class="t-bird" style="top: 15%; left: 72%; animation-delay: 0.4s; transform: scale(0.95);"></div>
+    <div class="t-bird" style="top: 38%; left: 85%; animation-delay: 1.1s; transform: scale(1.3);"></div>
+    <div class="t-bird" style="top: 52%; left: 78%; animation-delay: 0.7s; transform: scale(0.85);"></div>
+    <div class="t-bird" style="top: 64%; left: 90%; animation-delay: 1.8s; transform: scale(1.05);"></div>
+
+    <!-- ΟΙ ΠΙΝΕΖΕΣ ΤΟΥ ΧΑΡΤΗ -->
+    <div class="t-banner visible-group" style="top:35%; left:25%;" data-place="elatochori">
+      <div class="banner-label">💧Ρητίνη</div>
+    </div>
+
+    <div class="t-banner hidden-group" style="top:27%; left:62%;" data-place="alykes">
+      <div class="banner-label">🦩 Κίτρος</div>
+    </div>
+
+    <div class="t-banner visible-group" style="top:10%; left:57%;" data-place="aiginio">
+      <div class="banner-label">🌾 Αιγίνιο</div>
+    </div>
+
+    <div class="t-banner hidden-group" style="top:10%; left:24%;" data-place="livadi">
+      <div class="banner-label">🌲 Λιβάδι</div>
+    </div>
+
+    <div class="t-banner visible-group" style="top:28%; left:39%;" data-place="kolindros">
+      <div class="banner-label">🏘️ Έλαφος</div>
+    </div>
+
+    <div class="t-banner hidden-group" style="top:21%; left:29%;" data-place="ryakia">
+      <div class="banner-label">🌿 Ρυάκια</div>
+    </div>
+
+    <div class="t-banner visible-group" style="top:21%; left:63%;" data-place="pydna">
+      <div class="banner-label">🏺Μακρύγιαλος</div>
+    </div>
+
+    <div class="t-banner visible-group" style="top:73%; left:18%;" data-place="olympus">
+      <div class="banner-label">⛰️ Όλυμπος</div>
+    </div>
+
+    <div class="t-banner visible-group" style="top:44%; left:45%;" data-place="katerini">
+      <div class="banner-label">⚔️ Κατερίνη</div>
+    </div>
+
+    <div class="t-banner banner-peristasi visible-group" style="top:50%; left:59%;" data-place="peristasi">
+      <div class="banner-label">📍ΠΕΡΙΣΤΑΣΗ </div>
+    </div>
+
+    <div class="t-banner hidden-group" style="top:41%; left:69%;" data-place="paralia">
+      <div class="banner-label">⚓ Παραλία</div>
+    </div>
+
+    <div class="t-banner hidden-group" style="top:63%; left:50%;" data-place="dion">
+      <div class="banner-label">☁️Βροντού </div>
+    </div>
+
+    <div class="t-banner hidden-group" style="top:64%; left:22%;" data-place="agiosdimitrios">
+      <div class="banner-label">🏔️ Αγ. Δημήτριος</div>
+    </div>
+
+    <div class="t-banner visible-group" style="top:71%; left:49%;" data-place="litochoro">
+      <div class="banner-label">🏡 Λιτόχωρο</div>
+    </div>
+
+    <div class="t-banner hidden-group" style="top:87%; left:37%;" data-place="panteleimonas">
+      <div class="banner-label">🍂 Παλαιοί Πόροι</div>
+    </div>
+
+    <div class="t-banner hidden-group" style="top:81%; left:66%;" data-place="leptokarya">
+      <div class="banner-label">🌊 Λεπτοκαρυά</div>
+    </div>
+
+    <div class="t-banner visible-group" style="top:93%; left:65%;" data-place="platamonas">
+      <div class="banner-label">🏰 Πλαταμώνας</div>
+    </div>
+
+    <div class="t-banner visible-group" style="top:41%; left:15%;" data-place="milia">
+      <div class="banner-label">🦅 Μηλιά</div>
+    </div>
+
+    <div class="t-banner visible-group" style="top:57%; left:35%;" data-place="kontariotissa">
+      <div class="banner-label">⛪ Κονταριώτισσα</div>
+    </div>
+
+    <div class="t-banner hidden-group" style="top:79%; left:35%;" data-place="anoskotina">
+      <div class="banner-label">🏚️ Άνω Σκοτίνα</div>
+    </div>
+
+    <div class="t-banner hidden-group" style="top:34%; left:52%;" data-place="korinos">
+      <div class="banner-label">🪦 Ν. Τραπεζούντα</div>
+    </div>
+
+    <div id="tolkien-tooltip-1" class="tolkien-tooltip-1">
+      <h4 id="tt-title-1">Τίτλος</h4>
+      <img id="tt-img-1" width="400" height="130" alt="" class="tolkien-tt-img-1" style="display: none;" />
+      <p id="tt-desc-1">Πληροφορίες</p>
+      <button type="button" class="close-t-btn-1">ΚΛΕΙΣΙΜΟ</button>
+    </div>
+
+  </div>
+  <button id="toggle-btn" type="button" class="map-action-btn-1">🗺️ Ανακάλυψε τα υπόλοιπα!</button>
+</div>
