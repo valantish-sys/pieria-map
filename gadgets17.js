@@ -10324,13 +10324,53 @@ const startWidget = () => {
     const safeIndex = QUESTIONS_DB.length > 0 ? (Math.max(0, dayOfSchoolYear - 1) % QUESTIONS_DB.length) : 0;
     const dailyQ = QUESTIONS_DB[safeIndex] || { text: "Αναμονή για νέες ερωτήσεις...", emoji: "⏳" };
     QUESTIONS_DB = [];
+  const LAST_AGE_KEY = "dimper_sq_last_age";
+    const AGE_GROUPS_META = {
+      "6-7":   { icon: "🐣", label: "6–7 ετών",   fallbackNum: "7" },
+      "8-9":   { icon: "🦊", label: "8–9 ετών",   fallbackNum: "9" },
+      "10-12": { icon: "🦉", label: "10–12 ετών", fallbackNum: "11" },
+      "13+":   { icon: "👨‍👩‍👧", label: "13+ ετών",   fallbackNum: "18" }
+    };
+
+    if (!document.getElementById("sq-age-pills-css")) {
+      const st = document.createElement("style");
+      st.id = "sq-age-pills-css";
+      st.textContent = `
+        .sq-age-head { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:6px; }
+        .sq-age-lbl { font-size:0.82rem; font-weight:800; color:inherit; opacity:0.92; flex:1; min-width:0; text-align:left; }
+        .sq-age-pills { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; margin:6px 0 10px; padding:2px; border-radius:12px; }
+        .sq-age-pills.needs-pick { outline:2px dashed #ef4444; outline-offset:2px; }
+        #quiz-form-mobile .sq-age-chip,
+        #quiz-form-pc .sq-age-chip {
+          appearance:none; width:100%; min-height:40px; margin:0; padding:7px 6px; box-sizing:border-box;
+          border-radius:11px; border:1.5px solid #cbd5e1; background:#ffffff; color:#1e293b;
+          font-family:inherit; font-size:0.8rem; font-weight:800; line-height:1.15; white-space:nowrap;
+          cursor:pointer; display:inline-flex; align-items:center; justify-content:center; gap:4px;
+          box-shadow:none; touch-action:manipulation; -webkit-tap-highlight-color:transparent;
+        }
+        #quiz-form-mobile .sq-age-chip.is-selected,
+        #quiz-form-pc .sq-age-chip.is-selected {
+          background:#0284c7; border-color:#0369a1; color:#ffffff;
+        }
+        html.a11y-contrast #quiz-form-mobile .sq-age-chip,
+        html.a11y-contrast #quiz-form-pc .sq-age-chip {
+          background:#0f172a !important; border-color:#facc15 !important; color:#facc15 !important;
+        }
+        html.a11y-contrast #quiz-form-mobile .sq-age-chip.is-selected,
+        html.a11y-contrast #quiz-form-pc .sq-age-chip.is-selected {
+          background:#facc15 !important; border-color:#facc15 !important; color:#0f172a !important;
+        }
+      `;
+      document.head.appendChild(st);
+    }
+
     const dayKey = `schoolYear_${schoolYear}_day_${dayOfSchoolYear}`;
-   const doneKey = DONE_PREFIX + dayKey;
+    const doneKey = DONE_PREFIX + dayKey;
     const mineKey = MINE_PREFIX + dayKey;
     const subCntKey = `dimper_sq_subcnt_${dayKey}`;
     const countCacheKey = `dimper_sq_cnt3_${dayKey}`;
 
-    const readMyPending = () => {
+    const readMyEntries = () => {
       try {
         const arr = JSON.parse(localStorage.getItem(mineKey) || "[]");
         return Array.isArray(arr) ? arr.filter(x => x && x.answer) : [];
@@ -10338,18 +10378,27 @@ const startWidget = () => {
     };
     const saveMyPending = (entry) => {
       try {
-        const list = readMyPending();
+        const list = readMyEntries();
         list.unshift(entry);
         localStorage.setItem(mineKey, JSON.stringify(list.slice(0, 3)));
       } catch (e) {}
     };
 
     try {
+      const nowClean = Date.now();
       Object.keys(localStorage).forEach(k => {
         if ((k.startsWith(DONE_PREFIX) && k !== doneKey) ||
-            (k.startsWith(MINE_PREFIX) && k !== mineKey) ||
             (k.startsWith("dimper_sq_subcnt_") && k !== subCntKey)) {
           localStorage.removeItem(k);
+        } else if (k.startsWith(MINE_PREFIX) && k !== mineKey) {
+          try {
+            const arr = JSON.parse(localStorage.getItem(k) || "[]");
+            const kept = Array.isArray(arr)
+              ? arr.filter(m => m && m.answer && (nowClean - (Number(m.timestamp) || 0) < (m.approved ? 120 : 7) * 86400000))
+              : [];
+            if (!kept.length) localStorage.removeItem(k);
+            else if (kept.length !== arr.length) localStorage.setItem(k, JSON.stringify(kept));
+          } catch (err) { localStorage.removeItem(k); }
         }
       });
     } catch (e) {}
@@ -10384,16 +10433,18 @@ const startWidget = () => {
       isPrompt: true
     };
 
-    const formatQuizPeekItem = (pick, isPast = false) => {
-      const n = parseInt(pick.age, 10);
-      const ic = !isNaN(n) ? (n <= 7 ? "🐣" : (n <= 9 ? "🦊" : (n <= 12 ? "🦉" : "👨‍👩‍👧"))) : "💬";
+  const formatQuizPeekItem = (pick, isPast = false) => {
+      const rawA = String(pick.age ?? "").trim().replace(/–/g, "-");
+      const grp = AGE_GROUPS_META[rawA];
+      const n = grp ? NaN : parseInt(rawA, 10);
+      const ic = grp ? grp.icon : (!isNaN(n) ? (n <= 7 ? "🐣" : (n <= 9 ? "🦊" : (n <= 12 ? "🦉" : "👨‍👩‍👧"))) : "💬");
       const cleanT = String(pick.answer).replace(/\s+/g, " ").trim();
       const shortT = cleanT.length > 86 ? cleanT.slice(0, 85) + "…" : cleanT;
       if (isPast) {
-        const ageTxt = !isNaN(n) ? (n >= 18 ? "Γονέας" : `${n} ετών`) : "Μαθητής";
+        const ageTxt = grp ? grp.label : (!isNaN(n) ? (n >= 18 ? "Γονέας" : `${n} ετών`) : "Μαθητής");
         return { badge: `🌟 Από προηγούμενη ερώτηση (${ic} ${ageTxt}):`, txt: shortT, isPast: true };
       }
-      const lbl = !isNaN(n) ? (n >= 18 ? "Γονέας/Ενήλικας:" : `${n} ετών:`) : "Μαθητής:";
+      const lbl = grp ? `${grp.label}:` : (!isNaN(n) ? (n >= 18 ? "Γονέας/Ενήλικας:" : `${n} ετών:`) : "Μαθητής:");
       return { badge: `${ic} ${lbl}`, txt: shortT };
     };
 
@@ -10531,23 +10582,33 @@ const startWidget = () => {
       }
     };
 
-    // Πανάλαφρος REST έλεγχος συμμετοχών + αυτόματο ξεκόλλημα εγκεκριμένων/απορριφθεισών απαντήσεων
+ // Πανάλαφρος REST έλεγχος συμμετοχών + διατήρηση εγκεκριμένων απαντήσεων για τον Τοίχο
     (async () => {
-      const myLocal = readMyPending();
-      if (myLocal.length > 0) {
-        const cleanMine0 = String(myLocal[0].answer).replace(/\s+/g, " ").trim();
+      const myAll = readMyEntries();
+      const myPendingInit = myAll.filter(m => !m.approved);
+      const myApprovedInit = myAll.filter(m => m.approved);
+
+      if (myPendingInit.length > 0) {
+        const cleanMine0 = String(myPendingInit[0].answer).replace(/\s+/g, " ").trim();
         paintSneakPeek({
           badge: "⏳ Η δική σου απάντηση (σε έλεγχο):",
           txt: cleanMine0.length > 86 ? cleanMine0.slice(0, 85) + "…" : cleanMine0
         });
-     } else {
+      } else {
+        if (myApprovedInit.length > 0) {
+          const cleanApp0 = String(myApprovedInit[0].answer).replace(/\s+/g, " ").trim();
+          paintSneakPeek({
+            badge: "🌟 Η απάντησή σου εγκρίθηκε! Δες τη στον Τοίχο:",
+            txt: cleanApp0.length > 86 ? cleanApp0.slice(0, 85) + "…" : cleanApp0
+          });
+        }
         try {
           const rawC = sessionStorage.getItem(countCacheKey);
           if (rawC) {
             const pC = JSON.parse(rawC);
             if (pC && pC.v === 2 && (Date.now() - pC.ts < 300000) && typeof pC.c === "number" && pC.peek) {
               paintCountPills(pC.c);
-              paintSneakPeek(pC.peek);
+              if (!myApprovedInit.length) paintSneakPeek(pC.peek);
               return;
             }
           }
@@ -10556,14 +10617,14 @@ const startWidget = () => {
 
       try {
         const nowTs = Date.now();
-        const cbQuery = myLocal.length > 0 ? `?_cb=${nowTs}` : "";
+        const cbQuery = myPendingInit.length > 0 ? `?_cb=${nowTs}` : "";
         const pubTask = window._bgFetch(
           `${firebaseConfig.databaseURL}/public_answers/${encodeURIComponent(dayKey)}.json${cbQuery}`,
-          myLocal.length > 0 ? { cache: "no-store" } : {},
+          myPendingInit.length > 0 ? { cache: "no-store" } : {},
           3400
         );
-        const statusTask = myLocal.length > 0
-          ? Promise.all(myLocal.map(m => probePendingStatus(m.uid)))
+        const statusTask = myPendingInit.length > 0
+          ? Promise.all(myPendingInit.map(m => probePendingStatus(m.uid)))
           : Promise.resolve([]);
 
         const [r, statuses] = await Promise.all([pubTask, statusTask]);
@@ -10578,58 +10639,72 @@ const startWidget = () => {
           .map(([k, v]) => (v && typeof v === "object" ? { _k: k, ...v } : null))
           .filter(a => a && String(a.answer || "").trim());
 
-        let stillPending = myLocal;
-        let matchedAnyApproved = false;
+        const stillPending = [];
+        const approvedMineToday = [];
 
-        if (myLocal.length > 0) {
+        if (myAll.length > 0) {
+          const pendingStatusMap = new Map();
+          myPendingInit.forEach((m, idx) => pendingStatusMap.set(m, statuses[idx]));
+
           const approvedKeys = new Set();
-          const approvedNorms = new Set();
           let newestApprovedTs = 0;
 
           for (let i = 0; i < approved.length; i++) {
             const a = approved[i];
             if (a._k) approvedKeys.add(a._k);
             if (a.uid) approvedKeys.add(a.uid);
-            const nTxt = normQuizAns(a.answer);
-            if (nTxt) approvedNorms.add(nTxt);
             const aTs = Number(a.timestamp) || 0;
             if (aTs > newestApprovedTs) newestApprovedTs = aTs;
           }
 
-          const PENDING_TTL_MS = 2 * 3600 * 1000;
-          stillPending = myLocal.filter((m, idx) => {
+          const PENDING_TTL_MS = 48 * 3600 * 1000;
+          let dirty = false;
+          let newlyApproved = false;
+          const nextMine = [];
+
+          myAll.forEach((m) => {
+            const mTs = Number(m.timestamp) || 0;
+            const mNorm = normQuizAns(m.answer);
             const isApproved = Boolean(
               (m.uid && approvedKeys.has(m.uid)) ||
-              approvedNorms.has(normQuizAns(m.answer))
+              (mNorm && approved.some(a => normQuizAns(a.answer) === mNorm && (!a.timestamp || !mTs || Number(a.timestamp) >= mTs - 180000)))
             );
+
             if (isApproved) {
-              matchedAnyApproved = true;
-              return false;
+              if (!m.approved) { m.approved = 1; dirty = true; newlyApproved = true; }
+              nextMine.push(m);
+              approvedMineToday.push(m);
+              return;
             }
-            const st = statuses[idx];
-            if (st === "gone") return false;
-            if (st === "pending") return true;
-            const mTs = Number(m.timestamp) || 0;
-            if (mTs > 0 && ((nowTs - mTs > PENDING_TTL_MS) || (newestApprovedTs > mTs + 60000))) {
-              return false;
+            if (m.approved) {
+              dirty = true;
+              return;
             }
-            return true;
+            const st = pendingStatusMap.get(m);
+            if (st === "gone") { dirty = true; return; }
+            if (st !== "pending" && mTs > 0 && ((nowTs - mTs > PENDING_TTL_MS) || (newestApprovedTs > mTs + 60000))) {
+              dirty = true;
+              return;
+            }
+            nextMine.push(m);
+            stillPending.push(m);
           });
 
-          if (stillPending.length !== myLocal.length) {
+          if (dirty) {
             try {
-              if (stillPending.length) localStorage.setItem(mineKey, JSON.stringify(stillPending));
+              if (nextMine.length) localStorage.setItem(mineKey, JSON.stringify(nextMine));
               else localStorage.removeItem(mineKey);
+              if (newlyApproved) sessionStorage.removeItem("dimper_wall_ans_v2");
             } catch (e) {}
           }
 
-          if (stillPending.length === 0 && !matchedAnyApproved && getSubCount() < 3) {
+          if (myPendingInit.length > 0 && stillPending.length === 0 && approvedMineToday.length === 0 && getSubCount() < 3) {
             try { localStorage.removeItem(doneKey); } catch (e) {}
             syncAllVotedStates(false);
           }
         }
 
-     const c = approved.length;
+        const c = approved.length;
         paintCountPills(c);
 
         let peek = null;
@@ -10646,6 +10721,12 @@ const startWidget = () => {
             badge: "⏳ Η δική σου απάντηση (σε έλεγχο):",
             txt: cleanLead.length > 86 ? cleanLead.slice(0, 85) + "…" : cleanLead
           });
+        } else if (approvedMineToday.length > 0) {
+          const cleanOwn = String(approvedMineToday[0].answer).replace(/\s+/g, " ").trim();
+          paintSneakPeek({
+            badge: "🌟 Η απάντησή σου εγκρίθηκε! Δες τη στον Τοίχο:",
+            txt: cleanOwn.length > 86 ? cleanOwn.slice(0, 85) + "…" : cleanOwn
+          });
         } else {
           paintSneakPeek(peek);
         }
@@ -10655,6 +10736,13 @@ const startWidget = () => {
         if (!latestPeek) paintSneakPeek(EMPTY_QUIZ_PEEK);
       }
     })();
+
+ let sharedSelectedAge = "";
+    try {
+      const savedAge = localStorage.getItem(LAST_AGE_KEY) || "";
+      if (AGE_GROUPS_META[savedAge]) sharedSelectedAge = savedAge;
+    } catch (e) {}
+    const syncAgePickers = [];
 
     ["mobile", "pc"].forEach(platform => {
       const suffix = `-${platform}`;
@@ -10680,6 +10768,67 @@ const startWidget = () => {
       const earlyViewBtn = document.getElementById(`early-view-btn${suffix}`);
       const viewBtn = document.getElementById(`view-answers-btn${suffix}`);
 
+      let agePillsWrap = form?.querySelector(".sq-age-pills") || null;
+      if (form && !agePillsWrap) {
+        agePillsWrap = document.createElement("div");
+        agePillsWrap.className = "sq-age-pills";
+        agePillsWrap.setAttribute("role", "radiogroup");
+        agePillsWrap.setAttribute("aria-label", "Επιλογή ηλικιακής ομάδας");
+        agePillsWrap.innerHTML =
+          '<button type="button" class="sq-age-chip" role="radio" aria-checked="false" data-age="6-7">🐣 6–7 ετών</button>' +
+          '<button type="button" class="sq-age-chip" role="radio" aria-checked="false" data-age="8-9">🦊 8–9 ετών</button>' +
+          '<button type="button" class="sq-age-chip" role="radio" aria-checked="false" data-age="10-12">🦉 10–12 ετών</button>' +
+          '<button type="button" class="sq-age-chip" role="radio" aria-checked="false" data-age="13+">👨‍👩‍👧 13+ ετών</button>';
+
+        if (ageField) {
+          const assocLbl = form.querySelector(`label[for="${ageField.id}"]`);
+          if (assocLbl) assocLbl.hidden = true;
+          ageField.hidden = true;
+          ageField.style.display = "none";
+
+          const parentRow = ageField.parentElement;
+          if (parentRow && parentRow !== form && btnClose && parentRow.contains(btnClose)) {
+            const lbl = document.createElement("span");
+            lbl.className = "sq-age-lbl";
+            lbl.textContent = "👤 Διάλεξε την ηλικία σου:";
+            parentRow.insertBefore(lbl, ageField);
+            parentRow.after(agePillsWrap);
+          } else {
+            const head = document.createElement("div");
+            head.className = "sq-age-head";
+            head.innerHTML = '<span class="sq-age-lbl">👤 Διάλεξε την ηλικία σου:</span>';
+            ageField.parentNode.insertBefore(head, ageField);
+            if (btnClose && btnClose.previousElementSibling === ageField) {
+              head.appendChild(btnClose);
+            }
+            head.after(agePillsWrap);
+          }
+        } else {
+          form.insertBefore(agePillsWrap, form.firstChild);
+        }
+
+        const syncLocalChips = () => {
+          agePillsWrap.querySelectorAll(".sq-age-chip").forEach(btn => {
+            const on = btn.dataset.age === sharedSelectedAge;
+            btn.classList.toggle("is-selected", on);
+            btn.setAttribute("aria-checked", String(on));
+          });
+        };
+        syncAgePickers.push(syncLocalChips);
+        syncLocalChips();
+
+        agePillsWrap.addEventListener("click", (ev) => {
+          const chip = ev.target.closest(".sq-age-chip");
+          if (!chip) return;
+          sharedSelectedAge = chip.dataset.age || "";
+          agePillsWrap.classList.remove("needs-pick");
+          try { localStorage.setItem(LAST_AGE_KEY, sharedSelectedAge); } catch (err) {}
+          syncAgePickers.forEach(fn => fn());
+          if (navigator.vibrate) navigator.vibrate(8);
+          textField?.focus({ preventScroll: true });
+        });
+      }
+
       if (earlyViewBtn && earlyViewBtn.tagName === "BUTTON") {
         earlyViewBtn.onclick = () => { window.location.href = ANSWERS_PAGE_URL; };
       }
@@ -10687,7 +10836,7 @@ const startWidget = () => {
         viewBtn.onclick = () => { window.location.href = ANSWERS_PAGE_URL; };
       }
 
-    if (alreadyAnswered && votedBox) {
+      if (alreadyAnswered && votedBox) {
         if (btnOpen) btnOpen.hidden = true;
         if (btnReopen) btnReopen.hidden = getSubCount() >= 3;
         votedBox.hidden = false;
@@ -10698,7 +10847,7 @@ const startWidget = () => {
       };
       textField?.addEventListener("input", updateCharCount, { passive: true });
 
- const notifyQuiz = (msg, tone = "warn") => {
+      const notifyQuiz = (msg, tone = "warn") => {
         window._showSchoolToast?.(msg, tone, 4200);
       };
 
@@ -10719,8 +10868,9 @@ const startWidget = () => {
           form.hidden = false;
           form.style.display = "";
         }
-        if (ageField && !window.matchMedia?.("(pointer: coarse)").matches) {
-          ageField.focus({ preventScroll: true });
+        if (!window.matchMedia?.("(pointer: coarse)").matches) {
+          if (sharedSelectedAge) textField?.focus({ preventScroll: true });
+          else agePillsWrap?.querySelector(".sq-age-chip")?.focus({ preventScroll: true });
         }
       };
 
@@ -10749,14 +10899,21 @@ const startWidget = () => {
           const isCoarse = window.matchMedia?.("(pointer: coarse)").matches || window.innerWidth <= 768;
           if (isCoarse && navigator.vibrate) navigator.vibrate(35);
 
-        const rawAge = ageField ? parseInt(ageField.value.trim(), 10) : NaN;
           const text = textField ? textField.value.trim().substring(0, 500) : "";
 
-       if (isNaN(rawAge) || rawAge < 4 || rawAge > 99 || !text) {
-            notifyQuiz("✍️ Συμπλήρωσε έγκυρη <strong>Ηλικία (4–99)</strong> και την <strong>Απάντησή</strong> σου!");
+          if (!sharedSelectedAge || !AGE_GROUPS_META[sharedSelectedAge]) {
+            agePillsWrap?.classList.add("needs-pick");
+            notifyQuiz("👤 Διάλεξε πρώτα την <strong>Ηλικία</strong> σου πατώντας ένα από τα 4 κουμπιά!");
+            agePillsWrap?.querySelector(".sq-age-chip")?.focus({ preventScroll: true });
             return;
           }
-          const age = String(rawAge);
+          if (!text) {
+            notifyQuiz("✍️ Γράψε πρώτα την <strong>Απάντησή</strong> σου!");
+            textField?.focus({ preventScroll: true });
+            return;
+          }
+          let age = sharedSelectedAge;
+          const fallbackAgeNum = AGE_GROUPS_META[sharedSelectedAge].fallbackNum;
 
           btnSubmit.textContent = "Αποστολή... ⏳";
           btnSubmit.disabled = true;
@@ -10767,20 +10924,30 @@ const startWidget = () => {
             if (!db) throw new Error("Firebase unavailable");
 
             const newAnswerRef = db.ref(`answers/${dayKey}`).push();
-            await newAnswerRef.set({
-              age,
-              answer: text,
-              status: "pending",
-              timestamp: firebase.database.ServerValue.TIMESTAMP,
-              qIndex: safeIndex
-            });
+            try {
+              await newAnswerRef.set({
+                age,
+                answer: text,
+                status: "pending",
+                timestamp: firebase.database.ServerValue.TIMESTAMP,
+                qIndex: safeIndex
+              });
+            } catch (permErr) {
+              age = fallbackAgeNum;
+              await newAnswerRef.set({
+                age,
+                answer: text,
+                status: "pending",
+                timestamp: firebase.database.ServerValue.TIMESTAMP,
+                qIndex: safeIndex
+              });
+            }
 
-            if (form?.contains(document.activeElement)) document.activeElement.blur();
-            if (ageField) ageField.value = "";
+         if (form?.contains(document.activeElement)) document.activeElement.blur();
             if (textField) textField.value = "";
             updateCharCount();
 
-     saveMyPending({
+            saveMyPending({
               uid: newAnswerRef.key || "",
               age,
               answer: text,
