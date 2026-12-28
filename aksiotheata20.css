@@ -4503,8 +4503,9 @@ display: none;
 .t-treasure {
   position: absolute;
   cursor: pointer;
-  z-index: 45;
+  z-index: 58;
   font-size: 16px;
+  line-height: 1;
   filter: sepia(0.8) opacity(0.7);
   transition: all 0.3s ease;
 }
@@ -4512,7 +4513,15 @@ display: none;
 .t-treasure:hover {
   transform: scale(1.6);
   filter: sepia(0) opacity(1);
-  z-index: 55;
+  z-index: 65;
+}
+
+@media (max-width: 680px) {
+  #treasure-2-3 {
+    font-size: 14px;
+    top: calc(95% - 7px) !important;
+    left: calc(65% - 82px) !important;
+  }
 }
 
 .hidden-treasure {
