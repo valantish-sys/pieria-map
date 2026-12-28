@@ -2175,7 +2175,7 @@ window._navigateToParentHash = (rawUrl, replaceState = false) => {
   const FEED_BASE = window.location.hostname.includes("blogspot.") ? "" : "https://dimperist.blogspot.com";
   const CONFIG = Object.freeze({
     feedUrlFast: `${FEED_BASE}/feeds/posts/default?alt=json&max-results=12`,
-    feedUrlRest: `${FEED_BASE}/feeds/posts/default?alt=json&start-index=13&max-results=94`,
+    feedUrlRest: `${FEED_BASE}/feeds/posts/default?alt=json&start-index=13&max-results=40`,
     pinnedPostPath: "/2026/06/12.html",
     scriptUrl: "https://script.google.com/macros/s/AKfycbx2gHWrrA3A0MjsQLz30e3NFSpr6BzorfRf08ZR_v5of87VcgQjNSJJ_Re0ivyZYcLTxA/exec",
     reactionHideDelay: 5400,
