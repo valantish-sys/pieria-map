@@ -66,8 +66,17 @@ const WALL_CACHE_KEY = "dimper_wall_ans_v2";
   function normGreek(str) {
     return decodeEnt(str).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ς/g, "σ");
   }
+ const LAST_AGE_KEY = "dimper_sq_last_age";
+  const AGE_GROUPS_META = {
+    "6-7":   { cat: "6-7",   icon: "🐣", label: "6–7 ετών",   cls: "age-jr",    speech: "Μαθητής 6 έως 7 ετών",   fallbackNum: "7" },
+    "8-9":   { cat: "8-9",   icon: "🦊", label: "8–9 ετών",   cls: "age-mid",   speech: "Μαθητής 8 έως 9 ετών",   fallbackNum: "9" },
+    "10-12": { cat: "10-12", icon: "🦉", label: "10–12 ετών", cls: "age-sr",    speech: "Μαθητής 10 έως 12 ετών", fallbackNum: "11" },
+    "13+":   { cat: "13+",   icon: "👨‍👩‍👧", label: "13+ ετών",   cls: "age-adult", speech: "Έφηβος ή ενήλικας",      fallbackNum: "18" }
+  };
+
   function classifyAge(rawAge) {
-    const clean = String(rawAge ?? "").trim();
+    const clean = String(rawAge ?? "").trim().replace(/–/g, "-");
+    if (AGE_GROUPS_META[clean]) return AGE_GROUPS_META[clean];
     const n = parseInt(clean, 10);
     if (!isNaN(n) && n > 0) {
       if (n <= 7) return { cat: "6-7", icon: "🐣", label: `${n} ετών`, cls: "age-jr", speech: `Μαθητής ${n} ετών` };
@@ -152,9 +161,14 @@ function highlightText(text, tokens) {
     throw new Error("Empty quiz JSON");
   };
 
- const hasAnyLocalPending = () => {
+const hasAnyLocalPending = () => {
     try {
-      return Object.keys(localStorage).some(k => k.startsWith(MINE_PREFIX));
+      const now = Date.now();
+      return Object.keys(localStorage).some(k => {
+        if (!k.startsWith(MINE_PREFIX)) return false;
+        const arr = JSON.parse(localStorage.getItem(k) || "[]");
+        return Array.isArray(arr) && arr.some(m => m && !m.approved && (now - (Number(m.timestamp) || 0) < 5 * 86400000));
+      });
     } catch (e) { return false; }
   };
 
@@ -254,42 +268,70 @@ function highlightText(text, tokens) {
       });
     }
 
-  // Προσθήκη τυχόν δικών μου σημερινών απαντήσεων που περιμένουν ακόμη έγκριση (αυστηρά μόνο στη συσκευή μου!)
-    if (todayMeta?.mineKey) {
-      try {
-        const rawMine = JSON.parse(localStorage.getItem(todayMeta.mineKey) || "[]");
-        if (Array.isArray(rawMine) && rawMine.length > 0) {
-          const qIdx = todayMeta.safeIndex;
+ // Αναγνώριση δικών μου απαντήσεων (σε έλεγχο & ήδη εγκεκριμένων) αποκλειστικά στη συσκευή μου
+    try {
+      const nowTs = Date.now();
+      const rawHasData = Boolean(rawTree && typeof rawTree === "object" && Object.keys(rawTree).length > 0);
+
+      Object.keys(localStorage).forEach(lsKey => {
+        if (!lsKey.startsWith(MINE_PREFIX)) return;
+        const dKey = lsKey.slice(MINE_PREFIX.length);
+        const rawMine = JSON.parse(localStorage.getItem(lsKey) || "[]");
+        if (!Array.isArray(rawMine) || !rawMine.length) return;
+
+        const dayNum = parseInt(dKey.split("day_")[1], 10);
+        const fallbackQIdx = (QUESTIONS_DB.length > 0 && !isNaN(dayNum) && dayNum > 0)
+          ? ((dayNum - 1) % QUESTIONS_DB.length)
+          : 0;
+
+        let dirty = false;
+        const nextMine = [];
+
+        rawMine.forEach((m, idx) => {
+          if (!m || !m.answer) { dirty = true; return; }
+          const cleanM = String(m.answer).trim();
+          const qIdx = m.qIndex !== undefined ? Number(m.qIndex) : fallbackQIdx;
+         const expectedAid = m.uid ? `${dKey}_${m.uid}`.replace(/[.#$[\]/]/g, "_") : "";
           const existingList = grouped[qIdx] || [];
-          const stillPending = [];
+          const subTs = Number(m.timestamp) || 0;
+          const matched = (expectedAid && existingList.find(a => a.id === expectedAid))
+            || existingList.find(a => !a._isMineApproved && a.answer === cleanM && (!a.timestamp || !subTs || a.timestamp >= subTs - 180000));
 
-          rawMine.forEach((m, idx) => {
-            if (!m || !m.answer) return;
-            const cleanM = String(m.answer).trim();
-            const expectedAid = m.uid ? `${todayMeta.dayKey}_${m.uid}`.replace(/[.#$[\]/]/g, "_") : "";
-            const alreadyApproved = existingList.some(a => (expectedAid && a.id === expectedAid) || a.answer === cleanM);
-            if (alreadyApproved) return;
+          if (matched) {
+            matched._isMineApproved = true;
+            if (!m.approved) { m.approved = 1; dirty = true; }
+            if (nowTs - (Number(m.timestamp) || nowTs) < 120 * 86400000) nextMine.push(m);
+            else dirty = true;
+            return;
+          }
 
-            stillPending.push(m);
+          const ageMs = nowTs - (Number(m.timestamp) || 0);
+          if ((m.approved && rawHasData) || (!m.approved && ageMs > 7 * 86400000)) {
+            dirty = true;
+            return;
+          }
+
+          nextMine.push(m);
+          if (!m.approved && (dKey === todayMeta?.dayKey || ageMs < 3 * 86400000)) {
             if (!grouped[qIdx]) grouped[qIdx] = [];
             grouped[qIdx].unshift({
-              id: expectedAid || `mine_${idx}`,
+              id: expectedAid || `mine_${dKey}_${idx}`,
               age: m.age,
               answer: cleanM,
-              timestamp: Number(m.timestamp) || Date.now(),
+              timestamp: Number(m.timestamp) || nowTs,
               _norm: normGreek(cleanM),
               _ageInfo: classifyAge(m.age),
               _isMinePending: true
             });
-          });
-
-          if (stillPending.length !== rawMine.length) {
-            if (stillPending.length) localStorage.setItem(todayMeta.mineKey, JSON.stringify(stillPending));
-            else localStorage.removeItem(todayMeta.mineKey);
           }
+        });
+
+        if (dirty) {
+          if (nextMine.length) localStorage.setItem(lsKey, JSON.stringify(nextMine));
+          else localStorage.removeItem(lsKey);
         }
-      } catch (e) {}
-    }
+      });
+    } catch (e) {}
 
     const groups = [];
     Object.keys(grouped).forEach(qStrIndex => {
@@ -305,7 +347,9 @@ function highlightText(text, tokens) {
         qData: safeQData,
         _normQ: normGreek(safeQData.text),
         answers: answersArr,
-        latestTime
+        latestTime,
+        _hasMineApproved: answersArr.some(a => a._isMineApproved),
+        _hasMinePending: answersArr.some(a => a._isMinePending)
       });
     });
 
@@ -313,7 +357,7 @@ function highlightText(text, tokens) {
     return { groups, totalApproved, globalLatestTs };
   };
 
-  const refreshWallNow = async () => {
+const refreshWallNow = async (opts = {}) => {
     if (isRefreshingWall) return;
     isRefreshingWall = true;
     const btn = document.getElementById("wall-refresh-btn");
@@ -325,7 +369,10 @@ function highlightText(text, tokens) {
       const { groups, totalApproved, globalLatestTs } = buildMasterGroups(freshRaw);
       masterGroups = groups;
       renderStatsBar(totalApproved, masterGroups.length, globalLatestTs);
-      renderTodayHero();
+      const openDrawer = document.getElementById("wth-form-drawer");
+      if (!opts?.keepDrawer && (!openDrawer || openDrawer.hidden)) {
+        renderTodayHero();
+      }
       applyWallSearch();
       if (window.activeQuestionId) {
         const activeGrp = masterGroups.find(g => g.id === window.activeQuestionId);
@@ -392,10 +439,16 @@ function highlightText(text, tokens) {
         <button type="button" class="wth-btn wth-btn-write" id="wth-toggle-form-btn">${writeLabel}</button>
         ${readBtnHtml}
       </div>
-      <div class="wth-drawer" id="wth-form-drawer" hidden>
-        <div class="wth-form-row">
-          <input type="number" id="wth-age-inp" class="wth-age-inp" placeholder="Ηλικία (π.χ. 7)" min="4" max="99" inputmode="numeric" />
+     <div class="wth-drawer" id="wth-form-drawer" hidden>
+        <div class="wth-age-header">
+          <span class="wth-age-lbl">👤 Διάλεξε την ηλικία σου:</span>
           <button type="button" class="wth-close-drawer" id="wth-close-drawer-btn" title="Κλείσιμο">✕</button>
+        </div>
+        <div class="wth-age-pills" id="wth-age-pills" role="radiogroup" aria-label="Επιλογή ηλικιακής ομάδας">
+          <button type="button" class="wth-age-chip" role="radio" aria-checked="false" data-age="6-7">🐣 6–7 ετών</button>
+          <button type="button" class="wth-age-chip" role="radio" aria-checked="false" data-age="8-9">🦊 8–9 ετών</button>
+          <button type="button" class="wth-age-chip" role="radio" aria-checked="false" data-age="10-12">🦉 10–12 ετών</button>
+          <button type="button" class="wth-age-chip" role="radio" aria-checked="false" data-age="13+">👨‍👩‍👧 13+ ετών</button>
         </div>
         <div class="wth-txt-wrap">
           <textarea id="wth-ans-inp" class="wth-txt-inp" maxlength="500" placeholder="Γράψε εδώ τη σκέψη σου..."></textarea>
@@ -411,40 +464,70 @@ function highlightText(text, tokens) {
     const toggleBtn = document.getElementById("wth-toggle-form-btn");
     const closeBtn = document.getElementById("wth-close-drawer-btn");
     const readTodayBtn = document.getElementById("wth-open-today-btn");
-    const ageInp = document.getElementById("wth-age-inp");
+    const agePillsWrap = document.getElementById("wth-age-pills");
     const ansInp = document.getElementById("wth-ans-inp");
     const charCnt = document.getElementById("wth-char-cnt");
     const subBtn = document.getElementById("wth-submit-btn");
     const fbBox = document.getElementById("wth-feedback");
+
+    let selectedAge = "";
+    try {
+      const savedAge = localStorage.getItem(LAST_AGE_KEY) || "";
+      if (AGE_GROUPS_META[savedAge]) selectedAge = savedAge;
+    } catch (e) {}
+
+    const syncAgeChips = () => {
+      agePillsWrap?.querySelectorAll(".wth-age-chip").forEach(btn => {
+        const on = btn.dataset.age === selectedAge;
+        btn.classList.toggle("is-selected", on);
+        btn.setAttribute("aria-checked", String(on));
+      });
+    };
+    syncAgeChips();
+
+    agePillsWrap?.addEventListener("click", (e) => {
+      const chip = e.target.closest(".wth-age-chip");
+      if (!chip) return;
+      selectedAge = chip.dataset.age || "";
+      agePillsWrap.classList.remove("needs-pick");
+      fbBox.hidden = true;
+      syncAgeChips();
+      try { localStorage.setItem(LAST_AGE_KEY, selectedAge); } catch (err) {}
+      if (navigator.vibrate) navigator.vibrate(8);
+      ansInp?.focus({ preventScroll: true });
+    });
 
     readTodayBtn?.addEventListener("click", () => window.openAnswersView(todayMeta.safeIndex));
     toggleBtn?.addEventListener("click", () => {
       const willOpen = drawer.hidden;
       drawer.hidden = !willOpen;
       fbBox.hidden = true;
-      if (willOpen && !window.matchMedia?.("(pointer: coarse)").matches) ageInp?.focus({ preventScroll: true });
+      if (willOpen && !window.matchMedia?.("(pointer: coarse)").matches) {
+        if (selectedAge) ansInp?.focus({ preventScroll: true });
+        else agePillsWrap?.querySelector(".wth-age-chip")?.focus({ preventScroll: true });
+      }
     });
     closeBtn?.addEventListener("click", () => { drawer.hidden = true; });
     ansInp?.addEventListener("input", () => { charCnt.textContent = `${ansInp.value.length} / 500`; }, { passive: true });
 
     subBtn?.addEventListener("click", async () => {
       if (subBtn.disabled) return;
-      const ageNum = parseInt((ageInp.value || "").trim(), 10);
       const txt = (ansInp.value || "").trim().slice(0, 500);
 
-  const showFb = (msg, isErr) => {
+      const showFb = (msg, isErr) => {
         fbBox.textContent = decodeEnt(msg);
         fbBox.className = `wth-feedback ${isErr ? "is-err" : "is-ok"}`;
         fbBox.hidden = false;
       };
 
-    if (getDailySubCount() >= 2) {
+      if (getDailySubCount() >= 2) {
         showFb("🌟 Έχεις ήδη στείλει 2 υπέροχες σκέψεις σήμερα! Έλα πάλι αύριο για τη νέα ερώτηση!", false);
         return;
       }
-      if (isNaN(ageNum) || ageNum < 4 || ageNum > 99) {
-        showFb("⚠️ Συμπλήρωσε μια έγκυρη ηλικία (4 έως 99 ετών).", true);
-        ageInp.focus();
+      if (!selectedAge || !AGE_GROUPS_META[selectedAge]) {
+        showFb("⚠️ Διάλεξε πρώτα την ηλικία σου πατώντας ένα από τα 4 κουμπιά!", true);
+        agePillsWrap?.classList.add("needs-pick");
+        agePillsWrap?.querySelector(".wth-age-chip")?.focus({ preventScroll: true });
         return;
       }
       if (!txt) {
@@ -453,25 +536,42 @@ function highlightText(text, tokens) {
         return;
       }
 
-  subBtn.disabled = true;
+      subBtn.disabled = true;
       subBtn.textContent = decodeEnt("Αποστολή... \u23F3");
       fbBox.hidden = true;
 
+      let storedAgeVal = selectedAge;
+      const fallbackAgeNum = AGE_GROUPS_META[selectedAge].fallbackNum;
+
       try {
-      let sentOk = false;
+        let sentOk = false;
         let createdKey = "";
         try {
-          const r = await doFetch(`${firebaseConfig.databaseURL}/answers/${encodeURIComponent(todayMeta.dayKey)}.json`, {
+          let r = await doFetch(`${firebaseConfig.databaseURL}/answers/${encodeURIComponent(todayMeta.dayKey)}.json`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
-              age: String(ageNum),
+              age: storedAgeVal,
               answer: txt,
               status: "pending",
               timestamp: { ".sv": "timestamp" },
               qIndex: todayMeta.safeIndex
             })
           }, 6000);
+          if (!r.ok && (r.status === 401 || r.status === 403)) {
+            storedAgeVal = fallbackAgeNum;
+            r = await doFetch(`${firebaseConfig.databaseURL}/answers/${encodeURIComponent(todayMeta.dayKey)}.json`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                age: storedAgeVal,
+                answer: txt,
+                status: "pending",
+                timestamp: { ".sv": "timestamp" },
+                qIndex: todayMeta.safeIndex
+              })
+            }, 6000);
+          }
           if (r.ok) {
             sentOk = true;
             const dJson = await r.json().catch(() => null);
@@ -484,37 +584,51 @@ function highlightText(text, tokens) {
           const app = firebase.apps.find(a => a.name === "WallApp") || firebase.initializeApp(firebaseConfig, "WallApp");
           const pushedRef = app.database().ref(`answers/${todayMeta.dayKey}`).push();
           createdKey = pushedRef.key || "";
-          await pushedRef.set({
-            age: String(ageNum),
-            answer: txt,
-            status: "pending",
-            timestamp: firebase.database.ServerValue.TIMESTAMP,
-            qIndex: todayMeta.safeIndex
-          });
+          try {
+            await pushedRef.set({
+              age: storedAgeVal,
+              answer: txt,
+              status: "pending",
+              timestamp: firebase.database.ServerValue.TIMESTAMP,
+              qIndex: todayMeta.safeIndex
+            });
+          } catch (permErr) {
+            storedAgeVal = fallbackAgeNum;
+            await pushedRef.set({
+              age: storedAgeVal,
+              answer: txt,
+              status: "pending",
+              timestamp: firebase.database.ServerValue.TIMESTAMP,
+              qIndex: todayMeta.safeIndex
+            });
+          }
           sentOk = true;
         }
         if (!sentOk) throw new Error("Send failed");
 
         if (navigator.vibrate) navigator.vibrate(25);
-        ageInp.value = "";
         ansInp.value = "";
         charCnt.textContent = "0 / 500";
         const nextSubCnt = getDailySubCount() + 1;
         try {
           const prevMine = JSON.parse(localStorage.getItem(todayMeta.mineKey) || "[]");
           const nextMine = Array.isArray(prevMine) ? prevMine : [];
-          nextMine.unshift({ uid: createdKey, age: String(ageNum), answer: txt, timestamp: Date.now(), qIndex: todayMeta.safeIndex });
+          nextMine.unshift({ uid: createdKey, age: storedAgeVal, answer: txt, timestamp: Date.now(), qIndex: todayMeta.safeIndex });
           localStorage.setItem(todayMeta.mineKey, JSON.stringify(nextMine.slice(0, 3)));
           localStorage.setItem(todayMeta.doneKey, "1");
           localStorage.setItem(todayMeta.subCntKey, String(nextSubCnt));
           sessionStorage.removeItem(todayMeta.countKey);
         } catch (e) {}
 
-        refreshWallNow();
+       refreshWallNow({ keepDrawer: true });
 
-      toggleBtn.textContent = decodeEnt(nextSubCnt >= 2 ? "\u2705 Έστειλες 2 απαντήσεις σήμερα!" : "\u2705 Απάντησες σήμερα! \u00B7 Γράψε 1 ακόμη");
+        toggleBtn.textContent = decodeEnt(nextSubCnt >= 2 ? "\u2705 Έστειλες 2 απαντήσεις σήμερα!" : "\u2705 Απάντησες σήμερα! \u00B7 Γράψε 1 ακόμη");
         showFb("\uD83C\uDF1F Μπράβο! Η απάντησή σου στάλθηκε και θα εμφανιστεί στον Τοίχο μόλις εγκριθεί!", false);
-        setTimeout(() => { drawer.hidden = true; }, 2800);
+        setTimeout(() => {
+          if (!drawer.isConnected) return;
+          drawer.hidden = true;
+          if (!ansInp.value.trim()) renderTodayHero();
+        }, 2800);
       } catch (err) {
         showFb("\u26A0\uFE0F Υπήρξε πρόβλημα σύνδεσης. Δοκίμασε ξανά.", true);
       } finally {
@@ -549,12 +663,13 @@ function highlightText(text, tokens) {
       const timeDisplay = isTodayQ
         ? `<span class="q-today-tag">🌟 Σημερινή</span>`
         : (relDate ? `<span>🕒 ${relDate}</span>` : `<span>📜 Αρχείο</span>`);
-      let peekAns = group.answers[0];
+    const myOwnAns = group.answers.find(a => a._isMineApproved || a._isMinePending);
+      let peekAns = myOwnAns || group.answers[0];
       if (isSearching && activeNormTokens.length) {
         const matchedAns = group.answers.find(a => activeNormTokens.every(t => a._norm.includes(t)));
         if (matchedAns) peekAns = matchedAns;
       }
-   const rawPeek = peekAns ? decodeEnt(peekAns.answer).replace(/\s+/g, " ").trim() : "";
+      const rawPeek = peekAns ? decodeEnt(peekAns.answer).replace(/\s+/g, " ").trim() : "";
       const shortPeek = rawPeek.length > 95 ? rawPeek.slice(0, 94) + "…" : rawPeek;
       const peekHtml = shortPeek
         ? `<div class="q-card-peek">${peekAns._ageInfo.icon} «${isSearching ? highlightText(shortPeek, activeNormTokens) : escapeHtml(shortPeek)}»</div>`
@@ -564,8 +679,12 @@ function highlightText(text, tokens) {
         ? highlightText(group.qData.text, activeNormTokens)
         : escapeHtml(group.qData.text);
 
-     const card = document.createElement("div");
-      card.className = `q-card${isTodayQ ? " is-today-card" : ""}`;
+      const mineCardPill = group._hasMineApproved
+        ? `<span class="q-mine-pill">🌟 Δική σου</span>`
+        : (group._hasMinePending ? `<span class="q-mine-pill is-pending">⏳ Σε έλεγχο</span>` : "");
+
+      const card = document.createElement("div");
+      card.className = `q-card${isTodayQ ? " is-today-card" : ""}${group._hasMineApproved ? " has-mine-ans" : ""}`;
       card.setAttribute("role", "button");
       card.setAttribute("tabindex", "0");
       card.onclick = () => window.openAnswersView(group.id);
@@ -574,7 +693,7 @@ function highlightText(text, tokens) {
       card.innerHTML = `
         <div class="q-card-top">
           <div class="q-card-emoji">${group.qData.emoji || "💬"}</div>
-          <div class="q-badge">💬 ${group.answers.length}</div>
+          <div class="q-card-badges">${mineCardPill}<div class="q-badge">💬 ${group.answers.length}</div></div>
         </div>
         <div class="q-card-title">${titleHtml}</div>
         ${peekHtml}
@@ -791,15 +910,18 @@ const isWallTtsSupported = Boolean(
 
     stopWallTts();
 
+   const mineRank = (x) => (x._isMinePending ? 2 : (x._isMineApproved ? 1 : 0));
     let ordered = [...group.answers];
-    if (activeNormTokens.length) {
-      ordered.sort((a, b) => {
+    ordered.sort((a, b) => {
+      if (activeNormTokens.length) {
         const aHit = activeNormTokens.every(t => a._norm.includes(t)) ? 1 : 0;
         const bHit = activeNormTokens.every(t => b._norm.includes(t)) ? 1 : 0;
         if (bHit !== aHit) return bHit - aHit;
-        return (b.timestamp || 0) - (a.timestamp || 0);
-      });
-    }
+      }
+      const mDiff = mineRank(b) - mineRank(a);
+      if (mDiff !== 0) return mDiff;
+      return (b.timestamp || 0) - (a.timestamp || 0);
+    });
 
     const counts = { all: ordered.length, "6-7": 0, "8-9": 0, "10-12": 0, "13+": 0 };
     ordered.forEach(a => { counts[a._ageInfo.cat] = (counts[a._ageInfo.cat] || 0) + 1; });
@@ -830,10 +952,10 @@ const isWallTtsSupported = Boolean(
 
     const formatClapBtnInner = (cnt) => `👏 <span>Μπράβο!</span>${cnt > 0 ? ` <b class="clap-num">${cnt}</b>` : ""}`;
 
-    const frag = document.createDocumentFragment();
+ const frag = document.createDocumentFragment();
     currentFilteredAnswers.forEach(ans => {
-    const div = document.createElement("div");
-      div.className = `public-card ${ans._ageInfo.cls}${ans._isMinePending ? " is-mine-pending" : ""}`;
+      const div = document.createElement("div");
+      div.className = `public-card ${ans._ageInfo.cls}${ans._isMinePending ? " is-mine-pending" : ""}${ans._isMineApproved ? " is-mine-approved" : ""}`;
       const bodyHtml = activeNormTokens.length
         ? highlightText(ans.answer, activeNormTokens)
         : escapeHtml(ans.answer);
@@ -841,9 +963,12 @@ const isWallTtsSupported = Boolean(
       const isClapped = Boolean(localClaps[ans.id]);
       const remoteCnt = Math.max(0, Number(remoteMap[ans.id]) || 0);
       const displayCnt = Math.max(remoteCnt, isClapped ? 1 : 0);
+      const clapBtnHtml = `<button type="button" class="public-clap-btn${isClapped ? " is-clapped" : ""}" data-aid="${escapeHtml(ans.id)}" aria-pressed="${isClapped}">${formatClapBtnInner(displayCnt)}</button>`;
       const rightHeadHtml = ans._isMinePending
         ? `<span class="mine-pending-pill" title="Ορατή μόνο σε εσένα μέχρι να την εγκρίνουν οι δάσκαλοι">⏳ Η δική σου · Σε έλεγχο</span>`
-        : `<button type="button" class="public-clap-btn${isClapped ? " is-clapped" : ""}" data-aid="${escapeHtml(ans.id)}" aria-pressed="${isClapped}">${formatClapBtnInner(displayCnt)}</button>`;
+        : (ans._isMineApproved
+            ? `<div class="public-head-actions"><span class="mine-approved-pill" title="Ορατό μόνο στη δική σου συσκευή">🌟 Η δική σου απάντηση!</span>${clapBtnHtml}</div>`
+            : clapBtnHtml);
 
       div.innerHTML = `
         <div class="public-card-head">
@@ -1137,11 +1262,53 @@ window.openAnswersView = (qIndex, isInternalStep = false) => {
     document.addEventListener("visibilitychange", () => { if (document.hidden) stopWallTts(); });
   };
 
+const injectWallUxStyles = () => {
+    if (document.getElementById("wall-ux-upgrade-css")) return;
+    const st = document.createElement("style");
+    st.id = "wall-ux-upgrade-css";
+    st.textContent = `
+      .wth-age-header { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px; }
+      .wth-age-lbl { font-size:0.86rem; font-weight:800; color:#1e293b; }
+      .wth-age-pills { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin-bottom:10px; padding:3px; border-radius:14px; }
+      @media (min-width:600px) { .wth-age-pills { grid-template-columns:repeat(4,minmax(0,1fr)); } }
+      .wth-age-pills.needs-pick { outline:2px dashed #ef4444; outline-offset:2px; }
+      #wall-today-hero .wth-age-chip {
+        appearance:none; min-height:44px; padding:8px 10px; border-radius:12px;
+        border:1.5px solid #cbd5e1; background:#ffffff; color:#1e293b;
+        font-family:inherit; font-size:0.86rem; font-weight:800; cursor:pointer;
+        display:inline-flex; align-items:center; justify-content:center; gap:5px;
+        touch-action:manipulation; -webkit-tap-highlight-color:transparent;
+      }
+      #wall-today-hero .wth-age-chip.is-selected {
+        background:#0284c7; border-color:#0369a1; color:#ffffff;
+      }
+      .q-card-badges { display:inline-flex; align-items:center; gap:6px; flex-wrap:wrap; justify-content:flex-end; }
+      #q-grid-container .q-card.has-mine-ans { border-color:#f59e0b; }
+      .q-mine-pill {
+        display:inline-flex; align-items:center; gap:3px; padding:3px 9px; border-radius:999px;
+        background:#fef3c7; border:1px solid #f59e0b; color:#92400e; font-size:0.74rem; font-weight:800;
+      }
+      .q-mine-pill.is-pending { background:#f1f5f9; border-color:#94a3b8; color:#475569; }
+      #active-answers-container .public-card.is-mine-approved { background:#fffdf5; border-color:#f59e0b; }
+      #active-answers-container .public-card.is-mine-approved .public-card-head { flex-wrap:wrap; gap:6px; }
+      .public-head-actions { display:inline-flex; align-items:center; flex-wrap:wrap; gap:6px; margin-left:auto; }
+      .mine-approved-pill {
+        display:inline-flex; align-items:center; gap:4px; padding:4px 10px; border-radius:999px;
+        background:#fef3c7; border:1.5px solid #f59e0b; color:#92400e; font-size:0.76rem; font-weight:800;
+      }
+      html.a11y-contrast .wth-age-chip { background:#0f172a !important; border-color:#facc15 !important; color:#facc15 !important; }
+      html.a11y-contrast .wth-age-chip.is-selected,
+      html.a11y-contrast .mine-approved-pill,
+      html.a11y-contrast .q-mine-pill { background:#facc15 !important; border-color:#facc15 !important; color:#0f172a !important; }
+    `;
+    document.head.appendChild(st);
+  };
+
   const bootWall = async () => {
     if (!document.getElementById("q-grid-container")) return;
+    injectWallUxStyles();
     bindGridControls();
     bindAnswersControls();
-
     try {
       const [qRes, ansRes] = await Promise.allSettled([fetchQuestionsCached(), fetchAnswersLite()]);
 
