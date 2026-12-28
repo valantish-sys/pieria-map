@@ -10659,7 +10659,7 @@ const isHome = (p === "/" || p === "");
 
   const rawPath = window.location.pathname || "/";
   if (rawPath === "/" || rawPath === "") return;
-  const pageMatch = /^\/p\/blog-page_(25|27|42|80|81|90)\.html\/?$/i.exec(rawPath);
+ const pageMatch = /^\/p\/blog-page_(25|26|27|42|80|81|90)\.html\/?$/i.exec(rawPath);
   if (!pageMatch && document.readyState !== "loading" && !document.getElementsByClassName("school-404-card")[0]) return;
 
   const mount = () => {
@@ -10683,8 +10683,11 @@ const isHome = (p === "/" || p === "");
       case "42":
         cfg = { pos: "top", badge: "🤖 Βοηθός AI · Έντυπα", title: "Δεν είστε σίγουροι ποιο έντυπο ή αίτηση χρειάζεστε;", sub: "Γράψτε τι θέλετε να κάνετε και ο Βοηθός AI θα σας κατευθύνει αμέσως." };
         break;
-      case "25":
+    case "25":
         cfg = { pos: "top", badge: "🤖 Βοηθός AI · Κανονισμός", title: "Ψάχνετε κάτι συγκεκριμένο στον Κανονισμό Λειτουργίας;", sub: "Ρωτήστε απευθείας χωρίς να χρειαστεί να διαβάσετε ολόκληρο το κείμενο." };
+        break;
+      case "26":
+        cfg = { pos: "bottom", badge: "🤖 Βοηθός AI · Ασφάλεια", title: "Απορία για την εκκένωση ή την παραλαβή μαθητών σε έκτακτη ανάγκη;", sub: "Ρωτήστε τον ψηφιακό βοηθό μας για τους χώρους καταφυγής και τις οδηγίες γονέων." };
         break;
       case "90":
         cfg = { pos: "bottom", badge: "🤖 Βοηθός AI Σχολείου · 24/7", title: "Θέλετε άμεση απάντηση χωρίς αναμονή;", sub: "Ρωτήστε τον ψηφιακό βοηθό μας για κάθε πρακτικό θέμα του σχολείου." };
