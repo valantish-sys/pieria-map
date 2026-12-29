@@ -52,20 +52,13 @@
       radial-gradient(circle at 60% 75%, rgba(184, 160, 118, 0.2) 0%, transparent 48%);
   }
 
-  /* Ενιαίο στατικό επίπεδο εδάφους (ζωγραφίζεται 1 φορά στη μνήμη στα κινητά) */
+ /* Ενιαίο στατικό επίπεδο εδάφους (συγχωνεύεται με την περγαμηνή σε 1 κοινό texture στα κινητά) */
   #map-area .t-static-terrain-1 {
     position: absolute;
     inset: 0;
     pointer-events: none;
     z-index: 11;
     contain: layout paint style;
-  }
-
-  @media (max-width: 999px) {
-    #map-area .t-static-terrain-1 {
-      transform: translateZ(0);
-      backface-visibility: hidden;
-    }
   }
 
   /* 2.5D ΧΑΡΤΟΓΡΑΦΙΚΟ ΥΠΟΒΑΘΡΟ & ΑΝΑΓΛΥΦΑ ΣΤΟΙΧΕΙΑ (Χωρίς drop-shadow φίλτρα) */
@@ -92,8 +85,8 @@
     height: calc(var(--h, 80px) * var(--t25-scale, 1));
     transform: translate(-50%, -50%);
     pointer-events: none;
-    overflow: visible;
-    contain: layout style;
+    overflow: hidden;
+    contain: strict;
   }
 
   #map-area .t25-canopy    { z-index: 4; }
@@ -107,12 +100,16 @@
     transform: translate(-50%, -50%);
     cursor: pointer !important;
     z-index: 20;
-    transition: transform 0.2s;
   }
 
-  #map-area .t-banner:hover {
-    transform: translate(-50%, -60%) scale(1.15);
-    z-index: 50;
+  @media (hover: hover) and (pointer: fine) {
+    #map-area .t-banner {
+      transition: transform 0.2s ease;
+    }
+    #map-area .t-banner:hover {
+      transform: translate(-50%, -60%) scale(1.15);
+      z-index: 50;
+    }
   }
 
   #map-area .banner-label {
@@ -297,12 +294,19 @@
     animation-duration: 9.6s;
   }
 
+#map-area .t-boat,
+  #map-area .t-dolphin {
+    contain: strict;
+  }
+
   /* ΤΟ ΣΧΗΜΑ ΤΟΥ ΓΛΑΡΟΥ */
   #map-area .t-bird {
     position: absolute;
     width: 16px;
     height: 7px;
-    z-index: 12; 
+    z-index: 12;
+    pointer-events: none;
+    contain: layout style;
     animation: t-flap-1 2.5s infinite ease-in-out;
     opacity: 0.9;
   }
@@ -363,6 +367,7 @@
   margin-bottom: 8px;
   box-shadow: 0 4px 8px rgba(0,0,0,0.4);
   filter: sepia(0.3) contrast(1.1);
+  contain: paint;
 }
 
 #map-area .hidden-group {
@@ -452,9 +457,11 @@
   white-space: nowrap;
   transition: background-color 0.18s ease, border-color 0.18s ease, transform 0.15s ease;
 }
-.pt-hud-btn-1:hover {
-  background: #591c1c;
-  border-color: #ffe28a;
+@media (hover: hover) and (pointer: fine) {
+  .pt-hud-btn-1:hover {
+    background: #591c1c;
+    border-color: #ffe28a;
+  }
 }
 .pt-hud-btn-1:active {
   transform: scale(0.95);
@@ -487,7 +494,7 @@
   height: 80px;
   z-index: 30;
   pointer-events: none;
-  filter: drop-shadow(3px 5px 6px rgba(0,0,0,0.5));
+  contain: strict;
 }
 
 @media (max-width: 680px) {
@@ -594,17 +601,18 @@
     border: 3px solid #6e2525;
     border-radius: 4px;
     padding: 15px 16px 14px;
-    box-shadow: 0 25px 50px rgba(0,0,0,0.9);
+    box-shadow: 0 16px 32px rgba(0,0,0,0.85);
     z-index: 100;
     text-align: center;
     visibility: hidden;
     opacity: 0;
     transform: translate(-50%, -65%);
-    clip-path: inset(-100px -100px 100% -100px);
-    transition: clip-path 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.15),
-                transform 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.15),
-                opacity 0.35s ease,
-                visibility 0.5s;
+    clip-path: inset(-14px -14px 100% -14px);
+    transition: clip-path 0.45s cubic-bezier(0.175, 0.885, 0.32, 1.15),
+                transform 0.45s cubic-bezier(0.175, 0.885, 0.32, 1.15),
+                opacity 0.3s ease,
+                visibility 0.45s;
+    contain: layout style;
     box-sizing: border-box;
   }
 
@@ -612,9 +620,8 @@
     visibility: visible;
     opacity: 1;
     transform: translate(-50%, -50%);
-    clip-path: inset(-100px -100px -100px -100px);
+    clip-path: inset(-14px -14px -28px -14px);
   }
-
   .tolkien-tooltip-1::before,
   .tolkien-tooltip-1::after {
     content: '';
@@ -675,11 +682,17 @@
     white-space: nowrap;
     transition: background-color 0.18s ease, color 0.18s ease;
   }
-  .tt-peek-btn-1:hover,
-  .tt-peek-btn-1.is-active {
+ .tt-peek-btn-1.is-active {
     background: #c29b38;
     border-color: #6e2525;
     color: #1a1208;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .tt-peek-btn-1:hover {
+      background: #c29b38;
+      border-color: #6e2525;
+      color: #1a1208;
+    }
   }
 
   .tolkien-tooltip-1 h4 {
@@ -729,8 +742,10 @@
     flex-shrink: 0;
     transition: background-color 0.18s ease, transform 0.15s ease;
   }
-  .tt-step-btn-1:hover {
-    background: #6e2525;
+  @media (hover: hover) and (pointer: fine) {
+    .tt-step-btn-1:hover {
+      background: #6e2525;
+    }
   }
   .tt-step-btn-1:active {
     transform: scale(0.93);
@@ -762,11 +777,12 @@
     background: #7a2626;
   }
 
-  /* Λειτουργία «👁️ Θέση»: Μαζεύει την περγαμηνή στην άκρη ώστε να φαίνεται ο χάρτης & το χωριό */
+/* Λειτουργία «👁️ Θέση»: Μαζεύει την περγαμηνή στην άκρη ώστε να φαίνεται ο χάρτης & το χωριό */
   .tolkien-tooltip-1.active.is-peeking {
     top: auto;
     bottom: 12px;
     transform: translate(-50%, 0);
+    clip-path: none;
     padding: 9px 12px;
     background: rgba(244, 236, 216, 0.95);
     transition: opacity 0.2s ease;
@@ -866,14 +882,14 @@
     font-size: 11px !important;
   }
 
-  .tolkien-map-frame-1 {
+.tolkien-map-frame-1 {
     --t25-scale: 0.78;
     width: 100%;
     height: auto !important;
     position: relative !important;
     top: auto !important;
     left: auto !important;
-    aspect-ratio: 16 / 26 !important;
+    aspect-ratio: 16 / 20 !important;
   }
 
   #map-area .t-terrain-flowers {
@@ -912,16 +928,8 @@
 
   #map-area .banner-label { font-size: 8px !important; padding: 3px 5px !important; }
   #map-area .banner-peristasi .banner-label { font-size: 9px !important; }
-}
-
-@media (max-width: 680px) {
-  .tolkien-map-frame-1 {
-    aspect-ratio: 16 / 20 !important;
-  }
   #map-area .t-banner.t-edge-left  { transform: translate(-22%, -50%); }
   #map-area .t-banner.t-edge-right { transform: translate(-82%, -50%); }
-  #map-area .t-banner.t-edge-left:hover  { transform: translate(-22%, -60%) scale(1.08); }
-  #map-area .t-banner.t-edge-right:hover { transform: translate(-82%, -60%) scale(1.08); }
 }
 
 @media (max-width: 480px) {
@@ -944,9 +952,11 @@
   filter: grayscale(50%) !important;
 }
 
-#map-area .t-banner.visited-banner:hover {
-  opacity: 1 !important;
-  filter: none !important;
+@media (hover: hover) and (pointer: fine) {
+  #map-area .t-banner.visited-banner:hover {
+    opacity: 1 !important;
+    filter: none !important;
+  }
 }
 
 /* Χρυσός Δακτύλιος Εντοπισμού Ενεργού Οικισμού */
@@ -993,9 +1003,11 @@
   cursor: pointer;
   transition: background-color 0.18s ease, color 0.18s ease, transform 0.12s ease;
 }
-.tt-mini-btn-1:hover {
-  background: #c29b38;
-  border-color: #6e2525;
+@media (hover: hover) and (pointer: fine) {
+  .tt-mini-btn-1:hover {
+    background: #c29b38;
+    border-color: #6e2525;
+  }
 }
 .tt-mini-btn-1:active {
   transform: scale(0.92);
@@ -1031,6 +1043,7 @@
   transform: scale(0.96);
   transition: opacity 0.22s ease, transform 0.22s ease, visibility 0.22s;
   overflow: hidden;
+  contain: layout paint style;
   box-sizing: border-box;
   text-align: left;
 }
@@ -1163,6 +1176,7 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 7px;
   align-content: start;
+  contain: content;
 }
 
 .tcx-card-1 {
@@ -1181,6 +1195,8 @@
   text-align: left;
   cursor: pointer;
   contain: content;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 50px;
   box-sizing: border-box;
   transition: border-color 0.16s ease, background-color 0.16s ease, transform 0.12s ease;
 }
