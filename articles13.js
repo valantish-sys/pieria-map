@@ -252,14 +252,14 @@ if (!lb) {
           <a id="album-lb-download" href="#" title="Λήψη φωτογραφίας" aria-label="Λήψη φωτογραφίας">📥</a>
           <span id="album-lb-counter"></span>
         </div>
-        <span style="position: absolute; top: 20px; right: 30px; color: white; font-size: 50px; cursor: pointer; text-shadow: 0 2px 10px rgba(0,0,0,0.8); transition: color 0.2s; z-index: 35; line-height: 1;" onmouseover="this.style.color='#e74c3c'" onmouseout="this.style.color='white'" onclick="window.closeAlbumLightbox()">&times;</span>
-        <div class="lightbox-arrow1" style="position: absolute; left: 10px; color: white; font-size: 50px; cursor: pointer; padding: 20px; z-index: 10; user-select: none; text-shadow: 0 2px 5px rgba(0,0,0,0.5);" onclick="window.changeLightboxImage(-1, event)">&#10094;</div>
+      <button type="button" class="album-lb-close" aria-label="Κλείσιμο" onclick="window.closeAlbumLightbox()">&times;</button>
+        <div class="lightbox-arrow1 is-prev" onclick="window.changeLightboxImage(-1, event)">&#10094;</div>
         <div style="position: relative; display: flex; flex-direction: column; align-items: center;">
           <img id="album-dynamic-img" src="" draggable="false" style="max-width: 85vw !important; max-height: 75vh !important; object-fit: contain; background-size: contain; background-position: center; background-repeat: no-repeat; border-radius: 8px; box-shadow: 0 10px 40px rgba(0,0,0,0.8); transition: transform 0.24s ease, opacity 0.18s ease; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;" onclick="event.stopPropagation()" />
          <div id="album-dynamic-caption" onclick="event.stopPropagation()" style="color: white; font-family: 'Playpen Sans', cursive; font-size: 22px; font-weight: 700; margin-top: 15px; text-shadow: 0 2px 5px rgba(0,0,0,0.8); text-align: center; max-width: 85vw; word-wrap: break-word;"></div>
          </div>
-        <div class="lightbox-arrow1" style="position: absolute; right: 10px; color: white; font-size: 50px; cursor: pointer; padding: 20px; z-index: 10; user-select: none; text-shadow: 0 2px 5px rgba(0,0,0,0.5);" onclick="window.changeLightboxImage(1, event)">&#10095;</div>
-      `;
+        <div class="lightbox-arrow1 is-next" onclick="window.changeLightboxImage(1, event)">&#10095;</div>
+        `;
       lb.onclick = window.closeAlbumLightbox;
       lb.addEventListener("touchstart", e => {
         if ((e.touches && e.touches.length > 1) || window._isLbZoomed?.() || (window.visualViewport && window.visualViewport.scale > 1.01)) {
@@ -342,8 +342,8 @@ if (!lb) {
 window.updateLightboxContent = function() {
     window._resetLbZoom?.(document.getElementById("album-dynamic-img"));
     const list = window.albumPhotosList || [];
-    document.querySelectorAll(".lightbox-arrow1").forEach(arrow => {
-      arrow.style.display = list.length > 1 ? "block" : "none";
+  document.querySelectorAll(".lightbox-arrow1").forEach(arrow => {
+      arrow.style.display = list.length > 1 ? "flex" : "none";
     });
     const cntEl = document.getElementById("album-lb-counter");
     if (cntEl) {
