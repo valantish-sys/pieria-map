@@ -255,28 +255,28 @@ aiginio: { title: "Αιγίνιο 🌾", desc: "Ο εύφορος κάμπος �
       TooltipManager.els.ring?.classList.remove('active', 'is-hint-beacon');
     },
 
-    positionTargetRing: (item) => {
+ positionTargetRing: (item) => {
       const { ring } = TooltipManager.els;
-      const mapEl = MapManager.mapEl;
-      if (!ring || !item?.el || !mapEl) return;
+      if (!ring || !item?.el) return;
 
-      const w = item.el.offsetWidth || 84;
-      const h = item.el.offsetHeight || 24;
-      const mapW = mapEl.clientWidth || 1;
-      const mapH = mapEl.clientHeight || 1;
-
-      let cx = (item.leftPct / 100) * mapW;
-      const cy = (item.topPct / 100) * mapH;
-
-      if (window.innerWidth <= 680) {
-        if (item.el.classList.contains('t-edge-left')) cx += 0.28 * w;
-        else if (item.el.classList.contains('t-edge-right')) cx -= 0.32 * w;
+      if (!item.w) {
+        item.w = item.el.offsetWidth || 84;
+        item.h = item.el.offsetHeight || 24;
       }
 
-      ring.style.width = Math.round(w + 14) + 'px';
-      ring.style.height = Math.round(h + 12) + 'px';
-      ring.style.left = cx.toFixed(1) + 'px';
-      ring.style.top = cy.toFixed(1) + 'px';
+      let leftVal = item.leftPct + '%';
+      if (window.innerWidth <= 680) {
+        if (item.el.classList.contains('t-edge-left')) {
+          leftVal = `calc(${item.leftPct}% + ${(0.28 * item.w).toFixed(1)}px)`;
+        } else if (item.el.classList.contains('t-edge-right')) {
+          leftVal = `calc(${item.leftPct}% - ${(0.32 * item.w).toFixed(1)}px)`;
+        }
+      }
+
+      ring.style.width = Math.round(item.w + 14) + 'px';
+      ring.style.height = Math.round(item.h + 12) + 'px';
+      ring.style.left = leftVal;
+      ring.style.top = item.topPct + '%';
       ring.classList.add('active');
     },
 
@@ -313,10 +313,15 @@ aiginio: { title: "Αιγίνιο 🌾", desc: "Ο εύφορος κάμπος �
       const { el, title, desc, img, counter, ttsBtn, peekBtn, prevBtn, nextBtn } = TooltipManager.els;
       if (!data || !el) return;
 
+      const item = MapManager.itemById.get(placeId);
+      if (item?.el && !item.w) {
+        item.w = item.el.offsetWidth || 84;
+        item.h = item.el.offsetHeight || 24;
+      }
+
       NarrationManager1.stop();
       if (ttsBtn && NarrationManager1.supported) ttsBtn.hidden = false;
 
-      const item = MapManager.itemById.get(placeId);
       TooltipManager.clearTargetHighlight();
 
       if (!keepPeekMode) STATE.isPeeking = false;
@@ -385,7 +390,7 @@ aiginio: { title: "Αιγίνιο 🌾", desc: "Ο εύφορος κάμπος �
         img.style.display = 'none';
       }
 
-      TooltipManager.syncPeekUI(item);
+   TooltipManager.syncPeekUI(item);
       if (item) TooltipManager.positionTargetRing(item);
 
       el.classList.add('active');
@@ -427,14 +432,24 @@ aiginio: { title: "Αιγίνιο 🌾", desc: "Ο εύφορος κάμπος �
     let scrollTimer = null;
     let idleTimer = null;
     let lastIdleReset = 0;
-    let activeListeners = false;
+  let activeListeners = false;
+    let isPaused = false;
+    let isHardPaused = false;
     let tStartX = 0;
     let tStartY = 0;
 
     const update = () => {
       if (!root) return;
-      const shouldPause = flags.tabHidden || flags.offScreen || flags.scrolling || flags.touchMoving || flags.idle || flags.tooltipOpen || flags.codexOpen;
-      root.classList.toggle('pt-anim-paused-1', shouldPause);
+      const hardPause = flags.tabHidden || flags.offScreen || flags.scrolling || flags.touchMoving;
+      const shouldPause = hardPause || flags.idle || flags.tooltipOpen || flags.codexOpen;
+      if (hardPause !== isHardPaused) {
+        isHardPaused = hardPause;
+        root.classList.toggle('pt-hard-paused-1', hardPause);
+      }
+      if (shouldPause !== isPaused) {
+        isPaused = shouldPause;
+        root.classList.toggle('pt-anim-paused-1', shouldPause);
+      }
     };
 
     const wakeIdle = (force = false) => {
@@ -558,7 +573,7 @@ aiginio: { title: "Αιγίνιο 🌾", desc: "Ο εύφορος κάμπος �
         root = widgetRoot;
         if (!root) return;
 
-        if (!document.getElementById('pt-motion-style-1')) {
+    if (!document.getElementById('pt-motion-style-1')) {
           const style = document.createElement('style');
           style.id = 'pt-motion-style-1';
           style.textContent = `
@@ -566,7 +581,8 @@ aiginio: { title: "Αιγίνιο 🌾", desc: "Ο εύφορος κάμπος �
             .pt-anim-paused-1 #map-area .t-dolphin,
             .pt-anim-paused-1 #map-area .t-bird,
             .pt-anim-paused-1 #map-area .compass-needle,
-            .pt-anim-paused-1 #map-area .banner-peristasi .banner-label::after {
+            .pt-anim-paused-1 #map-area .banner-peristasi .banner-label::after,
+            .pt-hard-paused-1 #map-target-ring-1 {
               animation-play-state: paused !important;
             }
           `;
@@ -827,10 +843,20 @@ aiginio: { title: "Αιγίνιο 🌾", desc: "Ο εύφορος κάμπος �
         else if (e.key === 'ArrowLeft') { e.preventDefault(); TooltipManager.step(-1); }
       });
 
-      window.addEventListener('pt:audio-start', (e) => {
+    window.addEventListener('pt:audio-start', (e) => {
         if (e.detail !== AudioManager) AudioManager.stop();
         if (e.detail !== NarrationManager1) NarrationManager1.stop();
       });
+
+      const resetBannerSizeCache = () => {
+        for (const b of MapManager.banners) { b.w = 0; b.h = 0; }
+        if (STATE.currentPlaceId && TooltipManager.els.ring?.classList.contains('active')) {
+          const cur = MapManager.itemById.get(STATE.currentPlaceId);
+          if (cur) TooltipManager.positionTargetRing(cur);
+        }
+      };
+      window.addEventListener('resize', resetBannerSizeCache, { passive: true });
+      document.fonts?.ready?.then(resetBannerSizeCache).catch(() => {});
     },
 
     warmImage: (placeId) => {
