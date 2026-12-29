@@ -8941,8 +8941,9 @@ window._applySchoolWebex = (wxObj, postMeta = null, submenuOnly = false) => {
             cleanRet = ru.toString();
         } catch (e) {}
 
-        const isMobileFlow = window.innerWidth <= 820 || Boolean(window.matchMedia?.("(pointer: coarse)").matches);
+       const isMobileFlow = window.innerWidth <= 820 || Boolean(window.matchMedia?.("(pointer: coarse)").matches);
         if (isMobileFlow) {
+            try { sessionStorage.removeItem(CONFIG.pendingSidKey); } catch (e) {}
             window.location.href = `${CONFIG.pushWorkerUrl}/?mode=${mode}&flow=same&from=${fromSource}&ret=${encodeURIComponent(cleanRet)}`;
             return true;
         }
@@ -8957,11 +8958,14 @@ window._applySchoolWebex = (wxObj, postMeta = null, submenuOnly = false) => {
         const left = Math.max(0, Math.round((window.screen.width - w) / 2));
         const top = Math.max(0, Math.round((window.screen.height - h) / 2));
         const pop = window.open(targetUrl, "dimper_push_win", `width=${w},height=${h},left=${left},top=${top},resizable=yes,scrollbars=yes`);
+        _activePushPop = pop || null;
         if (!pop) {
+            try { sessionStorage.removeItem(CONFIG.pendingSidKey); } catch (e) {}
             window.location.href = `${CONFIG.pushWorkerUrl}/?mode=${mode}&flow=same&from=${fromSource}&ret=${encodeURIComponent(cleanRet)}`;
         }
         return true;
     };
+    let _activePushPop = null;
     window._triggerSchoolPush = openPushFlow;
 
     window.addEventListener("message", (ev) => {
@@ -8986,7 +8990,10 @@ window._applySchoolWebex = (wxObj, postMeta = null, submenuOnly = false) => {
             const raw = sessionStorage.getItem(CONFIG.pendingSidKey);
             if (raw) parsed = JSON.parse(raw);
         } catch (e) {}
-        if (!parsed || !parsed.sid) return;
+        if (!parsed || !parsed.sid) {
+            window.dispatchEvent(new CustomEvent("dimperPushResetBtn"));
+            return;
+        }
         if (Date.now() - (parsed.ts || 0) > 600000) {
             try { sessionStorage.removeItem(CONFIG.pendingSidKey); } catch (e) {}
             window.dispatchEvent(new CustomEvent("dimperPushResetBtn"));
@@ -9016,6 +9023,9 @@ window._applySchoolWebex = (wxObj, postMeta = null, submenuOnly = false) => {
                     return;
                 }
             }
+            if (!_activePushPop || _activePushPop.closed) {
+                try { sessionStorage.removeItem(CONFIG.pendingSidKey); } catch (e) {}
+            }
             window.dispatchEvent(new CustomEvent("dimperPushResetBtn"));
         } catch (e) {
             window.dispatchEvent(new CustomEvent("dimperPushResetBtn"));
@@ -9028,18 +9038,35 @@ window._applySchoolWebex = (wxObj, postMeta = null, submenuOnly = false) => {
         if (!document.hidden) verifyPendingSidOnReturn(0);
     });
     window.addEventListener("focus", () => verifyPendingSidOnReturn(0));
-    window.addEventListener("pageshow", () => {
+    window.addEventListener("pageshow", (e) => {
+        if (e.persisted && !sessionStorage.getItem(CONFIG.pendingSidKey)) {
+            window.dispatchEvent(new CustomEvent("dimperPushResetBtn"));
+        }
         if (!document.hidden) verifyPendingSidOnReturn(0);
     });
 
-  const mountContactPushOption = () => {
+ const mountContactPushOption = () => {
         const navPushOpt = document.getElementById("nav-push-opt");
         const navPushBadge = document.getElementById("nav-push-badge");
         if (navPushOpt && !navPushOpt.dataset.pushBound) {
             navPushOpt.dataset.pushBound = "1";
+            let navPushLbl = document.getElementById("nav-push-lbl");
+            if (!navPushLbl && navPushOpt.firstChild?.nodeType === 3) {
+                navPushLbl = document.createElement("span");
+                navPushLbl.id = "nav-push-lbl";
+                navPushOpt.firstChild.replaceWith(navPushLbl);
+            }
+            const ua = navigator.userAgent || "";
+            const isTab = /iPad|Tablet|PlayBook|Silk/i.test(ua) || (/Android/i.test(ua) && !/Mobile/i.test(ua)) || (/Macintosh|X11; Linux/i.test(ua) && navigator.maxTouchPoints > 1);
+            const isPhone = !isTab && (/Android|iPhone|iPod|IEMobile|Opera Mini|Mobile/i.test(ua) || (window.innerWidth <= 768 && Boolean(window.matchMedia?.("(pointer: coarse)").matches)));
+            const idlePushTxt = isPhone ? "🔔 Ειδοποιήσεις Κινητού" : (isTab ? "🔔 Ειδοποιήσεις Συσκευής" : "🔔 Ειδοποιήσεις Υπολογιστή");
+            navPushOpt.title = isPhone
+                ? "Άμεσες ειδοποιήσεις ανακοινώσεων στο κινητό σας"
+                : "Άμεσες ειδοποιήσεις ανακοινώσεων σε αυτή τη συσκευή";
             const syncNavPush = () => {
                 const active = isLocallySubscribed();
                 navPushOpt.classList.toggle("is-push-active", active);
+                if (navPushLbl) navPushLbl.textContent = (active && !isPhone && !isTab) ? "🔔 Ειδοποιήσεις" : idlePushTxt;
                 if (navPushBadge) navPushBadge.hidden = !active;
             };
             syncNavPush();
@@ -9532,8 +9559,11 @@ window._applySchoolWebex = (wxObj, postMeta = null, submenuOnly = false) => {
                         return;
                     }
 
-                    DOM.submitBtn.textContent = "⏳ Αναμονή επιβεβαίωσης...";
+                  DOM.submitBtn.textContent = "⏳ Αναμονή επιβεβαίωσης...";
                     openPushFlow("card");
+                    setTimeout(() => {
+                        if (!sessionStorage.getItem(CONFIG.pendingSidKey)) syncPushCardUI();
+                    }, 6000);
                 });
             }
         };
