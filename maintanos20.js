@@ -34,35 +34,76 @@
     idleTimeoutMs: 25000
   });
 
-  const STATE = {
-    audioOcean: null,        // Φορτώνεται πλέον μόνο όταν χρειαστεί (Lazy Load)
+const STATE = {
+    audioOcean: null,
     audioCurrentPin: null,
-    canFadeVolume: null,     // Αυτόματη ανίχνευση κλειδωμένης έντασης σε iOS
+    canFadeVolume: null,
     isSoundOn: true,
-    mapStage: 4,
-    monstersOnlyActive: false,
+    isSpeaking: false,
+    world: 'sights',
+    subFilter: 'basic',
+    activeItems: [],
+    currentPlaceId: null,
+    isPeeking: false,
+    isCodexOpen: false,
+    codexTab: 'sights',
+    codexOnlyUnfound: false,
+    hintTimer: null,
+    resetConfirmTimer: null,
+    visitedIds: new Set(),
+    questStarted: false,
+    foundTreasures: new Set(),
+    panzoom: null,
     isTooltipOpen: false,
     hasActiveAtmosphere: false,
     audioTimers: { fade: null, stop: null },
     isDraggingMap: false
   };
 
-  // Κεντρική μνήμη DOM ώστε να μη γίνονται επαναλαμβανόμενα querySelector / getElementById
   const DOM = {
-    mapArea: null, rimaContainer: null, soundBtn: null, toggleBtn: null, monstersBtn: null,
+    mapArea: null, rimaContainer: null, soundBtn: null, ptSubtitle: null,
+    worldDock: null, worldTabs: [], subFiltersBox: null, targetRing: null,
+    zoomResetBtn: null, codexBtn: null, codexCnt: null, questBtn: null, questIc: null, questCnt: null,
+    codex: null, tcxProgFill: null, tcxProgTxt: null, tcxTabs: [], tcxGrid: null, tcxUnfoundBtn: null, tcxResetBtn: null,
     overlay: null, tooltip: null, ttTitle: null, ttDesc: null, ttImg: null,
-    treasures: {}, banners: [], svgMonsters: [], svgEco: [],
+    ttCounter: null, ttSfxBtn: null, ttTtsBtn: null, ttPeekBtn: null, ttPrevBtn: null, ttNextBtn: null,
+    treasures: {}, items: [], itemById: new Map(), counts: null,
     init() {
       this.mapArea = document.getElementById('map-area-2');
       this.rimaContainer = document.getElementById('rima-container');
       this.soundBtn = document.getElementById('sound-btn-2');
-      this.toggleBtn = document.getElementById('toggle-btn-2');
-      this.monstersBtn = document.getElementById('monsters-only-btn');
+      this.ptSubtitle = document.getElementById('pt-subtitle') || document.querySelector('.pt-subtitle');
+      this.worldDock = document.getElementById('pt-world-dock');
+      this.worldTabs = Array.from(document.querySelectorAll('.pt-world-tab'));
+      this.subFiltersBox = document.getElementById('pt-subfilters');
+      this.targetRing = document.getElementById('map-target-ring');
+      this.zoomResetBtn = document.getElementById('pt-zoom-reset');
+      this.codexBtn = document.getElementById('pt-codex-btn');
+      this.codexCnt = document.getElementById('pt-codex-cnt');
+      this.questBtn = document.getElementById('pt-quest-btn');
+      this.questIc = document.getElementById('pt-quest-ic');
+      this.questCnt = document.getElementById('pt-quest-cnt');
+      this.codex = document.getElementById('tolkien-codex');
+      this.tcxProgFill = document.getElementById('tcx-prog-fill');
+      this.tcxProgTxt = document.getElementById('tcx-prog-txt');
+      this.tcxTabs = Array.from(document.querySelectorAll('#tcx-tabs .tcx-tab'));
+      this.tcxGrid = document.getElementById('tcx-grid');
+      this.tcxUnfoundBtn = document.getElementById('tcx-filter-unfound');
+      this.tcxResetBtn = document.getElementById('tcx-reset-btn');
       this.overlay = document.getElementById('map-dark-overlay');
       this.tooltip = document.getElementById('tolkien-tooltip');
       this.ttTitle = document.getElementById('tt-title');
       this.ttDesc = document.getElementById('tt-desc');
       this.ttImg = document.getElementById('tt-img');
+      this.ttCounter = document.getElementById('tt-counter');
+      this.ttSfxBtn = document.getElementById('tt-sfx-btn');
+      this.ttTtsBtn = document.getElementById('tt-tts-btn');
+      this.ttPeekBtn = document.getElementById('tt-peek-btn');
+      this.ttPrevBtn = document.getElementById('tt-prev-btn');
+      this.ttNextBtn = document.getElementById('tt-next-btn');
+      if (this.ttTtsBtn && !('speechSynthesis' in window && 'SpeechSynthesisUtterance' in window)) {
+        this.ttTtsBtn.hidden = true;
+      }
       if (this.ttImg) this.ttImg.style.transition = 'opacity 0.15s ease';
 
       this.treasures = {
@@ -71,32 +112,67 @@
         3: document.getElementById('treasure-2-3')
       };
 
+      const monsterSvgSet = new Set(CONFIG.svg.monsters);
+      const ecoSvgSet = new Set(CONFIG.svg.eco);
+      this.counts = {
+        sights: { all: 0, basic: 0, extra: 0 },
+        myth:   { all: 0, monsters: 0, legends: 0 },
+        eco:    { all: 0, animals: 0, flora: 0 }
+      };
+
       if (this.mapArea) {
-        this.banners = Array.from(this.mapArea.querySelectorAll('.t-banner'), el => {
+        const rawNodes = Array.from(this.mapArea.querySelectorAll('[data-cmd="showPlace"]'));
+        this.items = rawNodes.map(el => {
           const placeId = el.dataset.arg || '';
-          const isMythic = el.classList.contains('mythic-banner');
-          const isEco = el.classList.contains('eco-banner');
-          return {
-            el,
-            placeId,
-            isMythic,
-            isEco,
-            isNormal: !isMythic && !isEco,
-            isGroupA: CONFIG.groups.A.has(placeId),
-            isGroupB: CONFIG.groups.B.has(placeId),
-            isMonster: CONFIG.monsterPlaceIDs.has(placeId)
-          };
+          const id = el.id || '';
+          const isBanner = el.classList.contains('t-banner');
+          const isMonsterSvg = monsterSvgSet.has(id) || (!isBanner && CONFIG.monsterPlaceIDs.has(placeId));
+          const isEcoSvg = ecoSvgSet.has(id);
+
+          // Αυτόματη εσωτερική διόρθωση κλάσεων ώστε τα ζώα να μη μπλέκονται ποτέ με τα τέρατα
+          if (isEcoSvg) {
+            el.classList.remove('mythic-banner');
+            el.classList.add('eco-banner');
+          } else if (isMonsterSvg) {
+            el.classList.remove('eco-banner');
+            el.classList.add('mythic-banner');
+          }
+
+          let world = 'sights';
+          let subType = 'basic';
+          if (isEcoSvg || el.classList.contains('eco-banner')) {
+            world = 'eco';
+            subType = isEcoSvg ? 'animals' : 'flora';
+          } else if (isMonsterSvg || el.classList.contains('mythic-banner')) {
+            world = 'myth';
+            subType = isMonsterSvg ? 'monsters' : 'legends';
+          } else {
+            world = 'sights';
+            subType = CONFIG.groups.A.has(placeId) ? 'basic' : 'extra';
+          }
+
+          const topPct = parseFloat(el.style.top) || 50;
+          const leftPct = parseFloat(el.style.left) || 50;
+          if (isBanner) {
+            if (leftPct <= 14) el.classList.add('t-edge-left');
+            else if (leftPct >= 84) el.classList.add('t-edge-right');
+          }
+
+          this.counts[world].all++;
+          this.counts[world][subType]++;
+
+          const item = { el, placeId, isBanner, world, subType, topPct, leftPct };
+          this.itemById.set(placeId, item);
+          return item;
+        });
+
+        // Γεωγραφική ταξινόμηση (Βορράς -> Νότος σε ζώνες, και Δύση -> Ανατολή)
+        this.items.sort((a, b) => {
+          const bandA = Math.round(a.topPct / 12);
+          const bandB = Math.round(b.topPct / 12);
+          return bandA !== bandB ? bandA - bandB : a.leftPct - b.leftPct;
         });
       }
-
-    const mapSvgList = (ids) => ids.reduce((acc, id) => {
-        const el = document.getElementById(id);
-        if (el) acc.push(el);
-        return acc;
-      }, []);
-
-      this.svgMonsters = mapSvgList(CONFIG.svg.monsters);
-      this.svgEco = mapSvgList(CONFIG.svg.eco);
     }
   };
 
@@ -640,8 +716,8 @@ mythic_echidna: {
       }, 6000);
     },
 
-    playPin: (url) => {
-      if (!STATE.isSoundOn) return;
+ playPin: (url, force = false) => {
+      if (!force && !STATE.isSoundOn) return;
       AudioEngine.stopAll();
       if (!url) return;
 
@@ -653,6 +729,77 @@ mythic_echidna: {
       STATE.audioCurrentPin.play().catch(() => {});
     }
   };
+
+  const NarrationEngine = {
+    supported: Boolean('speechSynthesis' in window && 'SpeechSynthesisUtterance' in window),
+    session: 0,
+
+    syncBtn(active) {
+      STATE.isSpeaking = active;
+      if (!DOM.ttTtsBtn) return;
+      DOM.ttTtsBtn.classList.toggle('is-speaking', active);
+      DOM.ttTtsBtn.textContent = active ? '⏹️' : '🗣️';
+      DOM.ttTtsBtn.title = active ? 'Διακοπή αφήγησης' : 'Αφήγηση κειμένου';
+    },
+
+    stop() {
+      this.session++;
+      if (STATE.isSpeaking && this.supported) {
+        try { window.speechSynthesis.cancel(); } catch (_) {}
+      }
+      this.syncBtn(false);
+    },
+
+    extractSpeechText() {
+      const rawTitle = DOM.ttTitle?.textContent || '';
+      const rawDescHtml = DOM.ttDesc?.innerHTML || '';
+      const tmp = document.createElement('div');
+      tmp.innerHTML = rawDescHtml.replace(/<br\s*\/?>/gi, '. ');
+      const combined = `${rawTitle}. ${tmp.textContent || ''}`;
+      return combined
+        .replace(/(?:[\u{1F1E6}-\u{1F1FF}]{2}|[\p{Extended_Pictographic}\p{Emoji_Presentation}\p{Emoji_Modifier}\u200D\uFE0E\uFE0F\u2600-\u27BF])/gu, ' ')
+        .replace(/\s+([.!?;;,:])/g, '$1')
+        .replace(/\.{2,}/g, '.')
+        .replace(/\s+/g, ' ')
+        .trim();
+    },
+
+    toggle() {
+      if (!this.supported) return;
+      if (STATE.isSpeaking) {
+        this.stop();
+        return;
+      }
+      const text = this.extractSpeechText();
+      if (!text) return;
+
+      window._stopSchoolTts?.();
+      AudioEngine.stopAll();
+
+      try { window.speechSynthesis.cancel(); } catch (_) {}
+      const mySession = ++this.session;
+      const utt = new SpeechSynthesisUtterance(text);
+      const voice = window._pickSchoolTtsVoice?.('el-GR')
+        || (window.speechSynthesis.getVoices?.() || []).find(v => /^el\b/i.test(v.lang || ''));
+      if (voice) {
+        utt.voice = voice;
+        utt.lang = voice.lang || 'el-GR';
+      } else {
+        utt.lang = 'el-GR';
+      }
+      utt.rate = 0.96;
+
+      this.syncBtn(true);
+      utt.onend = () => { if (mySession === this.session) this.syncBtn(false); };
+      utt.onerror = () => { if (mySession === this.session) this.syncBtn(false); };
+      window.speechSynthesis.speak(utt);
+    }
+  };
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && STATE.isSpeaking) NarrationEngine.stop();
+  });
+  window.addEventListener('pagehide', () => NarrationEngine.stop());
 
   // ==========================================
   // 4. SVG OBSERVER & MAP ENGINE
@@ -677,6 +824,9 @@ const SvgObserver = {
         .rima-motion-paused #map-dark-overlay::before {
           animation-play-state: paused !important;
         }
+     #map-target-ring,
+        .is-peeking-map .is-map-target,
+        .is-peeking-map .is-map-target *,
         #map-dark-overlay.rima-fx-burst,
         #map-dark-overlay.rima-fx-burst::before {
           animation-play-state: running !important;
@@ -876,7 +1026,7 @@ const SvgObserver = {
       this.isIdle = false;
       clearTimeout(this.idleTimer);
 
-      if (!this.isTabHidden && !this.isOffscreen && !STATE.isTooltipOpen) {
+    if (!this.isTabHidden && !this.isOffscreen && !STATE.isTooltipOpen && !STATE.isCodexOpen) {
         this.idleTimer = setTimeout(() => {
           this.isIdle = true;
           this.update();
@@ -924,8 +1074,8 @@ const SvgObserver = {
     update() {
       if (!this.root) return;
 
-      const userBusy = this.isTabHidden || this.isOffscreen || this.isTouchMoving || this.isPointerDragging || this.isScrolling;
-      const nextPaused = userBusy || this.isIdle || STATE.isTooltipOpen;
+     const userBusy = this.isTabHidden || this.isOffscreen || this.isTouchMoving || this.isPointerDragging || this.isScrolling;
+      const nextPaused = userBusy || this.isIdle || STATE.isTooltipOpen || STATE.isCodexOpen;
       const canRunBurst = this.fxBurstActive && !userBusy;
 
       if (DOM.overlay) {
@@ -941,93 +1091,141 @@ const SvgObserver = {
     }
   };
 
+ const WORLD_META = Object.freeze({
+    sights: {
+      defaultSub: 'basic',
+      titles: { basic: '🏰 Βασικά Αξιοθέατα', extra: '🧭 Κρυφά Μονοπάτια', all: '🏰 Όλα τα Αξιοθέατα' },
+      pills: (c) => [
+        { key: 'basic', label: `⭐ Βασικά (${c.basic})` },
+        { key: 'extra', label: `🧭 Κρυφά (${c.extra})` },
+        { key: 'all',   label: `🗺️ Όλα (${c.all})` }
+      ]
+    },
+    myth: {
+      defaultSub: 'all',
+      titles: { all: '⚡ Μύθοι & Τέρατα', monsters: '🐉 Μυθικά Τέρατα', legends: '🏛️ Θεοί & Θρύλοι' },
+      pills: (c) => [
+        { key: 'all',      label: `✨ Όλα (${c.all})` },
+        { key: 'monsters', label: `🐉 Τέρατα (${c.monsters})` },
+        { key: 'legends',  label: `🏛️ Μύθοι (${c.legends})` }
+      ]
+    },
+    eco: {
+      defaultSub: 'all',
+      titles: { all: '🌿 Άγρια Φύση Πιερίας', animals: '🐾 Ζώα & Πουλιά', flora: '🌿 Φυτά & Βυθός' },
+      pills: (c) => [
+        { key: 'all',     label: `🌍 Όλα (${c.all})` },
+        { key: 'animals', label: `🐾 Ζώα (${c.animals})` },
+        { key: 'flora',   label: `🌿 Φυτά (${c.flora})` }
+      ]
+    }
+  });
+
+  const STEP_BADGES = Object.freeze({
+    basic: '🏰 Τόπος',
+    extra: '🧭 Τόπος',
+    monsters: '🐉 Τέρας',
+    legends: '⚡ Μύθος',
+    animals: '🐾 Ζώο',
+    flora: '🌿 Φύση'
+  });
+
   const MapEngine = {
-    cycleState: (isInitialLoad = false) => {
+    setWorld: (world, customSub = null, isInitialLoad = false) => {
+      const meta = WORLD_META[world];
+      if (!meta) return;
+
+      let nextSub = customSub;
+      if (!nextSub) {
+        if (!isInitialLoad && STATE.world === world && world === 'sights') {
+          nextSub = STATE.subFilter === 'basic' ? 'all' : 'basic';
+        } else {
+          nextSub = meta.defaultSub;
+        }
+      }
+
+ if (STATE.isCodexOpen) CodexEngine.close();
       TooltipEngine.hide();
       if (!isInitialLoad) AudioEngine.playOcean();
 
-      STATE.mapStage = (STATE.mapStage % 5) + 1;
-      STATE.monstersOnlyActive = false;
+      STATE.world = world;
+      STATE.subFilter = nextSub;
 
-    if (DOM.monstersBtn) {
-        const isMythicStage = (STATE.mapStage === 3);
-        DOM.monstersBtn.style.display = isMythicStage ? 'inline-flex' : 'none';
-        DOM.monstersBtn.classList.remove('is-active');
-        if (isMythicStage) DOM.monstersBtn.textContent = '🐉 ΜΟΝΟ ΤΕΡΑΤΑ';
+      if (DOM.mapArea) DOM.mapArea.dataset.world = world;
+      if (DOM.worldDock) DOM.worldDock.dataset.world = world;
+
+      for (const tab of DOM.worldTabs) {
+        const active = tab.dataset.arg === world;
+        tab.classList.toggle('is-active', active);
+        tab.setAttribute('aria-selected', active ? 'true' : 'false');
       }
 
-      switch (STATE.mapStage) {
-        case 1: // Group B
-          MapEngine.filterBanners(b => b.isNormal && b.isGroupB);
-          MapEngine.toggleSVGs(DOM.svgMonsters, false);
-          MapEngine.toggleSVGs(DOM.svgEco, false);
-          if (DOM.toggleBtn) DOM.toggleBtn.textContent = "✨Φώτισε όλα τα Μονοπάτια!";
-          break;
-        case 2: // Όλα τα κανονικά
-          MapEngine.filterBanners(b => b.isNormal);
-          MapEngine.toggleSVGs(DOM.svgMonsters, false);
-          MapEngine.toggleSVGs(DOM.svgEco, false);
-          if (DOM.toggleBtn) DOM.toggleBtn.textContent = "⚡ Μυθική Πιερία!";
-          break;
-        case 3: // Μόνο Μυθικά
-          MapEngine.filterBanners(b => b.isMythic);
-          MapEngine.toggleSVGs(DOM.svgMonsters, true);
-          MapEngine.toggleSVGs(DOM.svgEco, false);
-          if (DOM.toggleBtn) DOM.toggleBtn.textContent = "🌿Τα Μυστικά της Φύσης!";
-          break;
-        case 4: // Μόνο Οικολογικά
-          MapEngine.filterBanners(b => b.isEco);
-          MapEngine.toggleSVGs(DOM.svgMonsters, false);
-          MapEngine.toggleSVGs(DOM.svgEco, true);
-          if (DOM.toggleBtn) DOM.toggleBtn.textContent = "🔄 Επαναφορά στην Αρχή!";
-          break;
-        case 5: // Αρχική (Group A)
-          MapEngine.filterBanners(b => b.isNormal && b.isGroupA);
-          MapEngine.toggleSVGs(DOM.svgMonsters, false);
-          MapEngine.toggleSVGs(DOM.svgEco, false);
-          if (DOM.toggleBtn) DOM.toggleBtn.textContent = "🗺️ Ανακάλυψε τα υπόλοιπα!";
-          break;
-      }
+      MapEngine.renderSubFilters();
+      MapEngine.applyVisibility();
     },
 
-   toggleMonstersOnly: () => {
+    setSubFilter: (subKey) => {
+      if (!subKey || STATE.subFilter === subKey) return;
       TooltipEngine.hide();
-      STATE.monstersOnlyActive = !STATE.monstersOnlyActive;
-
-      if (DOM.monstersBtn) {
-        DOM.monstersBtn.classList.toggle('is-active', STATE.monstersOnlyActive);
-        DOM.monstersBtn.textContent = STATE.monstersOnlyActive ? "↩ ΕΠΑΝΑΦΟΡΑ" : "🐉 ΜΟΝΟ ΤΕΡΑΤΑ";
+      STATE.subFilter = subKey;
+      if (DOM.subFiltersBox) {
+        DOM.subFiltersBox.querySelectorAll('.pt-subfilter-btn').forEach(btn => {
+          btn.classList.toggle('is-active', btn.dataset.arg === subKey);
+        });
       }
-
-      if (!STATE.monstersOnlyActive) {
-        MapEngine.filterBanners(b => b.isMythic);
-      } else {
-        MapEngine.filterBanners(b => b.isMonster);
-        MapEngine.toggleSVGs(DOM.svgMonsters, true);
-      }
+      MapEngine.applyVisibility();
     },
 
-    filterBanners: (conditionFn) => {
-      for (const b of DOM.banners) {
-        const isVisible = conditionFn(b);
-        b.el.classList.toggle('visible-group', isVisible);
-        b.el.classList.toggle('hidden-group', !isVisible);
-      }
+    renderSubFilters: () => {
+      if (!DOM.subFiltersBox || !DOM.counts) return;
+      const meta = WORLD_META[STATE.world];
+      const pills = meta.pills(DOM.counts[STATE.world]);
+      DOM.subFiltersBox.innerHTML = pills.map(p =>
+        `<button type="button" class="pt-subfilter-btn${p.key === STATE.subFilter ? ' is-active' : ''}" data-cmd="setSubFilter" data-arg="${p.key}">${p.label}</button>`
+      ).join('');
     },
 
-   toggleSVGs: (svgItems, isActive) => {
-      for (const el of svgItems) {
-        const currentlyActive = el.classList.contains('active');
-        if (isActive && !currentlyActive) {
-          el.classList.add('active');
-          SvgObserver.observe(el);
-        } else if (!isActive && currentlyActive) {
-          SvgObserver.unobserve(el);
-          el.classList.remove('active', 'rima-svg-paused');
+    applyVisibility: () => {
+      const activeList = [];
+      for (const item of DOM.items) {
+        const matchWorld = item.world === STATE.world;
+        const matchSub = STATE.subFilter === 'all' || item.subType === STATE.subFilter;
+        const isVis = matchWorld && matchSub;
+
+        if (isVis) activeList.push(item);
+
+        if (item.isBanner) {
+          item.el.classList.toggle('visible-group', isVis);
+          item.el.classList.toggle('hidden-group', !isVis);
+        } else {
+          const wasActive = item.el.classList.contains('active');
+          if (isVis && !wasActive) {
+            item.el.classList.add('active');
+            SvgObserver.observe(item.el);
+          } else if (!isVis && wasActive) {
+            SvgObserver.unobserve(item.el);
+            item.el.classList.remove('active', 'rima-svg-paused');
+          }
         }
       }
+      STATE.activeItems = activeList;
+      MapEngine.updateSubtitle();
     },
 
+  updateSubtitle: () => {
+      if (DOM.codexCnt) {
+        DOM.codexCnt.textContent = `${STATE.visitedIds.size}/${DOM.items.length}`;
+      }
+      if (!DOM.ptSubtitle) return;
+      const meta = WORLD_META[STATE.world];
+      const label = meta?.titles[STATE.subFilter] || 'Πιερία';
+      const total = STATE.activeItems.length;
+      let seen = 0;
+      for (const it of STATE.activeItems) {
+        if (STATE.visitedIds.has(it.placeId)) seen++;
+      }
+      DOM.ptSubtitle.textContent = `${label} · Ανακαλύψατε ${seen} από ${total}`;
+    },
     applyAtmosphere: (placeId, hadLightning = false) => {
       if (!DOM.overlay) return;
       if (hadLightning && CONFIG.atmospheres['fx-lightning'].has(placeId)) {
@@ -1049,11 +1247,11 @@ const SvgObserver = {
   // ==========================================
   // 5. IMAGE LOADER, TOOLTIP & ΓΡΙΦΟΙ
   // ==========================================
- const toFastMapImg = (url) => (url && /(?:blogger\.googleusercontent\.com|bp\.blogspot\.com)/i.test(url))
+  const toFastMapImg = (url) => (url && /(?:blogger\.googleusercontent\.com|bp\.blogspot\.com)/i.test(url))
     ? url.replace(/\/(?:w\d+-h\d+|s\d+)(?:-[^/]+)?\//, '/w400-rw/')
     : (url || '');
 
-const ImageLoader = {
+  const ImageLoader = {
     warmedUrls: new Set(),
     warm(placeId) {
       const url = toFastMapImg(window.MYTHIC_DB?.[placeId]?.img);
@@ -1076,19 +1274,147 @@ const ImageLoader = {
     3: { t: "💍 Το Δαχτυλίδι της Πιερίας!", d: "<h3 style='color:#c29b38; margin: 0;'>ΣΥΓΧΑΡΗΤΗΡΙΑ!</h3><br>Ανακάλυψες τον μεγάλο θησαυρό, έλυσες όλους τους γρίφους και ολοκλήρωσες την περιπέτεια με επιτυχία!" }
   });
 
-const TooltipEngine = {
-    show: (placeId, bannerEl) => {
+  const TooltipEngine = {
+    clearTargetHighlight: () => {
+      clearTimeout(STATE.hintTimer);
+      STATE.hintTimer = null;
+      if (STATE.currentPlaceId) {
+        DOM.itemById.get(STATE.currentPlaceId)?.el.classList.remove('is-map-target');
+      }
+      DOM.targetRing?.classList.remove('active', 'is-hint-beacon');
+    },
+
+    positionTargetRing: (item) => {
+      const ring = DOM.targetRing;
+      if (!ring || !item?.el || !DOM.mapArea) return;
+
+      const mapRect = DOM.mapArea.getBoundingClientRect();
+      const elRect = item.el.getBoundingClientRect();
+      if (!mapRect.width || !elRect.width) {
+        ring.style.width = '54px';
+        ring.style.height = '54px';
+        ring.style.borderRadius = '50%';
+        ring.style.left = item.leftPct + '%';
+        ring.style.top = item.topPct + '%';
+        ring.classList.add('active');
+        return;
+      }
+
+      const scale = mapRect.width / (DOM.mapArea.offsetWidth || mapRect.width) || 1;
+      const cx = (elRect.left + elRect.width / 2 - mapRect.left) / scale;
+      const cy = (elRect.top + elRect.height / 2 - mapRect.top) / scale;
+
+      if (item.isBanner) {
+        ring.style.width = Math.round(elRect.width / scale + 14) + 'px';
+        ring.style.height = Math.round(elRect.height / scale + 12) + 'px';
+        ring.style.borderRadius = '8px';
+      } else {
+        const s = Math.max(46, Math.min(76, Math.round(Math.max(elRect.width, elRect.height) / scale + 10)));
+        ring.style.width = s + 'px';
+        ring.style.height = s + 'px';
+        ring.style.borderRadius = '50%';
+      }
+
+      ring.style.left = cx.toFixed(1) + 'px';
+      ring.style.top = cy.toFixed(1) + 'px';
+      ring.classList.add('active');
+    },
+
+    centerOnItemIfZoomed: (item) => {
+      if (!STATE.panzoom || !item?.el || !DOM.mapArea) return;
+      const scale = STATE.panzoom.getScale();
+      if (scale <= 1.05) return;
+      const wrap = DOM.mapArea.parentElement;
+      if (!wrap) return;
+      const wRect = wrap.getBoundingClientRect();
+      const eRect = item.el.getBoundingClientRect();
+      if (!wRect.width || !eRect.width) return;
+      const dx = (wRect.left + wRect.width / 2 - (eRect.left + eRect.width / 2)) / scale;
+      const dy = (wRect.top + wRect.height / 2 - (eRect.top + eRect.height / 2)) / scale;
+      const cur = STATE.panzoom.getPan();
+      STATE.panzoom.pan(cur.x + dx, cur.y + dy, { animate: true });
+    },
+
+    syncPeekUI: (item) => {
+      if (!DOM.tooltip) return;
+      DOM.tooltip.classList.toggle('is-peeking', STATE.isPeeking);
+      DOM.tooltip.classList.toggle('is-peek-top', STATE.isPeeking && Boolean(item && item.topPct >= 66));
+      MotionEngine.root?.classList.toggle('is-peeking-map', STATE.isPeeking);
+      if (DOM.ttPeekBtn) {
+        DOM.ttPeekBtn.classList.toggle('is-active', STATE.isPeeking);
+        DOM.ttPeekBtn.textContent = STATE.isPeeking ? '📜 Κάρτα' : '👁️ Θέση';
+      }
+    },
+
+    togglePeek: () => {
+      if (!STATE.isTooltipOpen) return;
+      STATE.isPeeking = !STATE.isPeeking;
+      const item = STATE.currentPlaceId ? DOM.itemById.get(STATE.currentPlaceId) : null;
+      TooltipEngine.syncPeekUI(item);
+      if (item) TooltipEngine.positionTargetRing(item);
+    },
+
+    step: (dir) => {
+      const list = STATE.activeItems;
+      if (!list.length) return;
+      let idx = list.findIndex(it => it.placeId === STATE.currentPlaceId);
+      if (idx === -1) idx = 0;
+      else idx = (idx + dir + list.length) % list.length;
+      const nextItem = list[idx];
+      TooltipEngine.show(nextItem.placeId, nextItem.el, true);
+      TooltipEngine.centerOnItemIfZoomed(nextItem);
+    },
+
+    show: (placeId, bannerEl = null, keepPeekMode = false) => {
       const data = window.MYTHIC_DB[placeId];
       if (!data) return;
 
+      const item = DOM.itemById.get(placeId);
+      const targetEl = bannerEl || item?.el || null;
       const hadLightning = Boolean(DOM.overlay?.classList.contains('fx-lightning'));
-      TooltipEngine.hide(true);
-      if (bannerEl) bannerEl.classList.add('visited-banner');
+
+      // Καθαρισμός προηγούμενου σημείου χωρίς κλείσιμο της περγαμηνής (μηδενικό τρεμόπαιγμα)
+      AudioEngine.resetTrack(STATE.audioCurrentPin);
+      if (STATE.hasActiveAtmosphere) {
+        DOM.overlay?.classList.remove(...CONFIG.atmosphereClasses);
+        DOM.mapArea?.classList.remove('petrified-map');
+        STATE.hasActiveAtmosphere = false;
+      }
+      MotionEngine.clearBurst(false);
+      TooltipEngine.clearTargetHighlight();
+
+      if (!keepPeekMode) STATE.isPeeking = false;
+   STATE.currentPlaceId = placeId;
+      const isNewDiscovery = !STATE.visitedIds.has(placeId);
+      STATE.visitedIds.add(placeId);
+      if (isNewDiscovery || placeId === 'peristasi') StorageEngine.save();
+
+      if (targetEl) {
+        targetEl.classList.add('visited-banner', 'is-map-target');
+      }
+      MapEngine.updateSubtitle();
 
       if (DOM.ttTitle) DOM.ttTitle.innerHTML = data.title;
       if (DOM.ttDesc) {
         DOM.ttDesc.innerHTML = data.desc;
         DOM.ttDesc.scrollTop = 0;
+      }
+
+      // Ενημέρωση μετρητή & βελών πλοήγησης + προφόρτωση γειτονικών εικόνων
+      const list = STATE.activeItems;
+      const idx = list.findIndex(it => it.placeId === placeId);
+      const canStep = idx !== -1 && list.length > 1;
+      if (DOM.ttCounter) {
+        const prefix = STEP_BADGES[item?.subType] || '📍 Σημείο';
+        DOM.ttCounter.textContent = idx !== -1 ? `${prefix} ${idx + 1} / ${list.length}` : prefix;
+      }
+      if (DOM.ttPrevBtn) DOM.ttPrevBtn.hidden = !canStep;
+      if (DOM.ttNextBtn) DOM.ttNextBtn.hidden = !canStep;
+      if (DOM.ttPeekBtn) DOM.ttPeekBtn.hidden = !item;
+
+      if (canStep) {
+        ImageLoader.warm(list[(idx + 1) % list.length].placeId);
+        ImageLoader.warm(list[(idx - 1 + list.length) % list.length].placeId);
       }
 
       const imgEl = DOM.ttImg;
@@ -1125,10 +1451,18 @@ const TooltipEngine = {
         }
       }
 
+      NarrationEngine.stop();
+      if (DOM.ttSfxBtn) DOM.ttSfxBtn.hidden = !data.sound;
+      if (DOM.ttTtsBtn && NarrationEngine.supported) DOM.ttTtsBtn.hidden = false;
+
       if (placeId === 'peristasi') {
-        const t1 = DOM.treasures[1];
-        if (t1 && t1.style.display !== 'none') t1.classList.remove('hidden-treasure');
+        STATE.questStarted = true;
+        DOM.treasures[1]?.classList.remove('hidden-treasure');
+        QuestEngine.updateBadge();
       }
+
+      TooltipEngine.syncPeekUI(item);
+      if (item) TooltipEngine.positionTargetRing(item);
 
       AudioEngine.playPin(data.sound);
       MapEngine.applyAtmosphere(placeId, hadLightning);
@@ -1140,13 +1474,22 @@ const TooltipEngine = {
       }
     },
 
-    hide: (switchingPin = false) => {
+    hide: () => {
+      NarrationEngine.stop();
       AudioEngine.resetTrack(STATE.audioCurrentPin);
+      TooltipEngine.clearTargetHighlight();
+      STATE.currentPlaceId = null;
+      STATE.isPeeking = false;
 
-      if (STATE.isTooltipOpen && DOM.tooltip) {
-        DOM.tooltip.classList.remove('active');
-        STATE.isTooltipOpen = false;
+      if (DOM.tooltip) {
+        DOM.tooltip.classList.remove('active', 'is-peeking', 'is-peek-top');
       }
+      MotionEngine.root?.classList.remove('is-peeking-map');
+      if (DOM.ttPeekBtn) {
+        DOM.ttPeekBtn.classList.remove('is-active');
+        DOM.ttPeekBtn.textContent = '👁️ Θέση';
+      }
+      STATE.isTooltipOpen = false;
 
       if (STATE.hasActiveAtmosphere) {
         DOM.overlay?.classList.remove(...CONFIG.atmosphereClasses);
@@ -1154,20 +1497,23 @@ const TooltipEngine = {
         STATE.hasActiveAtmosphere = false;
       }
 
-      if (switchingPin) MotionEngine.clearBurst(false);
-      else MotionEngine.onTooltipClose();
+      MotionEngine.onTooltipClose();
     },
 
-    handleTreasure: (step) => {
-      const entry = TREASURE_TEXTS[step];
-      if (!entry) return;
-
-      TooltipEngine.hide(true);
+    openQuestScroll: (badgeText, titleHtml, descHtml, highlightItem = null) => {
+      TooltipEngine.hide();
       AudioEngine.stopAll();
 
-      if (DOM.ttTitle) DOM.ttTitle.innerHTML = entry.t;
+      if (DOM.ttCounter) DOM.ttCounter.textContent = badgeText;
+      if (DOM.ttPrevBtn) DOM.ttPrevBtn.hidden = true;
+      if (DOM.ttNextBtn) DOM.ttNextBtn.hidden = true;
+      if (DOM.ttSfxBtn) DOM.ttSfxBtn.hidden = true;
+      if (DOM.ttTtsBtn && NarrationEngine.supported) DOM.ttTtsBtn.hidden = false;
+      if (DOM.ttPeekBtn) DOM.ttPeekBtn.hidden = !highlightItem;
+
+      if (DOM.ttTitle) DOM.ttTitle.innerHTML = titleHtml;
       if (DOM.ttDesc) {
-        DOM.ttDesc.innerHTML = entry.d;
+        DOM.ttDesc.innerHTML = descHtml;
         DOM.ttDesc.scrollTop = 0;
       }
       if (DOM.ttImg) {
@@ -1178,22 +1524,347 @@ const TooltipEngine = {
         DOM.ttImg.style.display = 'none';
       }
 
+      if (highlightItem) {
+        STATE.currentPlaceId = highlightItem.placeId;
+        highlightItem.el.classList.add('is-map-target');
+        TooltipEngine.positionTargetRing(highlightItem);
+      }
+
       if (DOM.tooltip) {
         DOM.tooltip.classList.add('active');
         STATE.isTooltipOpen = true;
         MotionEngine.onTooltipOpen(false);
       }
+    },
 
+    handleTreasure: (step) => {
+      const entry = TREASURE_TEXTS[step];
+      if (!entry) return;
+
+      STATE.questStarted = true;
+      STATE.foundTreasures.add(step);
+      DOM.treasures[step]?.classList.add('is-found-treasure');
       if (step < 3) DOM.treasures[step + 1]?.classList.remove('hidden-treasure');
+      QuestEngine.updateBadge();
+
+      TooltipEngine.openQuestScroll(`🏆 Θησαυρός ${step} / 3`, entry.t, entry.d, null);
     }
   };
 
- // ==========================================
+  const QuestEngine = {
+    updateBadge() {
+      const count = STATE.foundTreasures.size;
+      if (DOM.questCnt) DOM.questCnt.textContent = `${count}/3`;
+      if (DOM.questIc) {
+        DOM.questIc.textContent = count >= 3 ? '💍' : (count === 2 ? '🪙' : '📜');
+      }
+      if (DOM.questBtn) {
+        DOM.questBtn.classList.toggle('is-quest-done', count >= 3);
+      }
+    },
+
+    open() {
+      if (STATE.world !== 'sights') {
+        MapEngine.setWorld('sights', STATE.subFilter === 'all' ? 'all' : 'basic', true);
+      } else if (STATE.subFilter === 'extra') {
+        MapEngine.setSubFilter('all');
+      }
+
+    if (!STATE.foundTreasures.has(1)) {
+        STATE.questStarted = true;
+        DOM.treasures[1]?.classList.remove('hidden-treasure');
+        this.updateBadge();
+        StorageEngine.save();
+        const baseItem = DOM.itemById.get('peristasi') || null;
+        TooltipEngine.openQuestScroll(
+          '🧭 Γρίφος 1 / 3',
+          '📜 Κυνήγι Θησαυρού Πιερίας',
+          'Ξεκινώντας από τη βάση μας στην <b>Περίσταση</b>, ψάξε στον χάρτη το κρυμμένο σύμβολο <b>📜</b>:<br><br><i>«Ο πρώτος θησαυρός κρύβεται εκεί που οι αρχαίοι θεοί τυλίγονται στην ομίχλη... Ψάξε καλά πίσω από τις πιο ψηλές κορυφές!»</i>',
+          baseItem
+        );
+      } else if (!STATE.foundTreasures.has(2)) {
+        DOM.treasures[2]?.classList.remove('hidden-treasure');
+        TooltipEngine.openQuestScroll('🧭 Γρίφος 2 / 3', TREASURE_TEXTS[1].t, TREASURE_TEXTS[1].d, null);
+      } else if (!STATE.foundTreasures.has(3)) {
+        DOM.treasures[3]?.classList.remove('hidden-treasure');
+        TooltipEngine.openQuestScroll('🧭 Γρίφος 3 / 3', TREASURE_TEXTS[2].t, TREASURE_TEXTS[2].d, null);
+      } else {
+        TooltipEngine.openQuestScroll('👑 Ολοκληρώθηκε (3 / 3)', TREASURE_TEXTS[3].t, TREASURE_TEXTS[3].d, null);
+      }
+    }
+  };
+
+  const SAVE_KEY = 'pieria_tolkien_save_v1';
+
+  const StorageEngine = {
+    load() {
+      try {
+        const raw = localStorage.getItem(SAVE_KEY);
+        if (!raw) return;
+        const data = JSON.parse(raw);
+        if (Array.isArray(data?.visited)) {
+          for (const id of data.visited) {
+            const item = DOM.itemById.get(id);
+            if (item) {
+              STATE.visitedIds.add(id);
+              item.el.classList.add('visited-banner');
+            }
+          }
+        }
+        if (Array.isArray(data?.treasures)) {
+          for (const t of data.treasures) {
+            if (t === 1 || t === 2 || t === 3) STATE.foundTreasures.add(t);
+          }
+        }
+        STATE.questStarted = Boolean(data?.quest || STATE.foundTreasures.size > 0 || STATE.visitedIds.has('peristasi'));
+
+        if (STATE.questStarted) DOM.treasures[1]?.classList.remove('hidden-treasure');
+        if (STATE.foundTreasures.has(1)) {
+          DOM.treasures[1]?.classList.add('is-found-treasure');
+          DOM.treasures[2]?.classList.remove('hidden-treasure');
+        }
+        if (STATE.foundTreasures.has(2)) {
+          DOM.treasures[2]?.classList.add('is-found-treasure');
+          DOM.treasures[3]?.classList.remove('hidden-treasure');
+        }
+        if (STATE.foundTreasures.has(3)) {
+          DOM.treasures[3]?.classList.add('is-found-treasure');
+        }
+      } catch (_) {}
+    },
+
+    save() {
+      try {
+        localStorage.setItem(SAVE_KEY, JSON.stringify({
+          visited: Array.from(STATE.visitedIds),
+          treasures: Array.from(STATE.foundTreasures),
+          quest: STATE.questStarted
+        }));
+      } catch (_) {}
+    },
+
+    clear() {
+      try { localStorage.removeItem(SAVE_KEY); } catch (_) {}
+      STATE.visitedIds.clear();
+      STATE.foundTreasures.clear();
+      STATE.questStarted = false;
+      for (const item of DOM.items) {
+        item.el.classList.remove('visited-banner');
+      }
+      for (const step of [1, 2, 3]) {
+        DOM.treasures[step]?.classList.remove('is-found-treasure');
+        DOM.treasures[step]?.classList.add('hidden-treasure');
+      }
+      QuestEngine.updateBadge();
+      MapEngine.updateSubtitle();
+    }
+  };
+
+  // Αποθήκευση και όταν βρίσκεται νέος θησαυρός
+  const _origHandleTreasure = TooltipEngine.handleTreasure;
+  TooltipEngine.handleTreasure = (step) => {
+    _origHandleTreasure(step);
+    StorageEngine.save();
+  };
+
+  const EMOJI_RE = /(\p{Extended_Pictographic}(?:\uFE0F|\u200D\p{Extended_Pictographic})*)/gu;
+
+  const CodexEngine = {
+    metaCache: new Map(),
+
+    getParsedMeta(placeId) {
+      if (this.metaCache.has(placeId)) return this.metaCache.get(placeId);
+      const rawTitle = window.MYTHIC_DB[placeId]?.title || placeId;
+      const matches = rawTitle.match(EMOJI_RE);
+      const icon = matches ? matches[matches.length - 1] : '📜';
+      const cleanTitle = rawTitle.replace(EMOJI_RE, '').replace(/\s+/g, ' ').trim();
+      const res = { icon, cleanTitle };
+      this.metaCache.set(placeId, res);
+      return res;
+    },
+
+    getGeoHint(item) {
+      if (item.leftPct >= 68) return '🌊 Θερμαϊκός';
+      if (item.leftPct >= 56) return '🏖️ Ακτές Πιερίας';
+      if (item.leftPct <= 30 && item.topPct >= 58) return '🏔️ Όλυμπος';
+      if (item.leftPct <= 32) return '⛰️ Πιέρια Όρη';
+      if (item.topPct < 30) return '🧭 Βόρεια Πιερία';
+      return '🌳 Κάμπος & Δάση';
+    },
+
+    getTabItems(tab) {
+      if (tab === 'sights')   return DOM.items.filter(it => it.world === 'sights');
+      if (tab === 'monsters') return DOM.items.filter(it => it.world === 'myth' && it.subType === 'monsters');
+      if (tab === 'legends')  return DOM.items.filter(it => it.world === 'myth' && it.subType === 'legends');
+      return DOM.items.filter(it => it.world === 'eco');
+    },
+
+    open() {
+      if (!DOM.codex) return;
+      TooltipEngine.hide();
+
+      if (STATE.world === 'sights') STATE.codexTab = 'sights';
+      else if (STATE.world === 'eco') STATE.codexTab = 'eco';
+      else STATE.codexTab = STATE.subFilter === 'legends' ? 'legends' : 'monsters';
+
+      STATE.isCodexOpen = true;
+      this.clearResetConfirm();
+      this.render();
+      DOM.codex.classList.add('active');
+      DOM.codex.setAttribute('aria-hidden', 'false');
+      MotionEngine.update();
+    },
+
+    close() {
+      if (!STATE.isCodexOpen || !DOM.codex) return;
+      STATE.isCodexOpen = false;
+      this.clearResetConfirm();
+      DOM.codex.classList.remove('active');
+      DOM.codex.setAttribute('aria-hidden', 'true');
+      MotionEngine.wakeIdle(true);
+      MotionEngine.update();
+    },
+
+    setTab(tab) {
+      if (!tab || STATE.codexTab === tab) return;
+      STATE.codexTab = tab;
+      this.render();
+      if (DOM.tcxGrid) DOM.tcxGrid.scrollTop = 0;
+    },
+
+    toggleUnfound() {
+      STATE.codexOnlyUnfound = !STATE.codexOnlyUnfound;
+      DOM.tcxUnfoundBtn?.classList.toggle('is-active', STATE.codexOnlyUnfound);
+      if (DOM.tcxUnfoundBtn) {
+        DOM.tcxUnfoundBtn.textContent = STATE.codexOnlyUnfound ? '📋 Εμφάνιση Όλων' : '🔍 Μόνο Ανεξερεύνητα';
+      }
+      this.render();
+    },
+
+    render() {
+      if (!DOM.tcxGrid) return;
+      const totalAll = DOM.items.length || 1;
+      const foundAll = STATE.visitedIds.size;
+      const pct = Math.round((foundAll / totalAll) * 100);
+
+      if (DOM.tcxProgFill) DOM.tcxProgFill.style.width = pct + '%';
+      if (DOM.tcxProgTxt) DOM.tcxProgTxt.textContent = `${foundAll} / ${DOM.items.length} (${pct}%)`;
+
+      const tabLabels = {
+        sights: '🏰 Τόποι',
+        monsters: '🐉 Τέρατα',
+        legends: '⚡ Μύθοι',
+        eco: '🌿 Φύση'
+      };
+      for (const btn of DOM.tcxTabs) {
+        const key = btn.dataset.arg;
+        const list = this.getTabItems(key);
+        const done = list.reduce((acc, it) => acc + (STATE.visitedIds.has(it.placeId) ? 1 : 0), 0);
+        btn.textContent = `${tabLabels[key]} ${done}/${list.length}`;
+        btn.classList.toggle('is-active', key === STATE.codexTab);
+      }
+
+      const pool = this.getTabItems(STATE.codexTab);
+      const visibleList = [];
+      pool.forEach((item, idx) => {
+        const found = STATE.visitedIds.has(item.placeId);
+        if (STATE.codexOnlyUnfound && found) return;
+        visibleList.push({ item, idx, found });
+      });
+
+      if (!visibleList.length) {
+        DOM.tcxGrid.innerHTML = `<div class="tcx-empty">🎉 Συγχαρητήρια! Έχεις ανακαλύψει όλα τα μυστικά αυτής της κατηγορίας!</div>`;
+        return;
+      }
+
+      DOM.tcxGrid.innerHTML = visibleList.map(({ item, idx, found }) => {
+        if (found) {
+          const meta = this.getParsedMeta(item.placeId);
+          return `<button type="button" class="tcx-card" data-cmd="jumpToPlace" data-arg="${item.placeId}">` +
+                   `<span class="tcx-ic">${meta.icon}</span>` +
+                   `<span class="tcx-meta">` +
+                     `<div class="tcx-name">${meta.cleanTitle}</div>` +
+                     `<div class="tcx-sub">✓ Ανακαλύφθηκε · Προβολή</div>` +
+                   `</span>` +
+                 `</button>`;
+        }
+        return `<button type="button" class="tcx-card is-unfound" data-cmd="jumpToPlace" data-arg="${item.placeId}">` +
+                 `<span class="tcx-ic">❔</span>` +
+                 `<span class="tcx-meta">` +
+                   `<div class="tcx-name">Μυστικό #${idx + 1}</div>` +
+                   `<div class="tcx-sub">${this.getGeoHint(item)} · Εντόπισέ το!</div>` +
+                 `</span>` +
+               `</button>`;
+      }).join('');
+    },
+
+    pulseHint(item) {
+      TooltipEngine.clearTargetHighlight();
+      STATE.currentPlaceId = item.placeId;
+      item.el.classList.add('is-map-target');
+      TooltipEngine.positionTargetRing(item);
+      DOM.targetRing?.classList.add('is-hint-beacon');
+      TooltipEngine.centerOnItemIfZoomed(item);
+
+      if (window.innerWidth <= 768) {
+        item.el.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
+      }
+
+      STATE.hintTimer = setTimeout(() => {
+        if (!STATE.isTooltipOpen) TooltipEngine.clearTargetHighlight();
+      }, 3800);
+    },
+
+    jumpTo(placeId) {
+      const item = DOM.itemById.get(placeId);
+      if (!item) return;
+      const isFound = STATE.visitedIds.has(placeId);
+      this.close();
+
+      if (STATE.world !== item.world) {
+        const targetSub = (item.world === 'sights' && item.subType === 'extra') ? 'all' : WORLD_META[item.world].defaultSub;
+        MapEngine.setWorld(item.world, targetSub, true);
+      } else if (STATE.subFilter !== 'all' && STATE.subFilter !== item.subType) {
+        MapEngine.setSubFilter('all');
+      }
+
+      if (isFound) {
+        TooltipEngine.show(placeId, item.el, false);
+        TooltipEngine.centerOnItemIfZoomed(item);
+      } else {
+        this.pulseHint(item);
+      }
+    },
+
+    clearResetConfirm() {
+      clearTimeout(STATE.resetConfirmTimer);
+      STATE.resetConfirmTimer = null;
+      if (DOM.tcxResetBtn) {
+        DOM.tcxResetBtn.classList.remove('is-confirming');
+        DOM.tcxResetBtn.textContent = '🔄 Μηδενισμός';
+      }
+    },
+
+    handleReset() {
+      if (!DOM.tcxResetBtn) return;
+      if (!DOM.tcxResetBtn.classList.contains('is-confirming')) {
+        DOM.tcxResetBtn.classList.add('is-confirming');
+        DOM.tcxResetBtn.textContent = '⚠️ Σίγουρα; Πάτα ξανά';
+        STATE.resetConfirmTimer = setTimeout(() => this.clearResetConfirm(), 3500);
+        return;
+      }
+      this.clearResetConfirm();
+      StorageEngine.clear();
+      this.render();
+    }
+  };
+
+  // ==========================================
   // 6. ΠΡΟΕΤΟΙΜΑΣΙΑ DOM & PANZOOM
   // ==========================================
   const CoreSystem = {
     parseInlineActions() {
-      const selector = '#map-area-2 [onclick], #tolkien-tooltip [onclick], #sound-btn-2, #toggle-btn-2, #monsters-only-btn';
+      const selector = '#map-area-2 [onclick], #tolkien-tooltip [onclick], #sound-btn-2';
       document.querySelectorAll(selector).forEach(el => {
         const raw = el.getAttribute('onclick');
         if (!raw) return;
@@ -1206,10 +1877,6 @@ const TooltipEngine = {
           if (m) { el.dataset.cmd = 'foundTreasure2'; el.dataset.arg = m[1]; }
         } else if (raw.includes('toggleMute2')) {
           el.dataset.cmd = 'toggleMute2';
-        } else if (raw.includes('toggleBanners2')) {
-          el.dataset.cmd = 'toggleBanners2';
-        } else if (raw.includes('showOnlyMonsters')) {
-          el.dataset.cmd = 'showOnlyMonsters';
         } else if (raw.includes('hidePlace')) {
           el.dataset.cmd = 'hidePlace';
         }
@@ -1218,8 +1885,7 @@ const TooltipEngine = {
       });
     },
 
- init: async () => {
-      // 1. Εφάπαξ ανάλυση εντολών & γέμισμα DOM Cache
+    init: async () => {
       CoreSystem.parseInlineActions();
       DOM.init();
       SvgObserver.init();
@@ -1229,7 +1895,7 @@ const TooltipEngine = {
       const zoomWrapper = mapAreaPanzoom?.parentElement;
       const isDesktop = window.matchMedia("(min-width: 1000px) and (pointer: fine)").matches;
 
-      // 2. Προφόρτωση εικόνας: σε κινητό μόνο στο pointerdown, σε Desktop με αποφυγή διπλών pointerover
+      // Προφόρτωση εικόνας στο pointerdown / hover
       if (DOM.mapArea) {
         let lastWarmPin = null;
         const warmHandler = (e) => {
@@ -1244,36 +1910,96 @@ const TooltipEngine = {
         }
       }
 
-      // 3. Γρήγορο Event Delegation με άμεσο τερματισμό (O(1)) για άσχετα κλικ της σελίδας
+     // Κεντρικό Event Delegation
       document.addEventListener('click', (e) => {
         if (STATE.isDraggingMap) return;
 
         const target = e.target.closest('[data-cmd]');
-        if (!STATE.isTooltipOpen && !target) return;
+        if (!STATE.isTooltipOpen && !STATE.isCodexOpen && !target) return;
 
-        if (STATE.isTooltipOpen && DOM.tooltip && !DOM.tooltip.contains(e.target)) {
-          TooltipEngine.hide();
+        if (!target) {
+          if (STATE.isCodexOpen && DOM.codex && !DOM.codex.contains(e.target)) {
+            CodexEngine.close();
+          }
+          if (STATE.isTooltipOpen && DOM.tooltip && !DOM.tooltip.contains(e.target)) {
+            TooltipEngine.hide();
+          }
+          return;
         }
-
-        if (!target) return;
 
         e.preventDefault();
         e.stopPropagation();
 
         switch (target.dataset.cmd) {
-          case 'showPlace': TooltipEngine.show(target.dataset.arg, target); break;
-          case 'toggleBanners2': MapEngine.cycleState(); break;
-          case 'showOnlyMonsters': MapEngine.toggleMonstersOnly(); break;
-          case 'toggleMute2': AudioEngine.toggleMute(); break;
-          case 'hidePlace': TooltipEngine.hide(); break;
-          case 'foundTreasure2': TooltipEngine.handleTreasure(parseInt(target.dataset.arg, 10)); break;
+          case 'showPlace':
+            if (STATE.isCodexOpen) CodexEngine.close();
+            TooltipEngine.show(target.dataset.arg, target, false);
+            break;
+          case 'prevPlace':          TooltipEngine.step(-1); break;
+          case 'nextPlace':          TooltipEngine.step(1); break;
+          case 'peekPlace':          TooltipEngine.togglePeek(); break;
+          case 'replaySound':
+            if (STATE.currentPlaceId) {
+              NarrationEngine.stop();
+              AudioEngine.playPin(window.MYTHIC_DB[STATE.currentPlaceId]?.sound, true);
+            }
+            break;
+          case 'speakPlace':         NarrationEngine.toggle(); break;
+          case 'openCodex':          STATE.isCodexOpen ? CodexEngine.close() : CodexEngine.open(); break;
+          case 'closeCodex':         CodexEngine.close(); break;
+          case 'setCodexTab':        CodexEngine.setTab(target.dataset.arg); break;
+          case 'toggleCodexUnfound': CodexEngine.toggleUnfound(); break;
+          case 'jumpToPlace':        CodexEngine.jumpTo(target.dataset.arg); break;
+          case 'resetProgress':      CodexEngine.handleReset(); break;
+          case 'openQuest':
+            if (STATE.isCodexOpen) CodexEngine.close();
+            QuestEngine.open();
+            break;
+          case 'resetZoom':          STATE.panzoom?.reset({ animate: true }); break;
+          case 'setWorld':           MapEngine.setWorld(target.dataset.arg); break;
+          case 'setSubFilter':       MapEngine.setSubFilter(target.dataset.arg); break;
+          case 'toggleMute2':        AudioEngine.toggleMute(); break;
+          case 'hidePlace':          TooltipEngine.hide(); break;
+          case 'foundTreasure2':     TooltipEngine.handleTreasure(parseInt(target.dataset.arg, 10)); break;
         }
       });
 
-      // 4. Ακαριαία αρχική εμφάνιση χωρίς καθυστέρηση και χωρίς οπτικό τρεμόπαιγμα
-      MapEngine.cycleState(true);
+      // Swipe αριστερά-δεξιά πάνω στην περγαμηνή (κινητά & tablets)
+      if (DOM.tooltip) {
+        let swX = 0, swY = 0;
+        DOM.tooltip.addEventListener('touchstart', (e) => {
+          if (e.touches.length !== 1) return;
+          swX = e.touches[0].clientX;
+          swY = e.touches[0].clientY;
+        }, { passive: true });
 
-      // 5. Δυναμική Φόρτωση Panzoom μόνο για Desktop
+        DOM.tooltip.addEventListener('touchend', (e) => {
+          if (!STATE.isTooltipOpen || !e.changedTouches.length) return;
+          const dx = e.changedTouches[0].clientX - swX;
+          const dy = e.changedTouches[0].clientY - swY;
+          if (Math.abs(dx) > 44 && Math.abs(dx) > Math.abs(dy) * 1.4 && STATE.activeItems.length > 1) {
+            TooltipEngine.step(dx < 0 ? 1 : -1);
+          }
+        }, { passive: true });
+      }
+
+      // Πλοήγηση με βελάκια πληκτρολογίου & Escape σε υπολογιστή
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          if (STATE.isCodexOpen) { e.preventDefault(); CodexEngine.close(); return; }
+          if (STATE.isTooltipOpen) { e.preventDefault(); TooltipEngine.hide(); return; }
+        }
+        if (!STATE.isTooltipOpen) return;
+        if (e.key === 'ArrowRight') { e.preventDefault(); TooltipEngine.step(1); }
+        else if (e.key === 'ArrowLeft') { e.preventDefault(); TooltipEngine.step(-1); }
+      });
+
+      // Ανάκτηση αποθηκευμένης προόδου & αρχική φόρτωση
+      StorageEngine.load();
+      QuestEngine.updateBadge();
+      MapEngine.setWorld('sights', 'basic', true);
+
+      // Δυναμική Φόρτωση Panzoom μόνο για Desktop
       if (isDesktop && mapAreaPanzoom) {
         try {
           await new Promise((resolve, reject) => {
@@ -1290,10 +2016,17 @@ const TooltipEngine = {
           const panzoom = Panzoom(mapAreaPanzoom, {
             maxScale: 2.5, minScale: 1, contain: 'none', step: 0.3, pinchSpeed: 1, excludeClass: 'pz-ignore'
           });
+          STATE.panzoom = panzoom;
 
-        if (zoomWrapper) {
+          mapAreaPanzoom.addEventListener('panzoomchange', (e) => {
+            if (!DOM.zoomResetBtn || !e.detail) return;
+            const moved = e.detail.scale > 1.02 || Math.abs(e.detail.x) > 6 || Math.abs(e.detail.y) > 6;
+            DOM.zoomResetBtn.hidden = !moved;
+          });
+
+          if (zoomWrapper) {
             zoomWrapper.addEventListener('wheel', (e) => {
-              if (STATE.isTooltipOpen && DOM.tooltip?.contains(e.target)) return;
+              if ((STATE.isTooltipOpen && DOM.tooltip?.contains(e.target)) || (STATE.isCodexOpen && DOM.codex?.contains(e.target))) return;
               panzoom.zoomWithWheel(e);
             }, { passive: false });
           }
@@ -1317,15 +2050,12 @@ const TooltipEngine = {
           };
           window.addEventListener('pointerup', finishDrag, { passive: true });
           window.addEventListener('pointercancel', finishDrag, { passive: true });
-
-          console.info("[Rima] Desktop: Panzoom loaded dynamically.");
         } catch (err) {
           console.error("[Rima] Το Panzoom απέτυχε να φορτώσει:", err);
         }
       } else {
         if (zoomWrapper) zoomWrapper.style.touchAction = 'pan-x pan-y pinch-zoom';
         if (DOM.rimaContainer) DOM.rimaContainer.classList.add('rima-mobile-fallback');
-        console.info("[Rima] Mobile/Touch detected: Panzoom skipped.");
       }
     }
   };
