@@ -402,11 +402,12 @@
     transform: scaleY(0.4) translateY(-3px); /* Τα φτερά κλείνουν προς τα πάνω */
   }
 }
-/* Εφαρμογή σταθερού ύψους για τάμπλετ και μεγάλες οθόνες */
+/* Αναλογικό ύψος έως 570px για τάμπλετ και μεγάλες οθόνες */
 @media (min-width: 681px) {
   .tolkien-map-frame {
-    height: 570px !important; 
-    aspect-ratio: auto; 
+    height: auto !important;
+    aspect-ratio: 16 / 14;
+    max-height: 570px;
   }
   .pieria-tolkien-widget {
     width: 100%;
@@ -479,10 +480,10 @@
 @keyframes wing-flap-r { 0% { transform: scaleY(1) rotate(0deg); } 100% { transform: scaleY(0.5) rotate(-10deg); } }
 
 @keyframes flock-fly {
-  0% { transform: translate(-40px, -20px) scale(0.7); opacity: 0; }
-  20% { opacity: 1; }
-  80% { opacity: 1; }
-  100% { transform: translate(70px, 30px) scale(1); opacity: 0; }
+  0%   { transform: translate(-20px, -10px) scale(0.82); opacity: 0; }
+  12%  { opacity: 1; }
+  88%  { opacity: 1; }
+  100% { transform: translate(26px, 14px) scale(1); opacity: 0; }
 }
 /* Βασικό container - Φαίνεται κατευθείαν στον χάρτη */
 .t-sirens-song {
@@ -1381,89 +1382,144 @@ display: none;
     height: 37px;
   }
 }
-/* Διακριτικό κουμπί για τα Τέρατα (Glassmorphism Effect) */
-/* Μπάρα Κουμπιών Χάρτη (Σταθερό ύψος σε όλες τις συσκευές) */
-.pt-controls-row {
+/* === ΜΠΑΡΑ 3 ΚΟΣΜΩΝ & ΥΠΟ-ΦΙΛΤΡΩΝ (Ξεκάθαρη ένδειξη ενεργού χάρτη) === */
+.pt-world-dock {
   display: flex;
-  align-items: stretch;
-  justify-content: center;
+  flex-direction: column;
   gap: 8px;
   width: 100%;
   margin-top: 10px;
+  box-sizing: border-box;
+}
+
+.pt-world-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+  width: 100%;
+}
+
+.pt-world-tab {
+  appearance: none;
+  -webkit-appearance: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 9px 8px;
+  background: linear-gradient(180deg, #3c3227 0%, #241d16 100%);
+  color: #d4c29d;
+  border: 1.5px solid #786248;
+  border-radius: 6px;
+  font-family: 'Cinzel', serif;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  cursor: pointer;
+  box-shadow: 0 3px 7px rgba(0, 0, 0, 0.45);
+  transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.15s ease;
+  box-sizing: border-box;
+}
+
+.pt-world-tab:hover:not(.is-active) {
+  background: linear-gradient(180deg, #524334 0%, #33291f 100%);
+  border-color: #c29b38;
+  color: #f4ecd8;
+}
+
+.pt-world-tab.is-active {
+  background: linear-gradient(180deg, #e2c167 0%, #b58c2a 100%);
+  color: #1a1208;
+  border: 2px solid #fff5d1;
+  font-weight: 900;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.35);
+  box-shadow: 0 0 14px rgba(194, 155, 56, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+}
+
+.pwt-ic {
+  font-size: 15px;
+  line-height: 1;
   flex-shrink: 0;
 }
 
-.pt-controls-row > button {
-  margin: 0 !important;
+.pwt-lbl {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-.pt-controls-row #toggle-btn-2 {
-  flex: 0 1 auto;
-  min-width: 0;
-}
-
-/* Κουμπί Φίλτρου Τεράτων (Στυλ Tolkien χωρίς βαρύ blur) */
-.btn-monsters-only {
-  display: none;
+.pt-subfilters {
+  display: flex;
   align-items: center;
   justify-content: center;
-  flex: 0 0 auto;
-  padding: 8px 14px;
-  font-size: 12.5px;
-  font-family: 'Cinzel', serif;
-  font-weight: 700;
-  color: #f4ecd8;
-  background: linear-gradient(180deg, #591c1c 0%, #381010 100%);
-  border: 2px solid #c29b38;
-  border-radius: 6px;
-  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.15);
-  cursor: pointer;
+  gap: 6px;
+  width: 100%;
+  min-height: 32px;
+  flex-wrap: wrap;
+}
+
+.pt-subfilter-btn {
+  appearance: none;
+  -webkit-appearance: none;
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 6px 8px;
+  border-radius: 999px;
+  border: 1px solid #6e5a42;
+  background: #211c16;
+  color: #cbb894;
+  font-family: 'Lora', serif;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.2;
   white-space: nowrap;
-  letter-spacing: 0.5px;
-  text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.85);
-  transition: background 0.2s ease, border-color 0.2s ease, transform 0.15s ease, box-shadow 0.2s ease;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+  box-sizing: border-box;
 }
 
-.btn-monsters-only:hover {
-  background: linear-gradient(180deg, #732424 0%, #4a1515 100%);
-  border-color: #f0d58c;
-  transform: translateY(-1px);
+.pt-subfilter-btn:hover:not(.is-active) {
+  border-color: #b89858;
+  color: #f4ecd8;
 }
 
-.btn-monsters-only:active {
-  transform: translateY(1px);
+.pt-subfilter-btn.is-active {
+  background: #6e2525;
+  border-color: #e2c167;
+  color: #fff9eb;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+}
+.pt-world-dock[data-world="myth"] .pt-subfilter-btn.is-active {
+  background: #4a2b63;
+}
+.pt-world-dock[data-world="eco"] .pt-subfilter-btn.is-active {
+  background: #2b5736;
 }
 
-/* Ενεργή κατάσταση όταν βλέπουμε ΜΟΝΟ ΤΕΡΑΤΑ */
-.btn-monsters-only.is-active {
-  background: linear-gradient(180deg, #c29b38 0%, #967421 100%);
-  color: #1a140c;
-  border-color: #fff6d6;
-  text-shadow: none;
-  box-shadow: 0 0 12px rgba(194, 155, 56, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.4);
-}
-
-.btn-monsters-only.is-active:hover {
-  background: linear-gradient(180deg, #d4ac42 0%, #a88327 100%);
-}
-
-/* Προσαρμογή για Κινητά ώστε να χωράνε άνετα στην ίδια γραμμή */
 @media (max-width: 520px) {
-  .pt-controls-row {
-    gap: 6px;
+  .pt-world-tabs {
+    gap: 5px;
   }
-  .pt-controls-row #toggle-btn-2 {
-    font-size: 12px !important;
-    padding-left: 10px !important;
-    padding-right: 10px !important;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+  .pt-world-tab {
+    flex-direction: column;
+    gap: 2px;
+    padding: 7px 4px;
+    font-size: 10.5px;
+    letter-spacing: 0;
   }
-  .btn-monsters-only {
-    padding: 8px 10px;
+  .pwt-ic {
+    font-size: 14px;
+  }
+  .pt-subfilters {
+    gap: 4px;
+    flex-wrap: nowrap;
+  }
+  .pt-subfilter-btn {
+    padding: 6px 4px;
     font-size: 11px;
-    letter-spacing: 0.2px;
   }
 }
 /* === Ο ΤΑΛΩΣ (ΤΟ ΧΑΛΚΙΝΟ ΡΟΜΠΟΤ ΤΗΣ ΑΡΧΑΙΟΤΗΤΑΣ) === */
@@ -2097,19 +2153,11 @@ circle.talos-ichor {
 .pegasus-orbit-path {
   animation: pegasus-fly-left 25s infinite linear;
 }
-/* Η Διαγώνια Πτήση (Προς τα Αριστερά και Κάτω) */
 @keyframes pegasus-fly-left {
-  /* Αρχή: Ψηλά δεξιά (translate(100px, -60px)), κοιτάει αριστερά και έχει κλίση 15 μοίρες προς τα κάτω */
-  0%   { transform: translate(100px, -60px) scaleX(-1) rotate(15deg); opacity: 0; }
-  
-  /* Εμφανίζεται πλήρως καθώς ξεκινάει τη βουτιά */
-  15%  { transform: translate(70px, -40px) scaleX(-1) rotate(15deg); opacity: 1; }
-  
-  /* Διασχίζει διαγώνια τον ουρανό */
-  85%  { transform: translate(-70px, 40px) scaleX(-1) rotate(15deg); opacity: 1; }
-  
-  /* Τέλος: Χαμηλά αριστερά (translate(-100px, 60px)) σβήνει ομαλά */
-  100% { transform: translate(-100px, 60px) scaleX(-1) rotate(15deg); opacity: 0; }
+  0%   { transform: translate(34px, -20px) scaleX(-1) rotate(12deg); opacity: 0; }
+  12%  { transform: translate(24px, -14px) scaleX(-1) rotate(12deg); opacity: 1; }
+  88%  { transform: translate(-24px, 14px) scaleX(-1) rotate(12deg); opacity: 1; }
+  100% { transform: translate(-34px, 20px) scaleX(-1) rotate(12deg); opacity: 0; }
 }
 
 /* Το μεγαλειώδες χτύπημα των φτερών */
@@ -3648,10 +3696,9 @@ display: none;
   animation: seal-hide-seek 7s infinite ease-in-out;
 }
 @keyframes seal-hide-seek {
-  0%, 65% { transform: translateY(45px); opacity: 0; }
-  70% { transform: translateY(5px); opacity: 1; }
-  85% { transform: translateY(5px); opacity: 1; }
-  90%, 100% { transform: translateY(45px); opacity: 0; }
+  0%, 64%   { transform: translateY(5px); opacity: 1; }
+  72%, 88%  { transform: translateY(45px); opacity: 0; }
+  95%, 100% { transform: translateY(5px); opacity: 1; }
 }
 
 /* Animation Ματιών (Το "σκανάρισμα") */
@@ -4595,16 +4642,18 @@ display: none;
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
 }
 
-/* 8. Περγαμηνή που Ξετυλίγεται */
+/* 8. Περγαμηνή που Ξετυλίγεται + Βελάκια & Λειτουργία Θέσης */
 .tolkien-tooltip {
+  padding: 15px 16px 14px;
   border-radius: 4px;
   box-shadow: 0 25px 50px rgba(0,0,0,0.9);
   transform: translate(-50%, -65%);
   clip-path: inset(-100px -100px 100% -100px);
-  transition: clip-path 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.15),
-              transform 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.15),
-              opacity 0.4s ease,
-              visibility 0.6s;
+  transition: clip-path 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.15),
+              transform 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.15),
+              opacity 0.35s ease,
+              visibility 0.5s;
+  box-sizing: border-box;
 }
 
 .tolkien-tooltip.active {
@@ -4618,29 +4667,165 @@ display: none;
   position: absolute;
   left: -8px;
   right: -8px;
-  height: 12px;
+  height: 11px;
   background: linear-gradient(180deg, #3b2a1a 0%, #8c7355 50%, #2b1a08 100%);
   border: 1px solid #1a1107;
   border-radius: 8px;
   box-shadow: 0 5px 10px rgba(0,0,0,0.6);
   z-index: 105;
 }
-
 .tolkien-tooltip::before { top: -6px; }
 .tolkien-tooltip::after  { bottom: -6px; }
 
+.tt-top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.tt-counter-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: rgba(89, 28, 28, 0.12);
+  border: 1px solid #bfa984;
+  color: #591c1c;
+  font-family: 'Lora', serif;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.tt-peek-btn {
+  appearance: none;
+  -webkit-appearance: none;
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid #8c7355;
+  background: #e7d8b9;
+  color: #3b2816;
+  font-family: 'Lora', serif;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.18s ease, color 0.18s ease;
+}
+.tt-peek-btn:hover,
+.tt-peek-btn.is-active {
+  background: #c29b38;
+  border-color: #6e2525;
+  color: #1a1208;
+}
+
 .tolkien-tooltip h4 {
   border-bottom: 1px dashed #a39274;
+  margin: 0 0 8px 0;
+  font-size: 16px;
+}
+
+.tolkien-tooltip p {
+  margin: 0 0 12px 0;
+  max-height: 150px;
+}
+
+.tt-nav-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.tt-step-btn {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 36px;
+  height: 33px;
+  padding: 0;
+  border-radius: 4px;
+  border: 1px solid #8c7355;
+  background: #3d2817;
+  color: #f4ecd8;
+  font-size: 13px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 0.18s ease, transform 0.15s ease;
+}
+.tt-step-btn:hover {
+  background: #6e2525;
+}
+.tt-step-btn:active {
+  transform: scale(0.93);
+}
+.tt-step-btn[hidden],
+.tt-peek-btn[hidden] {
+  visibility: hidden;
+  pointer-events: none;
 }
 
 .close-t-btn {
-  border-radius: 2px;
-  transition: all 0.2s;
+  flex: 1 1 auto;
+  height: 33px;
+  padding: 0 12px;
+  border-radius: 4px;
+  transition: background-color 0.18s ease;
 }
-
 .close-t-btn:hover {
   background: #7a2626;
-  transform: scale(1.05);
+}
+
+/* Λειτουργία «👁️ Θέση»: Μαζεύει την περγαμηνή στην άκρη ώστε να φαίνεται ο χάρτης & το πλάσμα */
+.tolkien-tooltip.active.is-peeking {
+  top: auto;
+  bottom: 12px;
+  transform: translate(-50%, 0);
+  padding: 9px 12px;
+  background: rgba(244, 236, 216, 0.95);
+  transition: opacity 0.2s ease;
+}
+.tolkien-tooltip.active.is-peeking.is-peek-top {
+  bottom: auto;
+  top: 12px;
+}
+.tolkien-tooltip.is-peeking .tt-body {
+  display: none;
+}
+.tolkien-tooltip.is-peeking h4 {
+  font-size: 13.5px;
+  margin: 2px 0 7px;
+  padding-bottom: 0;
+  border-bottom: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (max-width: 680px) {
+  .tolkien-tooltip {
+    width: 90%;
+    max-width: 336px;
+    padding: 12px 13px 11px;
+  }
+  .tolkien-tooltip h4 {
+    font-size: 14.5px;
+    margin-bottom: 6px;
+  }
+  .tolkien-tt-img {
+    max-height: 112px;
+    margin-bottom: 6px;
+  }
+  .tolkien-tooltip p {
+    font-size: 12.5px;
+    max-height: 124px;
+    margin-bottom: 10px;
+  }
 }
 
 /* 9. Επιγραφές Χαρτιού & 2.5D Αγριολούλουδα Πεδιάδας */
@@ -4731,20 +4916,21 @@ display: none;
     margin-bottom: 10px;
   }
 
- .tolkien-map-frame {
+.tolkien-map-frame {
     --t25-scale: 0.78;
     width: 100%;
     height: auto !important;
     position: relative !important;
     top: auto !important;
     left: auto !important;
-    aspect-ratio: 16 / 26 !important;
+    aspect-ratio: 16 / 20 !important;
   }
 }
 
 @media (max-width: 480px) {
   .tolkien-map-frame {
-    --t25-scale: 0.63;
+    --t25-scale: 0.64;
+    aspect-ratio: 16 / 23.5 !important;
   }
 }
 
@@ -4913,4 +5099,560 @@ display: none;
 .mythic-banner:not(.t-banner),
 .eco-banner:not(.t-banner) {
   contain: layout style;
+}
+
+/* Αυστηρά αναλογική κλιμάκωση όλων των SVG πλασμάτων μέσα στο κουτί τους */
+.mythic-banner:not(.t-banner) > svg,
+.eco-banner:not(.t-banner) > svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* Άνετη επιφάνεια αφής στα κινητά χωρίς αλλαγή του οπτικού μεγέθους */
+@media (pointer: coarse) {
+  .mythic-banner:not(.t-banner)::after,
+  .eco-banner:not(.t-banner)::after {
+    content: '';
+    position: absolute;
+    inset: -6px;
+  }
+}
+
+/* Αναλογική διόρθωση μεγεθών & προστασία ακριανών ταμπελών στα κινητά */
+@media (max-width: 767px) {
+  #kraken-monster { width: 52px; height: 45px; }
+  #stym-monster   { width: 62px; height: 48px; }
+  #harpies-monster { width: 52px; height: 47px; }
+  #apollo-eco-nature { width: 38px; height: 34px; }
+}
+
+@media (max-width: 680px) {
+  .t-banner.t-edge-left  { transform: translate(-22%, -50%); }
+  .t-banner.t-edge-right { transform: translate(-82%, -50%); }
+  .t-banner.t-edge-left:hover  { transform: translate(-22%, -60%) scale(1.08); }
+  .t-banner.t-edge-right:hover { transform: translate(-82%, -60%) scale(1.08); }
+}
+
+/* Κρύβει τους θησαυρούς των αξιοθέατων όταν εξερευνούμε Μυθολογία ή Φύση */
+.tolkien-map-frame:not([data-world="sights"]) .t-treasure {
+  display: none !important;
+}
+
+/* Χρυσός Δακτύλιος Εντοπισμού Ενεργού Σημείου / Πλάσματος */
+.map-target-ring {
+  display: none;
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 56px;
+  height: 56px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  border: 2.5px solid #ffd700;
+  box-shadow: 0 0 0 3px rgba(89, 28, 28, 0.72), 0 0 14px rgba(255, 215, 0, 0.85);
+  pointer-events: none;
+  z-index: 57;
+  animation: target-ring-pulse 1.5s infinite ease-in-out;
+}
+.map-target-ring.active {
+  display: block;
+}
+
+@keyframes target-ring-pulse {
+  0%, 100% { transform: translate(-50%, -50%) scale(0.94); opacity: 0.82; }
+  50%      { transform: translate(-50%, -50%) scale(1.1);  opacity: 1; }
+}
+
+/* === ΦΑΣΗ 2: ΚΟΥΜΠΙΑ ΗΧΟΥ/ΑΦΗΓΗΣΗΣ, HUD ΓΡΙΦΩΝ/ZOOM & ΟΡΑΤΕΣ ΣΤΑΣΕΙΣ ΠΑΥΣΗΣ === */
+.tt-top-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.tt-mini-btn {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 28px;
+  height: 25px;
+  padding: 0;
+  border-radius: 999px;
+  border: 1px solid #8c7355;
+  background: #e7d8b9;
+  color: #3b2816;
+  font-size: 13px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 0.18s ease, color 0.18s ease, transform 0.12s ease;
+}
+.tt-mini-btn:hover {
+  background: #c29b38;
+  border-color: #6e2525;
+}
+.tt-mini-btn:active {
+  transform: scale(0.92);
+}
+.tt-mini-btn.is-speaking {
+  background: #6e2525;
+  border-color: #3d1212;
+  color: #f4ecd8;
+}
+.tt-mini-btn[hidden],
+.pt-hud-btn[hidden] {
+  display: none !important;
+}
+
+/* Αιωρούμενα Κουμπιά Γωνίας Χάρτη (Σεντουκάκι Γρίφων & Reset Zoom) */
+.pt-map-hud {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  z-index: 62;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  pointer-events: none;
+}
+
+.pt-hud-btn {
+  appearance: none;
+  -webkit-appearance: none;
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1.5px solid #c29b38;
+  background: rgba(36, 28, 20, 0.9);
+  color: #f4ecd8;
+  font-family: 'Cinzel', serif;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: 0.3px;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.55);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.18s ease, border-color 0.18s ease, transform 0.15s ease;
+}
+.pt-hud-btn:hover {
+  background: #591c1c;
+  border-color: #ffe28a;
+}
+.pt-hud-btn:active {
+  transform: scale(0.95);
+}
+.pt-quest-btn.is-quest-done {
+  background: linear-gradient(180deg, #e2c167 0%, #b58c2a 100%);
+  border-color: #fff5d1;
+  color: #1a1208;
+  font-weight: 900;
+}
+
+/* Θησαυρός που έχει ήδη βρεθεί πάνω στον χάρτη */
+.t-treasure.is-found-treasure {
+  filter: drop-shadow(0 0 5px rgba(255, 215, 0, 0.9));
+  opacity: 0.95;
+}
+
+@media (max-width: 680px) {
+  .pt-map-hud {
+    top: auto;
+    bottom: 8px;
+    right: 8px;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 5px;
+  }
+  .pt-hud-btn {
+    padding: 4px 8px;
+    font-size: 10.5px;
+  }
+}
+@media (max-width: 480px) {
+  .pt-quest-btn .pq-lbl {
+    display: none;
+  }
+}
+
+/* Ορατές στάσεις ηρεμίας όταν παγώνει η κίνηση (ώστε κανένα πλάσμα να μη μένει κρυμμένο στο νερό/δάσος) */
+:is(.rima-motion-paused:not(.is-peeking-map), .rima-svg-paused, html.a11y-no-animations) .seal-emerge-anim {
+  animation: none !important;
+  opacity: 1 !important;
+  transform: translateY(5px) !important;
+}
+:is(.rima-motion-paused:not(.is-peeking-map), .rima-svg-paused, html.a11y-no-animations) .bear-master {
+  animation: none !important;
+  opacity: 1 !important;
+  transform: translateY(4px) !important;
+}
+:is(.rima-motion-paused:not(.is-peeking-map), .rima-svg-paused, html.a11y-no-animations) .otter-dive-anim {
+  animation: none !important;
+  opacity: 1 !important;
+  transform: translateY(-2px) rotate(-5deg) !important;
+}
+:is(.rima-motion-paused:not(.is-peeking-map), .rima-svg-paused, html.a11y-no-animations) .squirrel-climb-anim {
+  animation: none !important;
+  opacity: 1 !important;
+  transform: translateY(-5px) !important;
+}
+:is(.rima-motion-paused:not(.is-peeking-map), .rima-svg-paused, html.a11y-no-animations) :is(.gull-dive-master, .alkyoni-dive-master, .mustang-gallop-across, .turtle-head-neck) {
+  animation: none !important;
+  opacity: 1 !important;
+  transform: none !important;
+}
+:is(.rima-motion-paused:not(.is-peeking-map), .rima-svg-paused, html.a11y-no-animations) .dolphin-jump.parent {
+  animation: none !important;
+  opacity: 1 !important;
+  transform: translate(-6px, -22px) rotate(-12deg) !important;
+}
+:is(.rima-motion-paused:not(.is-peeking-map), .rima-svg-paused, html.a11y-no-animations) .dolphin-jump.calf {
+  animation: none !important;
+  opacity: 1 !important;
+  transform: translate(8px, -14px) rotate(8deg) !important;
+}
+:is(.rima-motion-paused:not(.is-peeking-map), .rima-svg-paused, html.a11y-no-animations) .pegasus-orbit-path {
+  animation: none !important;
+  opacity: 1 !important;
+  transform: scaleX(-1) !important;
+}
+:is(.rima-motion-paused:not(.is-peeking-map), .rima-svg-paused, html.a11y-no-animations) .t-stym-wrap.active {
+  animation: none !important;
+  opacity: 1 !important;
+  transform: none !important;
+}
+:is(.rima-motion-paused:not(.is-peeking-map), .rima-svg-paused, html.a11y-no-animations) .bat-master-path,
+:is(.rima-motion-paused:not(.is-peeking-map), .rima-svg-paused, html.a11y-no-animations) .bat-resting-state {
+  animation: none !important;
+  opacity: 1 !important;
+  transform: none !important;
+}
+:is(.rima-motion-paused:not(.is-peeking-map), .rima-svg-paused, html.a11y-no-animations) .bat-flying-state {
+  animation: none !important;
+  opacity: 0 !important;
+  visibility: hidden !important;
+}
+
+/* === ΦΑΣΗ 3: ΒΙΒΛΙΟ ΕΞΕΡΕΥΝΗΤΗ (BESTIARY / CODEX) & ΦΑΡΟΣ ΜΥΣΤΙΚΩΝ === */
+.map-target-ring.is-hint-beacon {
+  border-width: 3px;
+  border-color: #fff3a1;
+  box-shadow: 0 0 0 4px rgba(110, 37, 37, 0.85), 0 0 22px 4px rgba(255, 215, 0, 0.95);
+}
+
+.tolkien-codex {
+  position: absolute;
+  inset: 8px;
+  z-index: 115;
+  display: flex;
+  flex-direction: column;
+  background: #f4ecd8;
+  border: 3px solid #5c4a36;
+  border-radius: 6px;
+  box-shadow: 0 18px 45px rgba(0, 0, 0, 0.88);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: scale(0.96);
+  transition: opacity 0.22s ease, transform 0.22s ease, visibility 0.22s;
+  overflow: hidden;
+  box-sizing: border-box;
+  text-align: left;
+}
+
+.tolkien-codex.active {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: scale(1);
+}
+
+.tcx-head {
+  padding: 10px 12px 8px;
+  background: linear-gradient(180deg, #e7d8b9 0%, #dfd0b0 100%);
+  border-bottom: 1.5px solid #bfa984;
+  flex-shrink: 0;
+}
+
+.tcx-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.tcx-title {
+  font-family: 'Cinzel', serif;
+  font-size: 16px;
+  font-weight: 900;
+  color: #4a1818;
+  letter-spacing: 0.5px;
+}
+
+.tcx-close-btn {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border-radius: 4px;
+  border: 1px solid #8c7355;
+  background: #591c1c;
+  color: #f4ecd8;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.tcx-close-btn:hover {
+  background: #7a2626;
+}
+
+.tcx-prog-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.tcx-prog-bar {
+  flex: 1 1 auto;
+  height: 8px;
+  border-radius: 999px;
+  background: #cbb894;
+  border: 1px solid #9e8762;
+  overflow: hidden;
+}
+
+.tcx-prog-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, #6e2525 0%, #c29b38 100%);
+  transition: width 0.3s ease;
+}
+
+.tcx-prog-txt {
+  font-family: 'Lora', serif;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #3b2816;
+  white-space: nowrap;
+}
+
+.tcx-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.tcx-tab {
+  appearance: none;
+  -webkit-appearance: none;
+  padding: 6px 4px;
+  border-radius: 4px;
+  border: 1px solid #9e8762;
+  background: #f4ecd8;
+  color: #4a3723;
+  font-family: 'Lora', serif;
+  font-size: 11.5px;
+  font-weight: 700;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+}
+.tcx-tab:hover:not(.is-active) {
+  background: #fbf6ea;
+  border-color: #6e2525;
+}
+.tcx-tab.is-active {
+  background: #591c1c;
+  border-color: #3b1010;
+  color: #f4ecd8;
+}
+
+.tcx-grid {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding: 9px 10px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+  align-content: start;
+}
+
+.tcx-card {
+  appearance: none;
+  -webkit-appearance: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 9px;
+  border-radius: 5px;
+  border: 1px solid #bfa984;
+  background: #fbf6ea;
+  color: #2b2118;
+  font-family: 'Lora', serif;
+  text-align: left;
+  cursor: pointer;
+  contain: content;
+  box-sizing: border-box;
+  transition: border-color 0.16s ease, background-color 0.16s ease, transform 0.12s ease;
+}
+.tcx-card:hover {
+  border-color: #6e2525;
+  background: #ffffff;
+}
+.tcx-card:active {
+  transform: scale(0.98);
+}
+
+.tcx-card.is-unfound {
+  background: #e8dbc0;
+  border-style: dashed;
+  border-color: #9e8762;
+  color: #5c4a36;
+}
+.tcx-card.is-unfound:hover {
+  background: #efe3ca;
+  border-color: #6e2525;
+}
+
+.tcx-ic {
+  width: 32px;
+  height: 32px;
+  border-radius: 5px;
+  background: #efe3ca;
+  border: 1px solid #cbb894;
+  font-size: 17px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.tcx-card.is-unfound .tcx-ic {
+  background: #dfd0b0;
+  color: #786248;
+  font-size: 15px;
+}
+
+.tcx-meta {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.tcx-name {
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: #3b1c12;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tcx-card.is-unfound .tcx-name {
+  color: #5c4a36;
+}
+
+.tcx-sub {
+  margin-top: 2px;
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1.2;
+  color: #2b5736;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tcx-card.is-unfound .tcx-sub {
+  color: #7a5828;
+}
+
+.tcx-empty {
+  grid-column: 1 / -1;
+  padding: 26px 12px;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 600;
+  color: #5c4a36;
+}
+
+.tcx-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 10px;
+  background: #e7d8b9;
+  border-top: 1px solid #bfa984;
+  flex-shrink: 0;
+}
+
+.tcx-foot-btn {
+  appearance: none;
+  -webkit-appearance: none;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid #8c7355;
+  background: #f4ecd8;
+  color: #3b2816;
+  font-family: 'Lora', serif;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.tcx-foot-btn.is-active {
+  background: #4a2b63;
+  border-color: #2d183d;
+  color: #f4ecd8;
+}
+.tcx-foot-btn.is-danger.is-confirming {
+  background: #8a1c1c;
+  border-color: #4a0c0c;
+  color: #ffffff;
+}
+
+@media (max-width: 520px) {
+  .tolkien-codex {
+    inset: 5px;
+  }
+  .tcx-head {
+    padding: 8px 9px 7px;
+  }
+  .tcx-title {
+    font-size: 14px;
+  }
+  .tcx-tab {
+    font-size: 10.5px;
+    padding: 5px 2px;
+  }
+  .tcx-grid {
+    grid-template-columns: 1fr;
+    padding: 7px 8px;
+    gap: 6px;
+  }
+  .tcx-foot {
+    padding: 6px 8px;
+  }
+  .tcx-foot-btn {
+    font-size: 10.5px;
+    padding: 5px 8px;
+  }
 }
