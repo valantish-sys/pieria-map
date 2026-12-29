@@ -2,7 +2,7 @@
   
   <div class="pt-header">
     <div class="pt-title">✨⛰️ Πιερία: Η Γη των Θεών & των Μουσών</div>
-    <div class="pt-subtitle">Επιλέξτε ένα μέρος για να ξετυλίξετε τα μυστικά του.</div>
+   <div class="pt-subtitle" id="pt-subtitle">Επιλέξτε ένα μέρος για να ξετυλίξετε τα μυστικά του.</div>
 <button id="sound-btn-2" class="sound-toggle-btn" onclick="toggleMute2()" title="Ήχος Ναι/Όχι">🔊</button>
   </div>
 
@@ -10,8 +10,9 @@
 <!-- ΝΕΟ WRAPPER ΓΙΑ ΤΟ ZOOM -->
 <div class="map-zoom-wrapper" style="overflow: hidden; position: relative; border-radius: 4px; cursor: default !important;">
   <div class="tolkien-map-frame" id="map-area-2" style="border: none;">
-<!-- ΤΟ ΝΕΟ ΑΟΡΑΤΟ ΣΕΝΤΟΝΙ ΓΙΑ ΤΑ ΦΙΛΤΡΑ -->
+<!-- ΤΟ ΝΕΟ ΑΟΡΑΤΟ ΣΕΝΤΟΝΙ ΓΙΑ ΤΑ ΦΙΛΤΡΑ & Ο ΔΑΚΤΥΛΙΟΣ ΣΤΟΧΟΥ -->
     <div id="map-dark-overlay" class="map-overlay"></div>
+    <div id="map-target-ring" class="map-target-ring" aria-hidden="true"></div>
 
 <div class="t-eco-hare mythic-banner" id="hare-eco-nature" style="top: 80%; left: 50%;" onclick="showPlace('eco_hare', event)">
   <svg viewbox="0 0 100 85" xmlns="http://www.w3.org/2000/svg" style="overflow: visible;">
@@ -3556,7 +3557,7 @@
   <div class="banner-label" style="background:#4a2b63;">⚔️ Πεδίο Μοίρας</div>
 </div>
 <div class="t-banner mythic-banner hidden-group" style="top:12%; left:65%;" onclick="showPlace('mythic_methoni_alphabet', event)"><div class="banner-label" style="background:#4a2b63;">✍️ Γράμματα</div></div>
-<div class="t-banner mythic-banner hidden-group" style="top:28%; left:66%;" onclick="showPlace('mythic_posidon_salt', event)"><div class="banner-label" style="background:#4a2b63;">🧂 Αλάτι</div></div>
+<div class="t-banner mythic-banner hidden-group" style="top:29%; left:66%;" onclick="showPlace('mythic_posidon_salt', event)"><div class="banner-label" style="background:#4a2b63;">🧂 Αλάτι</div></div>
 <div class="t-banner mythic-banner hidden-group" style="top:7%; left:48%;" onclick="showPlace('mythic_aeolus', event)"><div class="banner-label" style="background:#4a2b63;">🌬️ Άνεμοι</div></div>
 <div class="t-banner mythic-banner hidden-group" style="top:48%; left:32%;" onclick="showPlace('mythic_cheiron', event)"><div class="banner-label" style="background:#4a2b63;">🐴 Χείρων</div></div>
 
@@ -3586,11 +3587,11 @@
   <div class="banner-label" style="background:#2b5736; border-color:#d4c29d;">💮 Κρίνος Θάλασσας</div>
 </div>
 <!-- === ΘΑΛΑΣΣΙΑ BANNERS === -->
-<div class="t-banner eco-banner hidden-group" style="top:15%; left:91%;" onclick="showPlace('sea_mydi', event)">
+<div class="t-banner eco-banner hidden-group" style="top:12%; left:91%;" onclick="showPlace('sea_mydi', event)">
   <div class="banner-label" style="background:#2b5736; border-color:#d4c29d;">🦪 Μύδι</div>
 </div>
 
-<div class="t-banner eco-banner hidden-group" style="top:25%; left:85%;" onclick="showPlace('sea_poseidonia', event)">
+<div class="t-banner eco-banner hidden-group" style="top:35%; left:85%;" onclick="showPlace('sea_poseidonia', event)">
   <div class="banner-label" style="background:#2b5736; border-color:#d4c29d;">🌿 Ποσειδωνία</div>
 </div>
 
@@ -3600,22 +3601,78 @@
     <div class="t-treasure hidden-treasure" id="treasure-2-2" style="top: 6%; left: 58%;" onclick="foundTreasure2(2, event)" title="Κάτι γυαλίζει...">🪙</div>
    <div class="t-treasure hidden-treasure" id="treasure-2-3" style="top: calc(95% - 8px); left: calc(65% - 102px);" onclick="foundTreasure2(3, event)" title="Το βρήκες!">💍</div>
 
- </div> <!-- Κλείνει το tolkien-map-frame (id="map-area-2") -->
+</div> <!-- Κλείνει το tolkien-map-frame (id="map-area-2") -->
+
+<div class="pt-map-hud" id="pt-map-hud">
+    <button type="button" id="pt-zoom-reset" class="pt-hud-btn pt-zoom-btn" data-cmd="resetZoom" hidden title="Επαναφορά μεγέθυνσης χάρτη">⟲ Zoom</button>
+    <button type="button" id="pt-codex-btn" class="pt-hud-btn pt-codex-btn" data-cmd="openCodex" title="Βιβλίο Εξερευνητή &amp; Συλλογή">
+      <span>📖</span><span class="pq-lbl"> Βιβλίο</span> <span id="pt-codex-cnt">0/109</span>
+    </button>
+    <button type="button" id="pt-quest-btn" class="pt-hud-btn pt-quest-btn" data-cmd="openQuest" title="Κυνήγι Θησαυρού Πιερίας">
+      <span id="pt-quest-ic">📜</span><span class="pq-lbl"> Γρίφοι</span> <span id="pt-quest-cnt">0/3</span>
+    </button>
+  </div>
 
   <div id="tolkien-tooltip" class="tolkien-tooltip">
+    <div class="tt-top-bar">
+      <span id="tt-counter" class="tt-counter-pill">1 / 13</span>
+      <div class="tt-top-actions">
+        <button type="button" id="tt-sfx-btn" class="tt-mini-btn" data-cmd="replaySound" hidden title="Άκου τον ήχο" aria-label="Άκου τον ήχο">🔊</button>
+        <button type="button" id="tt-tts-btn" class="tt-mini-btn" data-cmd="speakPlace" title="Αφήγηση κειμένου" aria-label="Αφήγηση κειμένου">🗣️</button>
+        <button type="button" id="tt-peek-btn" class="tt-peek-btn" data-cmd="peekPlace" title="Δες πού βρίσκεται στον χάρτη">👁️ Θέση</button>
+      </div>
+    </div>
     <h4 id="tt-title">Τίτλος</h4>
- <img id="tt-img" alt="" class="tolkien-tt-img" style="display: none;" />
-    <p id="tt-desc">Πληροφορίες</p>
-    <button type="button" class="close-t-btn" onclick="hidePlace()">ΚΛΕΙΣΙΜΟ</button>
+    <div id="tt-body" class="tt-body">
+      <img id="tt-img" alt="" class="tolkien-tt-img" style="display: none;" />
+      <p id="tt-desc">Πληροφορίες</p>
+    </div>
+    <div class="tt-nav-bar">
+      <button type="button" id="tt-prev-btn" class="tt-step-btn" data-cmd="prevPlace" title="Προηγούμενο" aria-label="Προηγούμενο">◀</button>
+      <button type="button" class="close-t-btn" data-cmd="hidePlace">ΚΛΕΙΣΙΜΟ</button>
+  <button type="button" id="tt-next-btn" class="tt-step-btn" data-cmd="nextPlace" title="Επόμενο" aria-label="Επόμενο">▶</button>
+    </div>
+  </div>
+
+  <div id="tolkien-codex" class="tolkien-codex" aria-hidden="true">
+    <div class="tcx-head">
+      <div class="tcx-title-row">
+        <span class="tcx-title">📖 Βιβλίο Εξερευνητή</span>
+        <button type="button" class="tcx-close-btn" data-cmd="closeCodex" title="Κλείσιμο" aria-label="Κλείσιμο">✕</button>
+      </div>
+      <div class="tcx-prog-row">
+        <div class="tcx-prog-bar"><div id="tcx-prog-fill" class="tcx-prog-fill"></div></div>
+        <span id="tcx-prog-txt" class="tcx-prog-txt">0 / 109</span>
+      </div>
+      <div class="tcx-tabs" id="tcx-tabs" role="tablist">
+        <button type="button" class="tcx-tab is-active" data-cmd="setCodexTab" data-arg="sights">🏰 Τόποι</button>
+        <button type="button" class="tcx-tab" data-cmd="setCodexTab" data-arg="monsters">🐉 Τέρατα</button>
+        <button type="button" class="tcx-tab" data-cmd="setCodexTab" data-arg="legends">⚡ Μύθοι</button>
+        <button type="button" class="tcx-tab" data-cmd="setCodexTab" data-arg="eco">🌿 Φύση</button>
+      </div>
+    </div>
+    <div id="tcx-grid" class="tcx-grid"></div>
+    <div class="tcx-foot">
+      <button type="button" id="tcx-filter-unfound" class="tcx-foot-btn" data-cmd="toggleCodexUnfound">🔍 Μόνο Ανεξερεύνητα</button>
+      <button type="button" id="tcx-reset-btn" class="tcx-foot-btn is-danger" data-cmd="resetProgress">🔄 Μηδενισμός</button>
+    </div>
   </div>
 </div> <!-- Κλείνει το map-zoom-wrapper -->
 
-<!-- 🎯 ΜΠΑΡΑ ΚΟΥΜΠΙΩΝ 2ου ΧΑΡΤΗ -->
-<div class="pt-controls-row">
-  <button id="toggle-btn-2" class="map-action-btn" onclick="toggleBanners2()">
-      🗺️ Ανακάλυψε τα υπόλοιπα!
-  </button>
-  <button id="monsters-only-btn" class="btn-monsters-only" onclick="showOnlyMonsters()" style="display: none;">🐉 ΜΟΝΟ ΤΕΡΑΤΑ</button>
+<!-- 🎯 ΜΠΑΡΑ 3 ΚΟΣΜΩΝ & ΥΠΟ-ΦΙΛΤΡΩΝ ΧΑΡΤΗ -->
+<div class="pt-world-dock" id="pt-world-dock">
+  <div class="pt-world-tabs" role="tablist" aria-label="Επιλογή Χάρτη">
+    <button type="button" class="pt-world-tab is-active" data-cmd="setWorld" data-arg="sights" role="tab" aria-selected="true">
+      <span class="pwt-ic">🏰</span><span class="pwt-lbl">Αξιοθέατα</span>
+    </button>
+    <button type="button" class="pt-world-tab" data-cmd="setWorld" data-arg="myth" role="tab" aria-selected="false">
+      <span class="pwt-ic">⚡</span><span class="pwt-lbl">Μυθολογία</span>
+    </button>
+    <button type="button" class="pt-world-tab" data-cmd="setWorld" data-arg="eco" role="tab" aria-selected="false">
+      <span class="pwt-ic">🌿</span><span class="pwt-lbl">Φύση</span>
+    </button>
+  </div>
+  <div class="pt-subfilters" id="pt-subfilters" role="group" aria-label="Φίλτρα ενεργού χάρτη"></div>
 </div>
  <!-- Κλείνει το pieria-tolkien-widget -->
 
