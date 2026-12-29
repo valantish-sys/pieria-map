@@ -71,7 +71,16 @@ let activeId = null;
     ) return;
 
 e.preventDefault();
-    const dest = link.href;
+    let dest = link.href;
+    if (/(?:^|[?&])m=1(?:&|$)/.test(window._initDocSearch || window.location.search)) {
+      try {
+        const u = new URL(dest, window.location.origin);
+        if (u.hostname === window.location.hostname && !u.searchParams.has("m")) {
+          u.searchParams.set("m", "1");
+          dest = u.toString();
+        }
+      } catch (err) {}
+    }
     const isSamePageParent = dest.includes("#fb-post-") && Boolean(window._isHomeFeedDoc);
     const fn = activeClose;
     const wasGuarded = Boolean(window.history.state && window.history.state._mbg === activeId);
@@ -122,7 +131,17 @@ e.preventDefault();
         setTimeout(() => { ignoreNextPop = false; }, 350);
       }
     },
-navigateTo: (id, dest) => {
+navigateTo: (id, rawDest) => {
+      let dest = rawDest;
+      if (dest && /(?:^|[?&])m=1(?:&|$)/.test(window._initDocSearch || window.location.search)) {
+        try {
+          const u = new URL(dest, window.location.origin);
+          if (u.hostname === window.location.hostname && !u.searchParams.has("m")) {
+            u.searchParams.set("m", "1");
+            dest = u.toString();
+          }
+        } catch (err) {}
+      }
       const isSamePageParent = String(dest || "").includes("#fb-post-") && Boolean(window._isHomeFeedDoc);
       const fn = activeId === id ? activeClose : null;
       const wasGuarded = Boolean(window.history.state && window.history.state._mbg === id);
@@ -10067,10 +10086,11 @@ function startWidgets() {
         let hasPendingSid = false;
         try { hasPendingSid = Boolean(sessionStorage.getItem(CONFIG.pendingSidKey)); } catch (e) {}
         const urgentPushReturn = _returnedToCard || _justActivatedCard || hasPendingSid;
-        runAfterLibCss(() => {
+       runAfterLibCss(() => {
             ['mobi', 'desk'].forEach(prefix => {
                 const wrap = document.getElementById(`${prefix}-glass-wrapper`);
                 if (!wrap) return;
+                wrap.style.display = "";
                 if (urgentPushReturn) initWidget(prefix);
                 else observeNearStable(wrap, () => initWidget(prefix), "350px");
             });
@@ -10460,7 +10480,7 @@ const isHome = (p === "/" || p === "");
       else window.addEventListener("load", queueLate, { once: true });
     }
 
-    if (hasSidebarGadgets) {
+   if (hasSidebarGadgets) {
       load("gadgets");
       if (!needArticlesNow && !isHeavyApp) {
         runAfterIntro(() => {
@@ -10468,7 +10488,7 @@ const isHome = (p === "/" || p === "");
           idle(() => load("articles"), { timeout: 900 });
         });
       }
-    } else if (!needArticlesNow && !isHeavyApp) {
+    } else if ((!needArticlesNow && !isHeavyApp) || needMobGadgets) {
       runAfterIntro(() => {
         let started = false;
         const idle = window.requestIdleCallback || ((cb) => setTimeout(cb, 250));
