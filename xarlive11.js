@@ -14,10 +14,20 @@ const CONFIG = Object.freeze({
     groupB: new Set(['alykes', 'livadi', 'ryakia', 'paralia', 'dion', 'agiosdimitrios', 'panteleimonas', 'leptokarya', 'anoskotina', 'korinos'])
   });
 
- const STATE = {
-    audio: null,              // Φορτώνει μόνο στο πρώτο πάτημα κουμπιού
+const STATE = {
+    audio: null,
     isSoundOn: true,
-    mapState: 3,              // 1: Group B, 2: Όλα, 3: Group A
+    isSpeaking: false,
+    filterMode: 'groupA',     // 'groupA' (11) | 'groupB' (10) | 'all' (21)
+    activeItems: [],
+    currentPlaceId: null,
+    isPeeking: false,
+    isCodexOpen: false,
+    codexTab: 'all',
+    codexOnlyUnfound: false,
+    hintTimer: null,
+    resetConfirmTimer: null,
+    visitedIds: new Set(),
     audioTimeout: null,
     fadeInterval: null
   };
@@ -123,17 +133,90 @@ aiginio: { title: "Αιγίνιο 🌾", desc: "Ο εύφορος κάμπος �
       clearInterval(STATE.fadeInterval);
       if (!STATE.audio) return;
       STATE.audio.pause();
-      if (STATE.audio.readyState > 0) {
+   if (STATE.audio.readyState > 0) {
         try { STATE.audio.currentTime = 0; } catch (_) {}
       }
     }
   };
 
-const toFastMapImg1 = (url) => (url && /(?:blogger\.googleusercontent\.com|bp\.blogspot\.com)/i.test(url))
+  const NarrationManager1 = {
+    supported: Boolean('speechSynthesis' in window && 'SpeechSynthesisUtterance' in window),
+    session: 0,
+
+    syncBtn(active) {
+      STATE.isSpeaking = active;
+      const btn = TooltipManager.els.ttsBtn;
+      if (!btn) return;
+      btn.classList.toggle('is-speaking', active);
+      btn.textContent = active ? '⏹️' : '🗣️';
+      btn.title = active ? 'Διακοπή αφήγησης' : 'Αφήγηση κειμένου';
+    },
+
+    stop() {
+      this.session++;
+      if (STATE.isSpeaking && this.supported) {
+        try { window.speechSynthesis.cancel(); } catch (_) {}
+      }
+      this.syncBtn(false);
+    },
+
+    extractSpeechText() {
+      const rawTitle = TooltipManager.els.title?.textContent || '';
+      const rawDescHtml = TooltipManager.els.desc?.innerHTML || '';
+      const tmp = document.createElement('div');
+      tmp.innerHTML = rawDescHtml.replace(/<br\s*\/?>/gi, '. ');
+      const combined = `${rawTitle}. ${tmp.textContent || ''}`;
+      return combined
+        .replace(/(?:[\u{1F1E6}-\u{1F1FF}]{2}|[\p{Extended_Pictographic}\p{Emoji_Presentation}\p{Emoji_Modifier}\u200D\uFE0E\uFE0F\u2600-\u27BF])/gu, ' ')
+        .replace(/\s+([.!?;;,:])/g, '$1')
+        .replace(/\.{2,}/g, '.')
+        .replace(/\s+/g, ' ')
+        .trim();
+    },
+
+    toggle() {
+      if (!this.supported) return;
+      if (STATE.isSpeaking) {
+        this.stop();
+        return;
+      }
+      const text = this.extractSpeechText();
+      if (!text) return;
+
+      window._stopSchoolTts?.();
+      AudioManager.stop();
+      window.dispatchEvent(new CustomEvent('pt:audio-start', { detail: NarrationManager1 }));
+
+      try { window.speechSynthesis.cancel(); } catch (_) {}
+      const mySession = ++this.session;
+      const utt = new SpeechSynthesisUtterance(text);
+      const voice = window._pickSchoolTtsVoice?.('el-GR')
+        || (window.speechSynthesis.getVoices?.() || []).find(v => /^el\b/i.test(v.lang || ''));
+      if (voice) {
+        utt.voice = voice;
+        utt.lang = voice.lang || 'el-GR';
+      } else {
+        utt.lang = 'el-GR';
+      }
+      utt.rate = 0.96;
+
+      this.syncBtn(true);
+      utt.onend = () => { if (mySession === this.session) this.syncBtn(false); };
+      utt.onerror = () => { if (mySession === this.session) this.syncBtn(false); };
+      window.speechSynthesis.speak(utt);
+    }
+  };
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && STATE.isSpeaking) NarrationManager1.stop();
+  });
+  window.addEventListener('pagehide', () => NarrationManager1.stop());
+
+  const toFastMapImg1 = (url) => (url && /(?:blogger\.googleusercontent\.com|bp\.blogspot\.com)/i.test(url))
     ? url.replace(/\/(?:w\d+-h\d+|s\d+)(?:-[^/]+)?\//, '/w400-rw/')
     : (url || '');
 
-  // ==========================================
+// ==========================================
   // 4. TOOLTIP MANAGER
   // ==========================================
   const TooltipManager = {
@@ -148,21 +231,124 @@ const toFastMapImg1 = (url) => (url && /(?:blogger\.googleusercontent\.com|bp\.b
           el: document.getElementById('tolkien-tooltip-1'),
           title: document.getElementById('tt-title-1'),
           desc: document.getElementById('tt-desc-1'),
-          img
+          img,
+      counter: document.getElementById('tt-counter-1'),
+          ttsBtn: document.getElementById('tt-tts-btn-1'),
+          peekBtn: document.getElementById('tt-peek-btn-1'),
+          prevBtn: document.getElementById('tt-prev-btn-1'),
+          nextBtn: document.getElementById('tt-next-btn-1'),
+          ring: document.getElementById('map-target-ring-1')
         };
+        if (this._els.ttsBtn && !NarrationManager1.supported) {
+          this._els.ttsBtn.hidden = true;
+        }
       }
       return this._els;
     },
 
-    show: (placeId) => {
+    clearTargetHighlight: () => {
+      clearTimeout(STATE.hintTimer);
+      STATE.hintTimer = null;
+      if (STATE.currentPlaceId) {
+        MapManager.itemById.get(STATE.currentPlaceId)?.el.classList.remove('is-map-target');
+      }
+      TooltipManager.els.ring?.classList.remove('active', 'is-hint-beacon');
+    },
+
+    positionTargetRing: (item) => {
+      const { ring } = TooltipManager.els;
+      const mapEl = MapManager.mapEl;
+      if (!ring || !item?.el || !mapEl) return;
+
+      const w = item.el.offsetWidth || 84;
+      const h = item.el.offsetHeight || 24;
+      const mapW = mapEl.clientWidth || 1;
+      const mapH = mapEl.clientHeight || 1;
+
+      let cx = (item.leftPct / 100) * mapW;
+      const cy = (item.topPct / 100) * mapH;
+
+      if (window.innerWidth <= 680) {
+        if (item.el.classList.contains('t-edge-left')) cx += 0.28 * w;
+        else if (item.el.classList.contains('t-edge-right')) cx -= 0.32 * w;
+      }
+
+      ring.style.width = Math.round(w + 14) + 'px';
+      ring.style.height = Math.round(h + 12) + 'px';
+      ring.style.left = cx.toFixed(1) + 'px';
+      ring.style.top = cy.toFixed(1) + 'px';
+      ring.classList.add('active');
+    },
+
+    syncPeekUI: (item) => {
+      const { el, peekBtn } = TooltipManager.els;
+      if (!el) return;
+      el.classList.toggle('is-peeking', STATE.isPeeking);
+      el.classList.toggle('is-peek-top', STATE.isPeeking && Boolean(item && item.topPct >= 66));
+      if (peekBtn) {
+        peekBtn.classList.toggle('is-active', STATE.isPeeking);
+        peekBtn.textContent = STATE.isPeeking ? '📜 Κάρτα' : '👁️ Θέση';
+      }
+    },
+
+    togglePeek: () => {
+      if (!TooltipManager.isOpen) return;
+      STATE.isPeeking = !STATE.isPeeking;
+      const item = STATE.currentPlaceId ? MapManager.itemById.get(STATE.currentPlaceId) : null;
+      TooltipManager.syncPeekUI(item);
+      if (item) TooltipManager.positionTargetRing(item);
+    },
+
+    step: (dir) => {
+      const list = STATE.activeItems;
+      if (!list.length) return;
+      let idx = list.findIndex(it => it.id === STATE.currentPlaceId);
+      if (idx === -1) idx = 0;
+      else idx = (idx + dir + list.length) % list.length;
+      TooltipManager.show(list[idx].id, true);
+    },
+
+    show: (placeId, keepPeekMode = false) => {
       const data = PLACES_DB[placeId];
-      const { el, title, desc, img } = TooltipManager.els;
+      const { el, title, desc, img, counter, ttsBtn, peekBtn, prevBtn, nextBtn } = TooltipManager.els;
       if (!data || !el) return;
+
+      NarrationManager1.stop();
+      if (ttsBtn && NarrationManager1.supported) ttsBtn.hidden = false;
+
+      const item = MapManager.itemById.get(placeId);
+      TooltipManager.clearTargetHighlight();
+
+      if (!keepPeekMode) STATE.isPeeking = false;
+      STATE.currentPlaceId = placeId;
+      const isNewDiscovery = !STATE.visitedIds.has(placeId);
+      STATE.visitedIds.add(placeId);
+      if (isNewDiscovery) StorageManager1.save();
+
+      if (item?.el) {
+        item.el.classList.add('visited-banner', 'is-map-target');
+      }
+      MapManager.updateSubtitle();
 
       if (title) title.innerHTML = data.title || "";
       if (desc) {
         desc.innerHTML = data.desc || "";
         desc.scrollTop = 0;
+      }
+
+      const list = STATE.activeItems;
+      const idx = list.findIndex(it => it.id === placeId);
+      const canStep = idx !== -1 && list.length > 1;
+      if (counter) {
+        counter.textContent = idx !== -1 ? `🏘️ Οικισμός ${idx + 1} / ${list.length}` : '🏘️ Οικισμός';
+      }
+      if (prevBtn) prevBtn.hidden = !canStep;
+      if (nextBtn) nextBtn.hidden = !canStep;
+      if (peekBtn) peekBtn.hidden = !item;
+
+      if (canStep) {
+        MapManager.warmImage(list[(idx + 1) % list.length].id);
+        MapManager.warmImage(list[(idx - 1 + list.length) % list.length].id);
       }
 
       if (data.img && img) {
@@ -199,20 +385,31 @@ const toFastMapImg1 = (url) => (url && /(?:blogger\.googleusercontent\.com|bp\.b
         img.style.display = 'none';
       }
 
+      TooltipManager.syncPeekUI(item);
+      if (item) TooltipManager.positionTargetRing(item);
+
       el.classList.add('active');
       TooltipManager.isOpen = true;
       MotionManager.setTooltip(true);
     },
 
     hide: () => {
-      const { el } = TooltipManager.els;
-      if (el) el.classList.remove('active');
-      TooltipManager.isOpen = false;
+      NarrationManager1.stop();
+      const { el, peekBtn } = TooltipManager.els;
+      TooltipManager.clearTargetHighlight();
+      STATE.currentPlaceId = null;
+      STATE.isPeeking = false;
+      if (el) el.classList.remove('active', 'is-peeking', 'is-peek-top');
+      if (peekBtn) {
+        peekBtn.classList.remove('is-active');
+        peekBtn.textContent = '👁️ Θέση';
+      }
+    TooltipManager.isOpen = false;
       MotionManager.setTooltip(false);
     }
   };
 
-// ==========================================
+  // ==========================================
   // 4β. MOTION MANAGER (Παύση κίνησης & Auto-Idle 25s)
   // ==========================================
   const MotionManager = (() => {
@@ -222,7 +419,8 @@ const toFastMapImg1 = (url) => (url && /(?:blogger\.googleusercontent\.com|bp\.b
       scrolling: false,
       touchMoving: false,
       idle: false,
-      tooltipOpen: false
+      tooltipOpen: false,
+      codexOpen: false
     };
 
     let root = null;
@@ -235,7 +433,7 @@ const toFastMapImg1 = (url) => (url && /(?:blogger\.googleusercontent\.com|bp\.b
 
     const update = () => {
       if (!root) return;
-      const shouldPause = flags.tabHidden || flags.offScreen || flags.scrolling || flags.touchMoving || flags.idle || flags.tooltipOpen;
+      const shouldPause = flags.tabHidden || flags.offScreen || flags.scrolling || flags.touchMoving || flags.idle || flags.tooltipOpen || flags.codexOpen;
       root.classList.toggle('pt-anim-paused-1', shouldPause);
     };
 
@@ -248,7 +446,7 @@ const toFastMapImg1 = (url) => (url && /(?:blogger\.googleusercontent\.com|bp\.b
       flags.idle = false;
       clearTimeout(idleTimer);
 
-      if (!flags.tabHidden && !flags.offScreen && !flags.tooltipOpen) {
+      if (!flags.tabHidden && !flags.offScreen && !flags.tooltipOpen && !flags.codexOpen) {
         idleTimer = setTimeout(() => {
           flags.idle = true;
           update();
@@ -259,7 +457,7 @@ const toFastMapImg1 = (url) => (url && /(?:blogger\.googleusercontent\.com|bp\.b
     };
 
     const onScroll = (e) => {
-      if (e && e.target && e.target.id === 'tt-desc-1') return;
+      if (e && e.target && (e.target.id === 'tt-desc-1' || e.target.id === 'tcx-grid-1')) return;
       if (!flags.scrolling) {
         flags.scrolling = true;
         update();
@@ -274,7 +472,7 @@ const toFastMapImg1 = (url) => (url && /(?:blogger\.googleusercontent\.com|bp\.b
 
     const onTouchStart = (e) => {
       wakeIdle();
-      if (e.target && e.target.closest && e.target.closest('#tolkien-tooltip-1')) return;
+      if (e.target && e.target.closest && e.target.closest('#tolkien-tooltip-1, #tolkien-codex-1')) return;
       if (e.touches.length === 1) {
         tStartX = e.touches[0].clientX;
         tStartY = e.touches[0].clientY;
@@ -286,7 +484,7 @@ const toFastMapImg1 = (url) => (url && /(?:blogger\.googleusercontent\.com|bp\.b
 
     const onTouchMove = (e) => {
       if (flags.touchMoving) return;
-      if (e.target && e.target.closest && e.target.closest('#tolkien-tooltip-1')) return;
+      if (e.target && e.target.closest && e.target.closest('#tolkien-tooltip-1, #tolkien-codex-1')) return;
       if (e.touches.length > 1 ||
           Math.abs(e.touches[0].clientX - tStartX) > 7 ||
           Math.abs(e.touches[0].clientY - tStartY) > 7) {
@@ -337,6 +535,17 @@ const toFastMapImg1 = (url) => (url && /(?:blogger\.googleusercontent\.com|bp\.b
       setTooltip: (isOpen) => {
         flags.tooltipOpen = Boolean(isOpen);
         if (flags.tooltipOpen) {
+          clearTimeout(scrollTimer);
+          clearTimeout(idleTimer);
+          flags.scrolling = false;
+        } else {
+          wakeIdle(true);
+        }
+        update();
+      },
+      setCodex: (isOpen) => {
+        flags.codexOpen = Boolean(isOpen);
+        if (flags.codexOpen) {
           clearTimeout(scrollTimer);
           clearTimeout(idleTimer);
           flags.scrolling = false;
@@ -405,14 +614,22 @@ const toFastMapImg1 = (url) => (url && /(?:blogger\.googleusercontent\.com|bp\.b
     };
   })();
 
-  // ==========================================
+ // ==========================================
   // 5. MAP MANAGER (Διαχείριση Χάρτη & Banners)
   // ==========================================
+  const FILTER_TITLES_1 = Object.freeze({
+    groupA: '⭐ Βασικοί Οικισμοί',
+    groupB: '🧭 Ορεινά & Παραθαλάσσια',
+    all:    '🗺️ Όλοι οι Οικισμοί'
+  });
+
   const MapManager = {
     root: null,
     mapEl: null,
+    subtitleEl: null,
+    filterTabs: [],
     banners: [],
-    toggleBtn: null,
+    itemById: new Map(),
     warmedUrls: new Set(),
 
     init: () => {
@@ -421,15 +638,40 @@ const toFastMapImg1 = (url) => (url && /(?:blogger\.googleusercontent\.com|bp\.b
 
       MapManager.mapEl = mapEl;
       MapManager.root = mapEl.closest('.pieria-tolkien-widget-1') || mapEl;
+      MapManager.subtitleEl = document.getElementById('pt-subtitle-1') || MapManager.root.querySelector('.pt-subtitle-1');
+      MapManager.filterTabs = Array.from(MapManager.root.querySelectorAll('.pt-filter-tab-1'));
+
       MapManager.banners = Array.from(mapEl.querySelectorAll('.t-banner'), el => {
         const id = MapManager.getPlaceId(el);
         if (id) el.dataset.place = id;
-        return { el, id };
+        const topPct = parseFloat(el.style.top) || 50;
+        const leftPct = parseFloat(el.style.left) || 50;
+
+        if (leftPct <= 18) el.classList.add('t-edge-left');
+        else if (leftPct >= 84) el.classList.add('t-edge-right');
+
+        const item = {
+          el,
+          id,
+          topPct,
+          leftPct,
+          isGroupA: Boolean(id && CONFIG.groupA.has(id)),
+          isGroupB: Boolean(id && CONFIG.groupB.has(id))
+        };
+        if (id) MapManager.itemById.set(id, item);
+        return item;
       });
-      MapManager.toggleBtn = MapManager.root.querySelector('#toggle-btn');
+
+      // Γεωγραφική ταξινόμηση (Βορράς -> Νότος σε ζώνες, και Δύση -> Ανατολή)
+      MapManager.banners.sort((a, b) => {
+        const bandA = Math.round(a.topPct / 12);
+        const bandB = Math.round(b.topPct / 12);
+        return bandA !== bandB ? bandA - bandB : a.leftPct - b.leftPct;
+      });
 
       MotionManager.init(MapManager.root);
-      MapManager.toggle(true);
+      StorageManager1.load();
+      MapManager.setFilter('groupA', true);
       MapManager.setupEvents();
     },
 
@@ -438,41 +680,54 @@ const toFastMapImg1 = (url) => (url && /(?:blogger\.googleusercontent\.com|bp\.b
       return rawId ? rawId.toLowerCase() : null;
     },
 
-    toggle: (isFirstLoad = false) => {
+    setFilter: (mode, isFirstLoad = false) => {
+      if (!FILTER_TITLES_1[mode]) return;
+      if (STATE.isCodexOpen) CodexManager1.close();
+
+      if (!isFirstLoad && STATE.filterMode === mode) {
+        TooltipManager.hide();
+        return;
+      }
+
       TooltipManager.hide();
-      if (!isFirstLoad) {
-        AudioManager.play();
+      if (!isFirstLoad) AudioManager.play();
+
+      STATE.filterMode = mode;
+
+      for (const tab of MapManager.filterTabs) {
+        const active = tab.dataset.arg1 === mode;
+        tab.classList.toggle('is-active', active);
+        tab.setAttribute('aria-selected', active ? 'true' : 'false');
       }
 
-      const allBanners = MapManager.banners;
-      if (!allBanners.length) return;
+      const activeList = [];
+      for (const b of MapManager.banners) {
+        const isVis = mode === 'all'
+          ? Boolean(b.id)
+          : (mode === 'groupA' ? b.isGroupA : b.isGroupB);
 
-      const button = MapManager.toggleBtn;
-
-      if (STATE.mapState === 1) {
-        MapManager.applyVisibility(allBanners, CONFIG.groupB);
-        if (button) button.textContent = "✨ Εμφάνιση όλων μαζί!";
-        STATE.mapState = 2;
-      } else if (STATE.mapState === 2) {
-        for (const b of allBanners) {
-          b.el.classList.remove('hidden-group');
-          b.el.classList.add('visible-group');
-        }
-        if (button) button.textContent = "🔄 Επαναφορά στην αρχική!";
-        STATE.mapState = 3;
-      } else {
-        MapManager.applyVisibility(allBanners, CONFIG.groupA);
-        if (button) button.textContent = "🗺️ Ανακάλυψε τα υπόλοιπα!";
-        STATE.mapState = 1;
+        if (isVis) activeList.push(b);
+        b.el.classList.toggle('visible-group', isVis);
+        b.el.classList.toggle('hidden-group', !isVis);
       }
+
+      STATE.activeItems = activeList;
+      MapManager.updateSubtitle();
     },
 
-    applyVisibility: (banners, activeSet) => {
-      for (const b of banners) {
-        const isVisible = Boolean(b.id && activeSet.has(b.id));
-        b.el.classList.toggle('visible-group', isVisible);
-        b.el.classList.toggle('hidden-group', !isVisible);
+    updateSubtitle: () => {
+      const codexCnt = document.getElementById('pt-codex-cnt-1');
+      if (codexCnt) {
+        codexCnt.textContent = `${STATE.visitedIds.size}/${MapManager.banners.length}`;
       }
+      if (!MapManager.subtitleEl) return;
+      const label = FILTER_TITLES_1[STATE.filterMode] || 'Πιερία';
+      const total = STATE.activeItems.length;
+      let seen = 0;
+      for (const it of STATE.activeItems) {
+        if (STATE.visitedIds.has(it.id)) seen++;
+      }
+      MapManager.subtitleEl.textContent = `${label} · Ανακαλύψατε ${seen} από ${total}`;
     },
 
     setupEvents: () => {
@@ -490,34 +745,40 @@ const toFastMapImg1 = (url) => (url && /(?:blogger\.googleusercontent\.com|bp\.b
         MapManager.mapEl.addEventListener('pointerover', onWarm, { passive: true });
       }
 
-      // Αποκλειστικά συμβάντα μέσα στον 1ο χάρτη
       MapManager.root.addEventListener('click', (e) => {
+        const cmdBtn = e.target.closest('[data-cmd1]');
+        if (cmdBtn) {
+          e.preventDefault();
+          switch (cmdBtn.dataset.cmd1) {
+            case 'setFilter1':          MapManager.setFilter(cmdBtn.dataset.arg1, false); break;
+            case 'prevPlace1':          TooltipManager.step(-1); break;
+            case 'nextPlace1':          TooltipManager.step(1); break;
+            case 'peekPlace1':          TooltipManager.togglePeek(); break;
+            case 'speakPlace1':         NarrationManager1.toggle(); break;
+            case 'openCodex1':          STATE.isCodexOpen ? CodexManager1.close() : CodexManager1.open(); break;
+            case 'closeCodex1':         CodexManager1.close(); break;
+            case 'setCodexTab1':        CodexManager1.setTab(cmdBtn.dataset.arg1); break;
+            case 'toggleCodexUnfound1': CodexManager1.toggleUnfound(); break;
+            case 'jumpToPlace1':        CodexManager1.jumpTo(cmdBtn.dataset.arg1); break;
+            case 'resetProgress1':      CodexManager1.handleReset(); break;
+            case 'hidePlace1':          TooltipManager.hide(); break;
+            case 'toggleSound1':        AudioManager.toggle(cmdBtn); break;
+          }
+          return;
+        }
+
         const banner = e.target.closest('.t-banner');
         if (banner) {
           e.preventDefault();
-          banner.classList.add('visited-banner');
+          if (STATE.isCodexOpen) CodexManager1.close();
           const placeId = banner.dataset.place;
-          if (placeId) TooltipManager.show(placeId);
+          if (placeId) TooltipManager.show(placeId, false);
           return;
         }
 
-        if (e.target.closest('.close-t-btn-1')) {
-          e.preventDefault();
-          TooltipManager.hide();
-          return;
-        }
-
-        if (e.target.closest('#toggle-btn')) {
-          e.preventDefault();
-          MapManager.toggle(false);
-          return;
-        }
-
-        const soundBtn = e.target.closest('.sound-toggle-btn-1');
-        if (soundBtn) {
-          e.preventDefault();
-          AudioManager.toggle(soundBtn);
-          return;
+        const codexEl = CodexManager1.els.el;
+        if (STATE.isCodexOpen && codexEl && !codexEl.contains(e.target)) {
+          CodexManager1.close();
         }
 
         const tooltipEl = TooltipManager.els.el;
@@ -526,23 +787,49 @@ const toFastMapImg1 = (url) => (url && /(?:blogger\.googleusercontent\.com|bp\.b
         }
       });
 
+      const tooltipEl = TooltipManager.els.el;
+      if (tooltipEl) {
+        let swX = 0, swY = 0;
+        tooltipEl.addEventListener('touchstart', (e) => {
+          if (e.touches.length !== 1) return;
+          swX = e.touches[0].clientX;
+          swY = e.touches[0].clientY;
+        }, { passive: true });
+
+        tooltipEl.addEventListener('touchend', (e) => {
+          if (!TooltipManager.isOpen || !e.changedTouches.length) return;
+          const dx = e.changedTouches[0].clientX - swX;
+          const dy = e.changedTouches[0].clientY - swY;
+          if (Math.abs(dx) > 44 && Math.abs(dx) > Math.abs(dy) * 1.4 && STATE.activeItems.length > 1) {
+            TooltipManager.step(dx < 0 ? 1 : -1);
+          }
+        }, { passive: true });
+      }
+
       document.addEventListener('click', (e) => {
         if (!MapManager.root.contains(e.target)) {
+          if (STATE.isCodexOpen) CodexManager1.close();
           if (TooltipManager.isOpen) TooltipManager.hide();
-          if (e.target.closest('[data-cmd]')) AudioManager.stop();
+          if (e.target.closest('[data-cmd]')) {
+            AudioManager.stop();
+            NarrationManager1.stop();
+          }
         }
       }, true);
 
-      // Κλείσιμο περγαμηνής με το πλήκτρο Escape σε PC / Τάμπλετ
       document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape' && TooltipManager.isOpen) {
-          TooltipManager.hide();
+        if (e.key === 'Escape') {
+          if (STATE.isCodexOpen) { e.preventDefault(); CodexManager1.close(); return; }
+          if (TooltipManager.isOpen) { e.preventDefault(); TooltipManager.hide(); return; }
         }
+        if (!TooltipManager.isOpen) return;
+        if (e.key === 'ArrowRight') { e.preventDefault(); TooltipManager.step(1); }
+        else if (e.key === 'ArrowLeft') { e.preventDefault(); TooltipManager.step(-1); }
       });
 
-      // Αυτόματη παύση ήχου αν ξεκινήσει ήχος σε άλλον χάρτη της ίδιας σελίδας
       window.addEventListener('pt:audio-start', (e) => {
         if (e.detail !== AudioManager) AudioManager.stop();
+        if (e.detail !== NarrationManager1) NarrationManager1.stop();
       });
     },
 
@@ -561,13 +848,261 @@ const toFastMapImg1 = (url) => (url && /(?:blogger\.googleusercontent\.com|bp\.b
     }
   };
 
+// ==========================================
+  // 5β. ΜΝΗΜΗ ΠΡΟΟΔΟΥ & ΒΙΒΛΙΟ ΟΙΚΙΣΜΩΝ
+  // ==========================================
+  const SAVE_KEY_1 = 'pieria_villages_save_v1';
+
+  const StorageManager1 = {
+    load() {
+      try {
+        const raw = localStorage.getItem(SAVE_KEY_1);
+        if (!raw) return;
+        const data = JSON.parse(raw);
+        if (Array.isArray(data?.visited)) {
+          for (const id of data.visited) {
+            const item = MapManager.itemById.get(id);
+            if (item) {
+              STATE.visitedIds.add(id);
+              item.el.classList.add('visited-banner');
+            }
+          }
+        }
+      } catch (_) {}
+    },
+
+    save() {
+      try {
+        localStorage.setItem(SAVE_KEY_1, JSON.stringify({
+          visited: Array.from(STATE.visitedIds)
+        }));
+      } catch (_) {}
+    },
+
+    clear() {
+      try { localStorage.removeItem(SAVE_KEY_1); } catch (_) {}
+      STATE.visitedIds.clear();
+      for (const b of MapManager.banners) {
+        b.el.classList.remove('visited-banner');
+      }
+      MapManager.updateSubtitle();
+    }
+  };
+
+  const EMOJI_RE_1 = /(\p{Extended_Pictographic}(?:\uFE0F|\u200D\p{Extended_Pictographic})*)/gu;
+
+  const CodexManager1 = {
+    _els: null,
+    metaCache: new Map(),
+
+    get els() {
+      if (!this._els) {
+        this._els = {
+          el: document.getElementById('tolkien-codex-1'),
+          progFill: document.getElementById('tcx-prog-fill-1'),
+          progTxt: document.getElementById('tcx-prog-txt-1'),
+          tabs: Array.from(document.querySelectorAll('#tcx-tabs-1 .tcx-tab-1')),
+          grid: document.getElementById('tcx-grid-1'),
+          unfoundBtn: document.getElementById('tcx-filter-unfound-1'),
+          resetBtn: document.getElementById('tcx-reset-btn-1')
+        };
+      }
+      return this._els;
+    },
+
+    getParsedMeta(placeId) {
+      if (this.metaCache.has(placeId)) return this.metaCache.get(placeId);
+      const rawTitle = PLACES_DB[placeId]?.title || placeId;
+      const matches = rawTitle.match(EMOJI_RE_1);
+      const icon = matches ? matches[matches.length - 1] : '🏘️';
+      const cleanTitle = rawTitle.replace(EMOJI_RE_1, '').replace(/[\uFE0E\uFE0F]/g, '').replace(/\s+/g, ' ').trim();
+      const res = { icon, cleanTitle };
+      this.metaCache.set(placeId, res);
+      return res;
+    },
+
+    getGeoHint(item) {
+      if (item.id === 'agiosdimitrios') return '🏔️ Στενό Πέτρας';
+      if (item.leftPct >= 63) return '⚓ Ακτές Πιερίας';
+      if (item.topPct <= 42 && item.leftPct <= 40) return '🌲 Πιέρια Όρη';
+      if (item.topPct >= 60 && item.leftPct <= 38) return '🏔️ Όλυμπος';
+      if (item.topPct >= 55 && item.leftPct <= 51) return '⛰️ Πρόποδες Ολύμπου';
+      if (item.topPct <= 36) return '🌾 Βόρεια Πιερία';
+      return '🏘️ Κάμπος Κατερίνης';
+    },
+
+    getTabItems(tab) {
+      if (tab === 'groupA') return MapManager.banners.filter(b => b.isGroupA);
+      if (tab === 'groupB') return MapManager.banners.filter(b => b.isGroupB);
+      return MapManager.banners.filter(b => Boolean(b.id));
+    },
+
+    open() {
+      const { el } = this.els;
+      if (!el) return;
+      TooltipManager.hide();
+
+      STATE.codexTab = STATE.filterMode || 'all';
+      STATE.isCodexOpen = true;
+      this.clearResetConfirm();
+      this.render();
+      el.classList.add('active');
+      el.setAttribute('aria-hidden', 'false');
+      MotionManager.setCodex(true);
+    },
+
+    close() {
+      const { el } = this.els;
+      if (!STATE.isCodexOpen || !el) return;
+      STATE.isCodexOpen = false;
+      this.clearResetConfirm();
+      el.classList.remove('active');
+      el.setAttribute('aria-hidden', 'true');
+      MotionManager.setCodex(false);
+    },
+
+    setTab(tab) {
+      if (!tab || STATE.codexTab === tab) return;
+      STATE.codexTab = tab;
+      this.render();
+      if (this.els.grid) this.els.grid.scrollTop = 0;
+    },
+
+    toggleUnfound() {
+      STATE.codexOnlyUnfound = !STATE.codexOnlyUnfound;
+      const { unfoundBtn } = this.els;
+      if (unfoundBtn) {
+        unfoundBtn.classList.toggle('is-active', STATE.codexOnlyUnfound);
+        unfoundBtn.textContent = STATE.codexOnlyUnfound ? '📋 Εμφάνιση Όλων' : '🔍 Μόνο Ανεξερεύνητα';
+      }
+      this.render();
+    },
+
+    render() {
+      const { progFill, progTxt, tabs, grid } = this.els;
+      if (!grid) return;
+
+      const totalAll = MapManager.banners.length || 1;
+      const foundAll = STATE.visitedIds.size;
+      const pct = Math.round((foundAll / totalAll) * 100);
+
+      if (progFill) progFill.style.width = pct + '%';
+      if (progTxt) progTxt.textContent = `${foundAll} / ${MapManager.banners.length} (${pct}%)`;
+
+      const tabLabels = {
+        all:    '🗺️ Όλα',
+        groupA: '⭐ Βασικά',
+        groupB: '🧭 Υπόλοιπα'
+      };
+      for (const btn of tabs) {
+        const key = btn.dataset.arg1;
+        const list = this.getTabItems(key);
+        const done = list.reduce((acc, it) => acc + (STATE.visitedIds.has(it.id) ? 1 : 0), 0);
+        btn.textContent = `${tabLabels[key]} ${done}/${list.length}`;
+        btn.classList.toggle('is-active', key === STATE.codexTab);
+      }
+
+      const pool = this.getTabItems(STATE.codexTab);
+      const visibleList = [];
+      pool.forEach((item, idx) => {
+        const found = STATE.visitedIds.has(item.id);
+        if (STATE.codexOnlyUnfound && found) return;
+        visibleList.push({ item, idx, found });
+      });
+
+      if (!visibleList.length) {
+        grid.innerHTML = `<div class="tcx-empty-1">🎉 Συγχαρητήρια! Έχεις ανακαλύψει όλους τους οικισμούς αυτής της κατηγορίας!</div>`;
+        return;
+      }
+
+      grid.innerHTML = visibleList.map(({ item, idx, found }) => {
+        if (found) {
+          const meta = this.getParsedMeta(item.id);
+          return `<button type="button" class="tcx-card-1" data-cmd1="jumpToPlace1" data-arg1="${item.id}">` +
+                   `<span class="tcx-ic-1">${meta.icon}</span>` +
+                   `<span class="tcx-meta-1">` +
+                     `<div class="tcx-name-1">${meta.cleanTitle}</div>` +
+                     `<div class="tcx-sub-1">✓ Ανακαλύφθηκε · Προβολή</div>` +
+                   `</span>` +
+                 `</button>`;
+        }
+        return `<button type="button" class="tcx-card-1 is-unfound" data-cmd1="jumpToPlace1" data-arg1="${item.id}">` +
+                 `<span class="tcx-ic-1">❔</span>` +
+                 `<span class="tcx-meta-1">` +
+                   `<div class="tcx-name-1">Οικισμός #${idx + 1}</div>` +
+                   `<div class="tcx-sub-1">${this.getGeoHint(item)} · Εντόπισέ τον!</div>` +
+                 `</span>` +
+               `</button>`;
+      }).join('');
+    },
+
+    pulseHint(item) {
+      TooltipManager.clearTargetHighlight();
+      STATE.currentPlaceId = item.id;
+      item.el.classList.add('is-map-target');
+      TooltipManager.positionTargetRing(item);
+      TooltipManager.els.ring?.classList.add('is-hint-beacon');
+
+      if (window.innerWidth <= 768) {
+        item.el.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
+      }
+
+      STATE.hintTimer = setTimeout(() => {
+        if (!TooltipManager.isOpen) TooltipManager.clearTargetHighlight();
+      }, 3800);
+    },
+
+    jumpTo(placeId) {
+      const item = MapManager.itemById.get(placeId);
+      if (!item) return;
+      const isFound = STATE.visitedIds.has(placeId);
+      this.close();
+
+      const needsAll = (STATE.filterMode === 'groupA' && !item.isGroupA) ||
+                       (STATE.filterMode === 'groupB' && !item.isGroupB);
+      if (needsAll) {
+        MapManager.setFilter('all', true);
+      }
+
+      if (isFound) {
+        TooltipManager.show(placeId, false);
+      } else {
+        this.pulseHint(item);
+      }
+    },
+
+    clearResetConfirm() {
+      clearTimeout(STATE.resetConfirmTimer);
+      STATE.resetConfirmTimer = null;
+      const { resetBtn } = this.els;
+      if (resetBtn) {
+        resetBtn.classList.remove('is-confirming');
+        resetBtn.textContent = '🔄 Μηδενισμός';
+      }
+    },
+
+    handleReset() {
+      const { resetBtn } = this.els;
+      if (!resetBtn) return;
+      if (!resetBtn.classList.contains('is-confirming')) {
+        resetBtn.classList.add('is-confirming');
+        resetBtn.textContent = '⚠️ Σίγουρα; Πάτα ξανά';
+        STATE.resetConfirmTimer = setTimeout(() => this.clearResetConfirm(), 3500);
+        return;
+      }
+      this.clearResetConfirm();
+      StorageManager1.clear();
+      this.render();
+    }
+  };
+
   // ==========================================
   // 6. ΕΚΚΙΝΗΣΗ (Άμεση εκτέλεση για Blogger)
   // ==========================================
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', MapManager.init);
   } else {
-    MapManager.init(); // Αν το script φορτώσει μετά το DOM, τρέχει ακαριαία
+    MapManager.init();
   }
 
 })();
