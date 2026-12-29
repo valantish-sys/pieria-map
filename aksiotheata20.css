@@ -5203,11 +5203,35 @@ display: none;
   color: #f4ecd8;
 }
 .tt-mini-btn[hidden],
+.tt-peek-btn[hidden],
 .pt-hud-btn[hidden] {
   display: none !important;
 }
 
-/* Αιωρούμενα Κουμπιά Γωνίας Χάρτη (Σεντουκάκι Γρίφων & Reset Zoom) */
+/* Μπάρα Εργαλείων Κεφαλίδας (Βιβλίο, Γρίφοι & Ήχος — εκτός καμβά ώστε να μη κρύβουν τίποτα) */
+.pt-header {
+  margin-bottom: 10px;
+}
+
+.pt-utility-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-top: 8px;
+}
+
+.pt-utility-bar .sound-toggle-btn {
+  position: static !important;
+  margin: 0 !important;
+  align-self: center !important;
+  padding: 5px 10px !important;
+  font-size: 13px !important;
+  line-height: 1.1 !important;
+}
+
+/* Κουμπί Reset Zoom στη γωνία του χάρτη (μόνο όταν έχει γίνει μεγέθυνση σε PC) */
 .pt-map-hud {
   position: absolute;
   top: 10px;
@@ -5215,7 +5239,6 @@ display: none;
   z-index: 62;
   display: flex;
   align-items: center;
-  gap: 6px;
   pointer-events: none;
 }
 
@@ -5225,18 +5248,19 @@ display: none;
   pointer-events: auto;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 4px;
-  padding: 5px 10px;
+  padding: 6px 12px;
   border-radius: 999px;
   border: 1.5px solid #c29b38;
-  background: rgba(36, 28, 20, 0.9);
+  background: linear-gradient(180deg, #3c3227 0%, #241d16 100%);
   color: #f4ecd8;
   font-family: 'Cinzel', serif;
-  font-size: 11px;
+  font-size: 11.5px;
   font-weight: 700;
   line-height: 1.1;
   letter-spacing: 0.3px;
-  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.55);
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.5);
   cursor: pointer;
   white-space: nowrap;
   transition: background-color 0.18s ease, border-color 0.18s ease, transform 0.15s ease;
@@ -5261,23 +5285,43 @@ display: none;
   opacity: 0.95;
 }
 
-@media (max-width: 680px) {
-  .pt-map-hud {
-    top: auto;
-    bottom: 8px;
-    right: 8px;
-    flex-direction: column;
-    align-items: flex-end;
-    gap: 5px;
-  }
-  .pt-hud-btn {
-    padding: 4px 8px;
-    font-size: 10.5px;
+/* Ομοιόμορφο z-index σε όλα τα τέρατα & καθαρή ανάδυση ταμπέλας στο hover */
+.t-kraken-attack,
+.t-stym-wrap,
+.t-chimera-attack {
+  z-index: 46;
+}
+.t-banner:hover {
+  z-index: 60;
+}
+
+/* Περιπολία Τάλω πάνω στην ακτή χωρίς να πατάει τις πινέζες του Δίου */
+@keyframes talos-patrol {
+  0%   { transform: translateY(-22px); }
+  100% { transform: translateY(14px); }
+}
+
+@media (max-width: 767px) {
+  #hawk-eco-nature {
+    width: 52px;
+    height: 50px;
   }
 }
-@media (max-width: 480px) {
-  .pt-quest-btn .pq-lbl {
-    display: none;
+
+@media (max-width: 680px) {
+  .pt-header {
+    align-items: center;
+  }
+  .pt-utility-bar {
+    gap: 5px;
+    margin-top: 7px;
+  }
+  .pt-hud-btn {
+    padding: 5px 9px;
+    font-size: 10.5px;
+  }
+  #treasure-2-3 {
+    left: calc(59% - 76px) !important;
   }
 }
 
