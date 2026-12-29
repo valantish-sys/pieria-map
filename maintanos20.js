@@ -818,10 +818,22 @@ mythic_echidna: {
     }
   };
 
-  document.addEventListener('visibilitychange', () => {
+document.addEventListener('visibilitychange', () => {
     if (document.hidden && STATE.isSpeaking) NarrationEngine.stop();
   });
   window.addEventListener('pagehide', () => NarrationEngine.stop());
+  window.addEventListener('pt:audio-start', (e) => {
+    if (e.detail !== AudioEngine) {
+      AudioEngine.stopAll();
+      NarrationEngine.stop();
+    }
+  });
+  document.addEventListener('click', (e) => {
+    if (e.target.closest?.('.pieria-tolkien-widget-1')) {
+      AudioEngine.stopAll();
+      NarrationEngine.stop();
+    }
+  }, true);
 
   // ==========================================
   // 4. SVG OBSERVER & MAP ENGINE
@@ -846,12 +858,15 @@ const SvgObserver = {
         .rima-motion-paused #map-dark-overlay::before {
           animation-play-state: paused !important;
         }
-     #map-target-ring,
+   #map-target-ring,
         .is-peeking-map .is-map-target,
         .is-peeking-map .is-map-target *,
         #map-dark-overlay.rima-fx-burst,
         #map-dark-overlay.rima-fx-burst::before {
           animation-play-state: running !important;
+        }
+        .rima-hard-paused #map-target-ring {
+          animation-play-state: paused !important;
         }
         #map-dark-overlay.fx-lightning {
           display: block !important;
@@ -890,9 +905,10 @@ const SvgObserver = {
     }
   };
 
-  const MotionEngine = {
+ const MotionEngine = {
     root: null,
     isPaused: false,
+    isHardPaused: false,
     isTabHidden: document.hidden,
     isOffscreen: false,
     isTouchMoving: false,
@@ -900,6 +916,7 @@ const SvgObserver = {
     isScrolling: false,
     isIdle: false,
     fxBurstActive: false,
+    activeListeners: false,
     scrollTimer: null,
     fxBurstTimer: null,
     idleTimer: null,
@@ -912,46 +929,12 @@ const SvgObserver = {
         || DOM.mapArea;
       if (!this.root) return;
 
-      // 1. Αλλαγή καρτέλας / κλείδωμα οθόνης (ο ήχος μένει ανέπαφος)
-      document.addEventListener('visibilitychange', () => {
-        this.isTabHidden = document.hidden;
-        if (this.isTabHidden) {
-          this.isTouchMoving = false;
-          this.isPointerDragging = false;
-          clearTimeout(this.idleTimer);
-          this.update();
-        } else {
-          this.wakeIdle(true);
-        }
-      });
+      let tStartX = 0, tStartY = 0;
+      let pDown = false, pStartX = 0, pStartY = 0;
 
-      window.addEventListener('blur', () => {
-        if (this.isTouchMoving || this.isPointerDragging) {
-          this.isTouchMoving = false;
-          this.isPointerDragging = false;
-          this.update();
-        }
-      }, { passive: true });
-
-      // 2. Πλήρης έξοδος του gadget από την οθόνη
-      if ('IntersectionObserver' in window) {
-        const rootObserver = new IntersectionObserver((entries) => {
-          for (const entry of entries) {
-            this.isOffscreen = !entry.isIntersecting;
-            if (this.isOffscreen) {
-              clearTimeout(this.idleTimer);
-              this.update();
-            } else {
-              this.wakeIdle(true);
-            }
-          }
-        }, { rootMargin: '50px' });
-        rootObserver.observe(this.root);
-      }
-
-      // 3. Κύλιση σελίδας & ροδέλα (με αναμονή αδράνειας 180ms)
-      const markScrolling = () => {
+      const markScrolling = (e) => {
         if (this.isOffscreen || this.isTabHidden) return;
+        if (e?.target && (e.target.id === 'tt-desc' || e.target.id === 'tcx-grid')) return;
         if (!this.isScrolling) {
           this.isScrolling = true;
           this.update();
@@ -964,14 +947,10 @@ const SvgObserver = {
         }, 180);
       };
 
-      window.addEventListener('scroll', markScrolling, { capture: true, passive: true });
-      this.root.addEventListener('wheel', markScrolling, { capture: true, passive: true });
-
-      // 4. Έξυπνος χειρισμός αφής: Αφύπνιση στο άγγιγμα, παύση μόνο σε πραγματικό drag/pinch (όχι σε απλό tap)
-      let tStartX = 0, tStartY = 0;
-      window.addEventListener('touchstart', (e) => {
+      const onTouchStart = (e) => {
         if (this.isOffscreen || this.isTabHidden) return;
         this.wakeIdle();
+        if (e.target?.closest?.('#tolkien-tooltip, #tolkien-codex')) return;
         if (e.touches.length === 1) {
           tStartX = e.touches[0].clientX;
           tStartY = e.touches[0].clientY;
@@ -979,17 +958,18 @@ const SvgObserver = {
           this.isTouchMoving = true;
           this.update();
         }
-      }, { capture: true, passive: true });
+      };
 
-      window.addEventListener('touchmove', (e) => {
+      const onTouchMove = (e) => {
         if (this.isOffscreen || this.isTabHidden || this.isTouchMoving) return;
+        if (e.target?.closest?.('#tolkien-tooltip, #tolkien-codex')) return;
         if (e.touches.length > 1 ||
             Math.abs(e.touches[0].clientX - tStartX) > 7 ||
             Math.abs(e.touches[0].clientY - tStartY) > 7) {
           this.isTouchMoving = true;
           this.update();
         }
-      }, { capture: true, passive: true });
+      };
 
       const handleTouchEnd = (e) => {
         if (!e.touches || e.touches.length === 0) {
@@ -998,44 +978,112 @@ const SvgObserver = {
           markScrolling();
         }
       };
-      window.addEventListener('touchend', handleTouchEnd, { capture: true, passive: true });
-      window.addEventListener('touchcancel', handleTouchEnd, { capture: true, passive: true });
 
-      // 5. Σύρσιμο χάρτη με ποντίκι & αφύπνιση από Idle
-      let pDown = false, pStartX = 0, pStartY = 0;
-      this.root.addEventListener('pointerdown', (e) => {
-        this.wakeIdle();
-        if (e.pointerType === 'touch') return;
-        pDown = true;
-        pStartX = e.clientX;
-        pStartY = e.clientY;
-      }, { capture: true, passive: true });
-
-      this.root.addEventListener('pointermove', (e) => {
-        if (e.pointerType !== 'touch') this.wakeIdle();
-      }, { passive: true });
-
-      window.addEventListener('pointermove', (e) => {
+      const onWindowPointerMove = (e) => {
         if (!pDown || this.isPointerDragging || e.pointerType === 'touch') return;
         if (Math.abs(e.clientX - pStartX) > 3 || Math.abs(e.clientY - pStartY) > 3) {
           this.isPointerDragging = true;
           this.update();
         }
-      }, { capture: true, passive: true });
+      };
 
       const endPointerDrag = (e) => {
-        if (e.pointerType === 'touch') return;
+        if (e && e.pointerType === 'touch') return;
         pDown = false;
+        window.removeEventListener('pointermove', onWindowPointerMove, true);
+        window.removeEventListener('pointerup', endPointerDrag, true);
+        window.removeEventListener('pointercancel', endPointerDrag, true);
         if (this.isPointerDragging) {
           this.isPointerDragging = false;
           this.wakeIdle(true);
           this.update();
         }
       };
-      window.addEventListener('pointerup', endPointerDrag, { capture: true, passive: true });
-      window.addEventListener('pointercancel', endPointerDrag, { capture: true, passive: true });
 
-      this.wakeIdle(true);
+      const onRootPointerDown = (e) => {
+        this.wakeIdle();
+        if (e.pointerType === 'touch') return;
+        pDown = true;
+        pStartX = e.clientX;
+        pStartY = e.clientY;
+        window.addEventListener('pointermove', onWindowPointerMove, { capture: true, passive: true });
+        window.addEventListener('pointerup', endPointerDrag, { capture: true, passive: true });
+        window.addEventListener('pointercancel', endPointerDrag, { capture: true, passive: true });
+      };
+
+      const onRootPointerMove = (e) => {
+        if (e.pointerType !== 'touch') this.wakeIdle();
+      };
+
+      const syncListeners = (enable) => {
+        if (enable && !this.activeListeners) {
+          window.addEventListener('scroll', markScrolling, { capture: true, passive: true });
+          this.root.addEventListener('wheel', markScrolling, { capture: true, passive: true });
+          window.addEventListener('touchstart', onTouchStart, { capture: true, passive: true });
+          window.addEventListener('touchmove', onTouchMove, { capture: true, passive: true });
+          window.addEventListener('touchend', handleTouchEnd, { capture: true, passive: true });
+          window.addEventListener('touchcancel', handleTouchEnd, { capture: true, passive: true });
+          this.root.addEventListener('pointerdown', onRootPointerDown, { capture: true, passive: true });
+          this.root.addEventListener('pointermove', onRootPointerMove, { passive: true });
+          this.activeListeners = true;
+        } else if (!enable && this.activeListeners) {
+          window.removeEventListener('scroll', markScrolling, true);
+          this.root.removeEventListener('wheel', markScrolling, true);
+          window.removeEventListener('touchstart', onTouchStart, true);
+          window.removeEventListener('touchmove', onTouchMove, true);
+          window.removeEventListener('touchend', handleTouchEnd, true);
+          window.removeEventListener('touchcancel', handleTouchEnd, true);
+          this.root.removeEventListener('pointerdown', onRootPointerDown, true);
+          this.root.removeEventListener('pointermove', onRootPointerMove);
+          endPointerDrag();
+          this.activeListeners = false;
+          clearTimeout(this.scrollTimer);
+          clearTimeout(this.idleTimer);
+          this.isScrolling = false;
+          this.isTouchMoving = false;
+        }
+      };
+
+      document.addEventListener('visibilitychange', () => {
+        this.isTabHidden = document.hidden;
+        const active = !this.isTabHidden && !this.isOffscreen;
+        syncListeners(active);
+        if (!active) {
+          clearTimeout(this.idleTimer);
+          this.update();
+        } else {
+          this.wakeIdle(true);
+        }
+      });
+
+      window.addEventListener('blur', () => {
+        endPointerDrag();
+        if (this.isTouchMoving) {
+          this.isTouchMoving = false;
+          this.update();
+        }
+      }, { passive: true });
+
+      if ('IntersectionObserver' in window) {
+        const rootObserver = new IntersectionObserver((entries) => {
+          for (const entry of entries) {
+            this.isOffscreen = !entry.isIntersecting;
+          }
+          const active = !this.isTabHidden && !this.isOffscreen;
+          syncListeners(active);
+          if (!active) {
+            clearTimeout(this.idleTimer);
+            this.update();
+          } else {
+            this.wakeIdle(true);
+          }
+        }, { rootMargin: '50px' });
+        rootObserver.observe(this.root);
+      } else {
+        syncListeners(true);
+      }
+
+     this.wakeIdle(true);
       this.update();
     },
 
@@ -1107,6 +1155,15 @@ const SvgObserver = {
         }
       }
 
+  const nextIdlePaused = this.isIdle && !userBusy;
+      if (nextIdlePaused !== Boolean(this.isIdlePaused)) {
+        this.isIdlePaused = nextIdlePaused;
+        this.root.classList.toggle('rima-idle-paused', nextIdlePaused);
+      }
+      if (userBusy !== this.isHardPaused) {
+        this.isHardPaused = userBusy;
+        this.root.classList.toggle('rima-hard-paused', userBusy);
+      }
       if (nextPaused === this.isPaused) return;
       this.isPaused = nextPaused;
       this.root.classList.toggle('rima-motion-paused', nextPaused);
@@ -1274,12 +1331,15 @@ const SvgObserver = {
     ? url.replace(/\/(?:w\d+-h\d+|s\d+)(?:-[^/]+)?\//, '/w400-rw/')
     : (url || '');
 
-  const ImageLoader = {
+ const ImageLoader = {
     warmedUrls: new Set(),
     warm(placeId) {
       const url = toFastMapImg(window.MYTHIC_DB?.[placeId]?.img);
       if (!url || this.warmedUrls.has(url)) return;
-      if (this.warmedUrls.size >= 35) {
+      const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+      if (conn && (conn.saveData || /2g/.test(conn.effectiveType || ''))) return;
+      const limit = window.innerWidth <= 768 ? 14 : 32;
+      if (this.warmedUrls.size >= limit) {
         const oldest = this.warmedUrls.values().next().value;
         this.warmedUrls.delete(oldest);
       }
@@ -1307,12 +1367,12 @@ const SvgObserver = {
       DOM.targetRing?.classList.remove('active', 'is-hint-beacon');
     },
 
-    positionTargetRing: (item) => {
+ positionTargetRing: (item, preRects = null) => {
       const ring = DOM.targetRing;
       if (!ring || !item?.el || !DOM.mapArea) return;
 
-      const mapRect = DOM.mapArea.getBoundingClientRect();
-      const elRect = item.el.getBoundingClientRect();
+      const mapRect = preRects ? preRects.mapRect : DOM.mapArea.getBoundingClientRect();
+      const elRect = preRects ? preRects.elRect : item.el.getBoundingClientRect();
       if (!mapRect.width || !elRect.width) {
         ring.style.width = '54px';
         ring.style.height = '54px';
@@ -1323,7 +1383,8 @@ const SvgObserver = {
         return;
       }
 
-      const scale = mapRect.width / (DOM.mapArea.offsetWidth || mapRect.width) || 1;
+      const baseW = preRects ? preRects.mapOffsetW : DOM.mapArea.offsetWidth;
+      const scale = mapRect.width / (baseW || mapRect.width) || 1;
       const cx = (elRect.left + elRect.width / 2 - mapRect.left) / scale;
       const cy = (elRect.top + elRect.height / 2 - mapRect.top) / scale;
 
@@ -1388,11 +1449,16 @@ const SvgObserver = {
       TooltipEngine.centerOnItemIfZoomed(nextItem);
     },
 
-    show: (placeId, bannerEl = null, keepPeekMode = false) => {
+  show: (placeId, bannerEl = null, keepPeekMode = false) => {
       const data = window.MYTHIC_DB[placeId];
       if (!data) return;
 
       const item = DOM.itemById.get(placeId);
+      const preRects = (item?.el && DOM.mapArea) ? {
+        mapRect: DOM.mapArea.getBoundingClientRect(),
+        elRect: item.el.getBoundingClientRect(),
+        mapOffsetW: DOM.mapArea.offsetWidth
+      } : null;
       const targetEl = bannerEl || item?.el || null;
       const hadLightning = Boolean(DOM.overlay?.classList.contains('fx-lightning'));
 
@@ -1484,8 +1550,8 @@ const SvgObserver = {
         QuestEngine.updateBadge();
       }
 
-      TooltipEngine.syncPeekUI(item);
-      if (item) TooltipEngine.positionTargetRing(item);
+  TooltipEngine.syncPeekUI(item);
+      if (item) TooltipEngine.positionTargetRing(item, preRects);
 
       AudioEngine.playPin(data.sound);
       MapEngine.applyAtmosphere(placeId, hadLightning);
