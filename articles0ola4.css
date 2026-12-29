@@ -2897,13 +2897,23 @@ html.a11y-links #main-pill-nav .nav-cta-contact { color: #ffffff !important; tex
     }
   }
 
-  @media screen and (min-width: 869px) and (max-width: 1460px) {
+/* PC & Laptops έως 1599px: ενιαίο πλάτος 100%, ύψος 480px & εικόνα 100% */
+  @media screen and (min-width: 769px) and (max-width: 1599px) {
     body:not(.mobile) #recent-slider {
+      width: 100% !important;
       max-width: 100% !important;
-      height: 700px !important;
+      height: 480px !important;
+      left: 0 !important;
     }
-    body:not(.mobile) #recent-slider .slide-title {
-      font-size: 19px;
+  }
+
+  /* PC Full HD 1080p (1600px - 1920px) */
+  @media screen and (min-width: 1600px) and (max-width: 1920px) {
+    body:not(.mobile) #recent-slider {
+      width: 100% !important;
+      max-width: 100% !important;
+      height: 520px !important;
+      left: 0 !important;
     }
   }
 
@@ -2916,29 +2926,12 @@ html.a11y-links #main-pill-nav .nav-cta-contact { color: #ffffff !important; tex
       top: 15px !important;
       margin: 0 auto !important;
     }
-    body:not(.mobile) #recent-slider {
-      height: 600px !important;
-    }
   }
 
-  /* === ΑΥΣΤΗΡΗ ΡΥΘΜΙΣΗ ΓΙΑ LAPTOPS & ΟΘΟΝΕΣ FULL HD (Μόνο PC) === */
-  @media screen and (min-width: 1200px) and (max-width: 1520px) {
+  /* PC 2K & άνω (από 1921px): παραμένει στα 600px όπως τώρα */
+  @media screen and (min-width: 1921px) {
     body:not(.mobile) #recent-slider {
-      width: 105vw !important;
-      max-width: 840px !important;
-      height: 480px !important;
-      margin: 20px auto !important;
-      left: 0 !important;
-    }
-    body:not(.mobile) #recent-slider .slide img {
-      width: 100% !important;
-      height: 90% !important;
-      object-fit: cover !important;
-      object-position: center !important;
-      border-radius: 0 !important;
-    }
-    body:not(.mobile) #recent-slider .slide-title strong {
-      font-size: 20px !important;
+      height: 600px !important;
     }
   }
 
@@ -2965,6 +2958,13 @@ html.a11y-links #main-pill-nav .nav-cta-contact { color: #ffffff !important; tex
     justify-content: center;
     box-shadow: 0 4px 14px rgba(15, 23, 42, 0.18);
     contain: size layout style;
+  }
+
+  /* Tablets (10" & 12") και PC έως 1080p: ανεβάζει τα βελάκια πάνω από την καρδιά */
+  @media screen and (min-width: 769px) and (max-width: 1920px) {
+    #recent-slider .slider-arrow {
+      top: calc(27% - 20px);
+    }
   }
   #recent-slider:not(.show-arrows) .slider-arrow {
     content-visibility: hidden;
@@ -3435,49 +3435,37 @@ html.a11y-links #main-pill-nav .nav-cta-contact { color: #ffffff !important; tex
     pointer-events: none !important;
   }
 
-  @media screen and (min-width: 1900px) {
-    .floating-reactions {
-      top: 30% !important;
-      gap: 5px; 
-      right: 5px; 
-    }
-    .floating-btn span:first-child {
-      font-size: 24px !important; 
-    }
-    .floating-btn {
-      font-size: 14px !important; 
-    }
-  }
-
- @media screen and (min-width: 1000px) and (max-width: 1899px) {
-    .floating-reactions {
-      top: 30% !important;
-      gap: 5px; 
-      right: 5px; 
-    }
-    .floating-btn span:first-child {
-      font-size: 34px !important; 
-    }
-    .floating-btn {
-      font-size: 14px !important; 
-    }
-  }
-
  @media screen and (min-width: 769px) {
-    body.mobile .floating-reactions {
+    .floating-reactions {
       right: 8px !important;
-      padding: 8px 5px !important;
-      background: rgba(15, 23, 42, 0.52) !important;
+      padding: 8px 6px !important;
+      background: rgba(15, 23, 42, 0.56) !important;
       border-radius: 12px !important;
-      gap: 8px !important;
+      gap: 7px !important;
+      align-items: center;
     }
-    body.mobile .floating-reactions .floating-btn > span:first-child {
+    .floating-reactions .floating-btn {
+      padding: 0 !important;
+      color: #ffffff !important;
+    }
+    .floating-reactions .floating-btn > span:first-child {
       font-size: 24px !important;
       line-height: 1 !important;
     }
-    body.mobile .floating-reactions .floating-btn > span:last-child {
-      font-size: 11px !important;
+    .floating-reactions .floating-btn > span:last-child {
+      font-size: 12px !important;
+      line-height: 1.15 !important;
       color: #ffffff !important;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+    }
+  }
+
+  @media screen and (min-width: 1921px) {
+    .floating-reactions {
+      top: 30% !important;
+    }
+    .floating-reactions .floating-btn > span:last-child {
+      font-size: 13px !important;
     }
   }
 
