@@ -929,9 +929,7 @@ body.mobile :is(footer .section.no-items, footer table.section-columns:not(:has(
   ) {
     grid-column: 1 / -1;
   }
-  body.mobile:not(.is-single-item) #HTML24:has(#mobi-glass-wrapper[style*="display: none"]) {
-    display: none !important;
-  }
+ 
   body.mobile:not(.is-single-item) #HTML33:not(:has(#history-wrapper-container-mobile)) {
     display: none !important;
   }
