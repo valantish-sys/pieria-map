@@ -8305,8 +8305,8 @@ const DL_CNT_KEY = 'dimper_dl_cnt_v2';
         }
     }
 
-    const WX_CACHE_KEY = "dimper_webex_live_v2";
-    const CLASS_ORDER = ["Α1", "Α2", "Β1", "Β2", "Γ1", "Γ2", "Δ1", "Δ2", "Ε1", "Ε2", "Στ1", "Στ2"];
+   const WX_CACHE_KEY = "dimper_webex_live_v2";
+    const CLASS_ORDER = ["Α", "Α1", "Α2", "Β", "Β1", "Β2", "Γ", "Γ1", "Γ2", "Δ", "Δ1", "Δ2", "Ε", "Ε1", "Ε2", "Στ", "Στ1", "Στ2"];
     const CLASS_ICONS = { "Α": "🎒", "Β": "🎨", "Γ": "📚", "Δ": "✍️", "Ε": "🧪", "Σ": "🎓" };
     let _wxMounted = false;
     let _wxSubmenuHydrated = false;
@@ -8367,19 +8367,9 @@ const DL_CNT_KEY = 'dimper_dl_cnt_v2';
         }
         return false;
     };
-    const notifyMissingWxUrl = (code) => {
-        if (navigator.vibrate) navigator.vibrate(10);
-        window._showSchoolToast?.(
-            `💻 Ο σύνδεσμος Webex για το τμήμα <strong>${code}</strong> δεν έχει συμπληρωθεί ακόμη στο <strong>live1.json</strong>.`,
-            "neutral",
-            3600
-        );
-    };
-
     const hydrateContactSubmenu = (wx) => {
         if (_wxSubmenuHydrated || !wx) return;
         _wxSubmenuHydrated = true;
-        document.documentElement.style.setProperty("--show-dist-learning", "flex");
         const dist = document.querySelector("#contact-options .distance-learning-toggle");
         if (!dist) return;
 
@@ -8391,47 +8381,26 @@ const DL_CNT_KEY = 'dimper_dl_cnt_v2';
 
         const normMap = _wxState?.normMap || buildNormClassMap(wx.classes);
         const activeSpecs = _wxState?.specEntries || [];
-        const hasAnyConfiguredUrl = _wxState ? _wxState.hasAnyConfiguredUrl : hasAnyWxUrl(wx);
         const grid = dist.querySelector(".classes-grid");
         let validClasses = 0;
 
         if (grid) {
-            if (!grid.dataset.wxEmptyBound) {
-                grid.dataset.wxEmptyBound = "1";
-                grid.addEventListener("click", (ev) => {
-                    const emptyLink = ev.target.closest("a[data-wx-empty]");
-                    if (!emptyLink) return;
-                    ev.preventDefault();
-                    ev.stopPropagation();
-                    notifyMissingWxUrl(emptyLink.dataset.wxEmpty || "Τμήμα");
-                });
+            const cFrag = document.createDocumentFragment();
+            for (let i = 0; i < CLASS_ORDER.length; i++) {
+                const code = CLASS_ORDER[i];
+                const entry = normMap[normClsKey(code)];
+                if (!entry?.url) continue;
+                const a = document.createElement("a");
+                a.href = entry.url;
+                a.target = "_blank";
+                a.rel = "noopener noreferrer";
+                a.className = "submenu-opt";
+                fillWxTile(a, `${code} ${CLASS_ICONS[code.charAt(0)] || "🎒"}`, entry.name);
+                cFrag.appendChild(a);
+                validClasses++;
             }
-            grid.querySelectorAll("a.submenu-opt").forEach((a) => {
-                const baseTxt = a.dataset.wxBase || (a.dataset.wxBase = (a.textContent || "").replace(/\s+/g, " ").trim());
-                const rawLabel = baseTxt.split(/\s+/)[0] || "Τμήμα";
-                const entry = normMap[normClsKey(rawLabel)];
-                const url = entry?.url || "";
-                const name = entry?.name || "";
-                if (url) {
-                    a.href = url;
-                    a.target = "_blank";
-                    a.rel = "noopener noreferrer";
-                    a.removeAttribute("data-wx-empty");
-                    a.hidden = false;
-                    fillWxTile(a, baseTxt, name);
-                    validClasses++;
-                } else if (!hasAnyConfiguredUrl) {
-                    a.href = "#wx-pending";
-                    a.removeAttribute("target");
-                    a.dataset.wxEmpty = rawLabel;
-                    a.hidden = false;
-                    fillWxTile(a, baseTxt, name);
-                    validClasses++;
-                } else {
-                    a.removeAttribute("data-wx-empty");
-                    a.hidden = true;
-                }
-            });
+            grid.replaceChildren(cFrag);
+            grid.style.display = validClasses > 0 ? "" : "none";
         }
 
         const specBox = grid?.nextElementSibling;
@@ -8495,22 +8464,15 @@ const DL_CNT_KEY = 'dimper_dl_cnt_v2';
         const normMap = _wxState?.normMap || buildNormClassMap(wx.classes);
         const specEntries = _wxState?.specEntries || [];
 
-        const classEntries = [];
+      const classEntries = [];
         for (let i = 0; i < CLASS_ORDER.length; i++) {
             const code = CLASS_ORDER[i];
             const entry = normMap[normClsKey(code)];
             if (entry?.url) {
-                classEntries.push({ code, url: entry.url, name: entry.name, ic: CLASS_ICONS[code.charAt(0)] || "🎒", pending: false });
+                classEntries.push({ code, url: entry.url, name: entry.name, ic: CLASS_ICONS[code.charAt(0)] || "🎒" });
             }
         }
-        const previewAllClasses = (classEntries.length === 0 && specEntries.length === 0);
-        if (previewAllClasses) {
-            for (let i = 0; i < CLASS_ORDER.length; i++) {
-                const code = CLASS_ORDER[i];
-                const entry = normMap[normClsKey(code)];
-                classEntries.push({ code, url: "", name: entry?.name || "", ic: CLASS_ICONS[code.charAt(0)] || "🎒", pending: true });
-            }
-        }
+        if (classEntries.length === 0 && specEntries.length === 0) return null;
 
         const wrap = document.createElement("div");
         wrap.id = "wx-emergency-hub";
@@ -8545,34 +8507,18 @@ const DL_CNT_KEY = 'dimper_dl_cnt_v2';
         sub.textContent = String(wx.note || "").trim() || "Σήμερα τα μαθήματα γίνονται μέσω Webex — Πατήστε την τάξη σας:";
         card.appendChild(sub);
 
-        if (classEntries.length > 0) {
+     if (classEntries.length > 0) {
             const grid = document.createElement("div");
             grid.className = "wx-hub-grid";
             for (let i = 0; i < classEntries.length; i++) {
                 const it = classEntries[i];
-                const mainLbl = `${it.code} ${it.ic}`;
-                if (it.pending) {
-                    const b = document.createElement("button");
-                    b.type = "button";
-                    b.className = "wx-cls-btn is-wx-pending";
-                    b.dataset.wxCls = it.code;
-                    fillWxTile(b, mainLbl, it.name);
-                    grid.appendChild(b);
-                } else {
-                    const a = document.createElement("a");
-                    a.className = "wx-cls-btn";
-                    a.href = it.url;
-                    a.target = "_blank";
-                    a.rel = "noopener noreferrer";
-                    fillWxTile(a, mainLbl, it.name);
-                    grid.appendChild(a);
-                }
-            }
-            if (previewAllClasses) {
-                grid.addEventListener("click", (ev) => {
-                    const pBtn = ev.target.closest("button[data-wx-cls]");
-                    if (pBtn) notifyMissingWxUrl(pBtn.dataset.wxCls);
-                });
+                const a = document.createElement("a");
+                a.className = "wx-cls-btn";
+                a.href = it.url;
+                a.target = "_blank";
+                a.rel = "noopener noreferrer";
+                fillWxTile(a, `${it.code} ${it.ic}`, it.name);
+                grid.appendChild(a);
             }
             card.appendChild(grid);
         }
@@ -8678,7 +8624,6 @@ const DL_CNT_KEY = 'dimper_dl_cnt_v2';
 window._applySchoolWebex = (wxObj, postMeta = null, submenuOnly = false) => {
         if (!wxObj || typeof wxObj !== "object") return;
         if (submenuOnly ? (_wxMounted || _wxSubmenuHydrated) : _wxMounted) return;
-        if (!submenuOnly) _wxMounted = true;
         const normMap = buildNormClassMap(wxObj.classes);
         let realClassUrls = 0;
         const nKeys = Object.keys(normMap);
@@ -8692,12 +8637,15 @@ window._applySchoolWebex = (wxObj, postMeta = null, submenuOnly = false) => {
                 url: cleanWxUrl(s?.url)
             }))
             .filter(s => s.label && s.url);
+        const hasAnyConfiguredUrl = (realClassUrls + specEntries.length) > 0;
+        if (!submenuOnly && !hasAnyConfiguredUrl) return;
+        if (!submenuOnly) _wxMounted = true;
         _wxState = {
             wx: wxObj,
             postMeta,
             normMap,
             specEntries,
-            hasAnyConfiguredUrl: (realClassUrls + specEntries.length) > 0
+            hasAnyConfiguredUrl
         };
 
         const mountAll = () => {
@@ -11206,16 +11154,37 @@ if (document.readyState === "loading") {
         text-align: center; pointer-events: none;
       }
       .svt-caption strong { color: #ffbe0b; margin-right: 4px; }
-      .svt-complete {
+    .svt-complete {
         position: absolute; top: 12px; left: 12px; z-index: 16;
         display: flex; align-items: center; gap: 10px;
-        max-width: min(440px, calc(100% - 24px)); padding: 8px 12px; border-radius: 11px;
+        max-width: min(520px, calc(100% - 24px)); padding: 8px 12px; border-radius: 12px;
         background-color: #166534; border: 1px solid rgba(255, 255, 255, 0.3);
         color: #ffffff; font-size: 12px; font-weight: 700; line-height: 1.35;
       }
+      .svt-complete-body {
+        display: flex; flex-wrap: wrap; align-items: center; gap: 7px 10px;
+        flex: 1 1 auto; min-width: 0;
+      }
+      .svt-complete-cta {
+        flex-shrink: 0; display: inline-flex; align-items: center; gap: 5px;
+        padding: 5px 12px; border-radius: 999px;
+        background-color: #ffbe0b; color: #111315 !important;
+        font-size: 11.5px; font-weight: 900; line-height: 1.15;
+        text-decoration: none !important; white-space: nowrap;
+      }
+      @media (hover: hover) and (pointer: fine) {
+        .svt-complete-cta:hover { background-color: #ffd147; }
+      }
+      @media (max-width: 560px) {
+        .svt-complete {
+          top: 6px; left: 6px; right: 6px; max-width: none;
+          padding: 6px 9px; font-size: 11px; gap: 6px;
+        }
+        .svt-complete-cta { padding: 4px 10px; font-size: 11px; }
+      }
       .svt-complete-x {
         appearance: none; border: 0; background: transparent; color: #ffffff;
-        font-size: 14px; font-weight: 900; cursor: pointer; padding: 2px 4px;
+        font-size: 14px; font-weight: 900; cursor: pointer; padding: 2px 4px; flex-shrink: 0;
       }
       .svt-book-wrap {
         position: absolute; inset: 0; z-index: 25; background-color: #0b1120;
@@ -11856,8 +11825,11 @@ const openVtourModal = () => {
         `</div>` +
         `<div class="svt-stage" id="svt-stage">` +
           `<img id="svt-main-image" decoding="async" alt="3D Αίθουσα Σχολικής Βιβλιοθήκης">` +
-          `<div class="svt-complete" id="svt-complete" role="status" hidden>` +
-            `<span>🎉 Γυρίσατε όλα τα ράφια! Τα βιβλία ήταν μια μικρή γεύση από τη βιβλιοθήκη μας.</span>` +
+         `<div class="svt-complete" id="svt-complete" role="status" hidden>` +
+            `<div class="svt-complete-body">` +
+              `<span>🎉 Γυρίσατε όλα τα ράφια! Τα βιβλία ήταν μια μικρή γεύση από τη βιβλιοθήκη μας.</span>` +
+              `<a href="https://vivliogonia-perist.blogspot.com/" class="svt-complete-cta">📚 Όλα τα βιβλία ➔</a>` +
+            `</div>` +
             `<button type="button" class="svt-complete-x" id="svt-complete-x" aria-label="Κλείσιμο">✕</button>` +
           `</div>` +
           `<div class="svt-loader" id="svt-loader" hidden>` +
