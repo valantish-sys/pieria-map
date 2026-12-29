@@ -1,12 +1,18 @@
 <div id="xarthslive-widget" class="pieria-tolkien-widget-1" data-no-lightbox="1">
   
- <div class="pt-header-1">
-    <div class="pt-title-1">🏘️🌲Πιερία: Γειτονιές της Ιστορίας</div>
-    <div class="pt-subtitle-1">Επιλέξτε ένα μέρος για να ξετυλίξετε τα μυστικά του.</div>
-    <button id="sound-btn-1" type="button" class="sound-toggle-btn-1" title="Ήχος Ναι/Όχι">🔊</button>
+<div class="pt-header-1">
+    <div class="pt-title-1">🏘️🌲 Πιερία: Γειτονιές της Ιστορίας</div>
+    <div class="pt-subtitle-1" id="pt-subtitle-1">Επιλέξτε ένα μέρος για να ξετυλίξετε τα μυστικά του.</div>
+  <div class="pt-utility-bar-1" id="pt-utility-bar-1">
+      <button id="pt-codex-btn-1" type="button" class="pt-hud-btn-1 pt-codex-btn-1" data-cmd1="openCodex1" title="Βιβλίο Οικισμών &amp; Συλλογή">
+        <span>📖</span><span> Βιβλίο</span> <span id="pt-codex-cnt-1">0/21</span>
+      </button>
+      <button id="sound-btn-1" type="button" class="pt-hud-btn-1 sound-toggle-btn-1" data-cmd1="toggleSound1" title="Ήχος Ναι/Όχι">🔊</button>
+    </div>
   </div>
 
   <div class="tolkien-map-frame-1" id="map-area">
+    <div id="map-target-ring-1" class="map-target-ring-1" aria-hidden="true"></div>
 
 <!-- === 🧭 Η ΠΥΞΙΔΑ ΤΟΥ ΧΑΡΤΗ (Στατικό Καντράν + GPU Βελόνα) === -->
     <div class="t-compass-container" style="filter: none;">
@@ -483,20 +489,19 @@
       <svg class="t25-stamp t25-pines" style="top: 94%; left: 38.5%; --w: 94px; --h: 68px;"><use href="#t25-pines-quartet-1"></use></svg>
       <svg class="t25-stamp t25-pines" style="top: 95%; left: 52.5%; --w: 52px; --h: 54px;"><use href="#t25-pines-pair-1"></use></svg>
     </div> <!-- Κλείνει το .t-static-terrain-1 -->
-<!-- HTML ΣΥΜΠΛΗΡΩΜΑ (Βάλτε το ΜΕΣΑ στο .tolkien-sea div) -->
-<!-- ΚΙΝΟΥΜΕΝΑ ΣΤΟΙΧΕΙΑ ΘΑΛΑΣΣΑΣ -->
-    <div class="t-boat" style="top:10%; left:72%;"></div>
-    <div class="t-boat" style="top:21%; left:83%;"></div>
-    <div class="t-boat" style="top:37%; left:85%;"></div>
-    <div class="t-boat" style="top:59%; left:75%;"></div>
-    <div class="t-boat" style="top:75%; left:85%;"></div>
-    <div class="t-boat" style="top:86%; left:72%;"></div>
+<!-- ΚΙΝΟΥΜΕΝΑ ΣΤΟΙΧΕΙΑ ΘΑΛΑΣΣΑΣ (Καθαρές αποστάσεις από ακτή, πινέζες, ΘΕΡΜΑΪΚΟ & κλίμακα) -->
+    <div class="t-boat" style="top:8%; left:76%;"></div>
+    <div class="t-boat" style="top:18%; left:80%;"></div>
+    <div class="t-boat" style="top:31%; left:78%;"></div>
+    <div class="t-boat" style="top:53%; left:73%;"></div>
+    <div class="t-boat" style="top:63%; left:81%;"></div>
+    <div class="t-boat" style="top:71%; left:73%;"></div>
 
-    <div class="t-dolphin" style="top:5%; left:79%;"></div>
-    <div class="t-dolphin" style="top:30%; left:74%;"></div>
-    <div class="t-dolphin" style="top:45%; left:80%;"></div>
-    <div class="t-dolphin" style="top:69%; left:82%;"></div>
-    <div class="t-dolphin" style="top:91%; left:75%;"></div>
+    <div class="t-dolphin" style="top:3%; left:80%;"></div>
+    <div class="t-dolphin" style="top:25.5%; left:74%;"></div>
+    <div class="t-dolphin" style="top:46%; left:79%;"></div>
+    <div class="t-dolphin" style="top:56%; left:83%;"></div>
+    <div class="t-dolphin" style="top:84%; left:79%;"></div>
 
     <div class="t-bird" style="top: 15%; left: 91%; animation-delay: 0s;"></div>
     <div class="t-bird" style="top: 25%; left: 77%; animation-delay: 0.6s; transform: scale(0.8);"></div>
@@ -592,13 +597,60 @@
       <div class="banner-label">🪦 Ν. Τραπεζούντα</div>
     </div>
 
-    <div id="tolkien-tooltip-1" class="tolkien-tooltip-1">
+ <div id="tolkien-tooltip-1" class="tolkien-tooltip-1">
+      <div class="tt-top-bar-1">
+        <span id="tt-counter-1" class="tt-counter-pill-1">1 / 11</span>
+       <div class="tt-top-actions-1" id="tt-top-actions-1">
+          <button type="button" id="tt-tts-btn-1" class="tt-mini-btn-1" data-cmd1="speakPlace1" title="Αφήγηση κειμένου" aria-label="Αφήγηση κειμένου">🗣️</button>
+          <button type="button" id="tt-peek-btn-1" class="tt-peek-btn-1" data-cmd1="peekPlace1" title="Δες πού βρίσκεται στον χάρτη">👁️ Θέση</button>
+        </div>
+      </div>
       <h4 id="tt-title-1">Τίτλος</h4>
-      <img id="tt-img-1" width="400" height="130" alt="" class="tolkien-tt-img-1" style="display: none;" />
-      <p id="tt-desc-1">Πληροφορίες</p>
-      <button type="button" class="close-t-btn-1">ΚΛΕΙΣΙΜΟ</button>
+      <div id="tt-body-1" class="tt-body-1">
+        <img id="tt-img-1" width="400" height="130" alt="" class="tolkien-tt-img-1" style="display: none;" />
+        <p id="tt-desc-1">Πληροφορίες</p>
+      </div>
+      <div class="tt-nav-bar-1">
+        <button type="button" id="tt-prev-btn-1" class="tt-step-btn-1" data-cmd1="prevPlace1" title="Προηγούμενο" aria-label="Προηγούμενο">◀</button>
+        <button type="button" class="close-t-btn-1" data-cmd1="hidePlace1">ΚΛΕΙΣΙΜΟ</button>
+     <button type="button" id="tt-next-btn-1" class="tt-step-btn-1" data-cmd1="nextPlace1" title="Επόμενο" aria-label="Επόμενο">▶</button>
+      </div>
+    </div>
+
+    <div id="tolkien-codex-1" class="tolkien-codex-1" aria-hidden="true">
+      <div class="tcx-head-1">
+        <div class="tcx-title-row-1">
+          <span class="tcx-title-1">📖 Γειτονιές της Πιερίας</span>
+          <button type="button" class="tcx-close-btn-1" data-cmd1="closeCodex1" title="Κλείσιμο" aria-label="Κλείσιμο">✕</button>
+        </div>
+        <div class="tcx-prog-row-1">
+          <div class="tcx-prog-bar-1"><div id="tcx-prog-fill-1" class="tcx-prog-fill-1"></div></div>
+          <span id="tcx-prog-txt-1" class="tcx-prog-txt-1">0 / 21</span>
+        </div>
+        <div class="tcx-tabs-1" id="tcx-tabs-1" role="tablist">
+          <button type="button" class="tcx-tab-1 is-active" data-cmd1="setCodexTab1" data-arg1="all">🗺️ Όλα</button>
+          <button type="button" class="tcx-tab-1" data-cmd1="setCodexTab1" data-arg1="groupA">⭐ Βασικά</button>
+          <button type="button" class="tcx-tab-1" data-cmd1="setCodexTab1" data-arg1="groupB">🧭 Υπόλοιπα</button>
+        </div>
+      </div>
+      <div id="tcx-grid-1" class="tcx-grid-1"></div>
+      <div class="tcx-foot-1">
+        <button type="button" id="tcx-filter-unfound-1" class="tcx-foot-btn-1" data-cmd1="toggleCodexUnfound1">🔍 Μόνο Ανεξερεύνητα</button>
+        <button type="button" id="tcx-reset-btn-1" class="tcx-foot-btn-1 is-danger" data-cmd1="resetProgress1">🔄 Μηδενισμός</button>
+      </div>
     </div>
 
   </div>
-  <button id="toggle-btn" type="button" class="map-action-btn-1">🗺️ Ανακάλυψε τα υπόλοιπα!</button>
+
+  <div class="pt-filter-dock-1" id="pt-filter-dock-1" role="tablist" aria-label="Φίλτρα οικισμών χάρτη">
+    <button type="button" class="pt-filter-tab-1 is-active" data-cmd1="setFilter1" data-arg1="groupA" role="tab" aria-selected="true">
+      <span class="pft-ic-1">⭐</span><span class="pft-lbl-1">Βασικά (11)</span>
+    </button>
+    <button type="button" class="pt-filter-tab-1" data-cmd1="setFilter1" data-arg1="groupB" role="tab" aria-selected="false">
+      <span class="pft-ic-1">🧭</span><span class="pft-lbl-1">Υπόλοιπα (10)</span>
+    </button>
+    <button type="button" class="pt-filter-tab-1" data-cmd1="setFilter1" data-arg1="all" role="tab" aria-selected="false">
+      <span class="pft-ic-1">🗺️</span><span class="pft-lbl-1">Όλα (21)</span>
+    </button>
+  </div>
 </div>
