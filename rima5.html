@@ -1,9 +1,17 @@
 <div class="pieria-tolkien-widget" data-no-lightbox="1">
   
   <div class="pt-header">
-    <div class="pt-title">✨⛰️ Πιερία: Η Γη των Θεών & των Μουσών</div>
-   <div class="pt-subtitle" id="pt-subtitle">Επιλέξτε ένα μέρος για να ξετυλίξετε τα μυστικά του.</div>
-<button id="sound-btn-2" class="sound-toggle-btn" onclick="toggleMute2()" title="Ήχος Ναι/Όχι">🔊</button>
+    <div class="pt-title">✨⛰️ Πιερία: Η Γη των Θεών &amp; των Μουσών</div>
+    <div class="pt-subtitle" id="pt-subtitle">Επιλέξτε ένα μέρος για να ξετυλίξετε τα μυστικά του.</div>
+    <div class="pt-utility-bar">
+      <button type="button" id="pt-codex-btn" class="pt-hud-btn pt-codex-btn" data-cmd="openCodex" title="Βιβλίο Εξερευνητή &amp; Συλλογή">
+        <span>📖</span><span class="pq-lbl"> Βιβλίο</span> <span id="pt-codex-cnt">0/109</span>
+      </button>
+      <button type="button" id="pt-quest-btn" class="pt-hud-btn pt-quest-btn" data-cmd="openQuest" title="Κυνήγι Θησαυρού Πιερίας">
+        <span id="pt-quest-ic">📜</span><span class="pq-lbl"> Γρίφοι</span> <span id="pt-quest-cnt">0/3</span>
+      </button>
+      <button type="button" id="sound-btn-2" class="pt-hud-btn sound-toggle-btn" onclick="toggleMute2()" title="Ήχος Ναι/Όχι">🔊</button>
+    </div>
   </div>
 
  <!-- ΝΕΟ WRAPPER ΓΙΑ ΤΟ ZOOM -->
@@ -3405,36 +3413,37 @@
 </div> <!-- Κλείνει το .t-static-terrain -->
 
 
-<!-- HTML ΣΥΜΠΛΗΡΩΜΑ (Βάλτε το ΜΕΣΑ στο .tolkien-sea div) -->
-<!-- <div class="tolkien-sea"> ... (βάλτε τα παρακάτω ΕΔΩ) ... </div> -->
-<div class="t-boat" style="top:10%; left:78%;"></div>
-<div class="t-boat" style="top:20%; left:75%;"></div>
-<div class="t-boat" style="top:42%; left:86%;"></div>
-<div class="t-boat" style="top:64%; left:69%;"></div>
-<div class="t-boat" style="top:90%; left:75%;"></div>
+<!-- ΚΙΝΟΥΜΕΝΑ ΚΑΡΑΒΑΚΙΑ, ΔΕΛΦΙΝΙΑ & ΓΛΑΡΟΙ ΘΕΡΜΑΪΚΟΥ (Χωρίς καμία σύγκρουση με πινέζες/τέρατα/κλίμακα) -->
+<div class="t-boat" style="top:3%; left:85%;"></div>
+<div class="t-boat" style="top:17%; left:76%;"></div>
+<div class="t-boat" style="top:43%; left:86%;"></div>
+<div class="t-boat" style="top:75%; left:83%;"></div>
+<div class="t-boat" style="top:85%; left:83%;"></div>
+
+<div class="t-dolphin" style="top:20%; left:87%;"></div>
+<div class="t-dolphin" style="top:35%; left:86%;"></div>
+<div class="t-dolphin" style="top:51%; left:85%;"></div>
+<div class="t-dolphin" style="top:93%; left:77%;"></div>
+<div class="t-dolphin" style="top:11%; left:75%;"></div>
+
 <div class="t-bird" style="top: 8%; left: 89%; animation-delay: 0s;"></div>
-<div class="t-bird" style="top: 90%; left: 90%; animation-delay: 0.6s; transform: scale(0.8);"></div>
-<div class="t-bird" style="top: 75%; left: 87%; animation-delay: 0s;"></div>
-<div class="t-dolphin" style="top:5%; left:78%;"></div>
-<div class="t-dolphin" style="top:35%; left:74%;"></div>
-<div class="t-dolphin" style="top:55%; left:80%;"></div>
-<div class="t-dolphin" style="top:85%; left:85%;"></div>
-<div class="t-dolphin" style="top:94%; left:86%;"></div>
-<div class="t-bird" style="top: 18%; left: 87%; animation-delay: 0s;"></div>
-<div class="t-bird" style="top: 28%; left: 90%; animation-delay: 0.6s; transform: scale(0.8);"></div>
-<div class="t-bird" style="top: 15%; left: 79%; animation-delay: 0s;"></div>
-<div class="t-bird" style="top: 25%; left: 80%; animation-delay: 0.6s; transform: scale(0.8);"></div>
-<div class="t-bird" style="top: 48%; left: 88%; animation-delay: 1.2s; transform: scale(1.1);"></div>
-<div class="t-bird" style="top: 70%; left: 80%; animation-delay: 0.3s;"></div>
-<div class="t-bird" style="top: 80%; left: 90%; animation-delay: 1.2s; transform: scale(1.1);"></div>
-<div class="t-bird" style="top: 54%; left: 91%; animation-delay: 0.3s;"></div>
+<div class="t-bird" style="top: 87%; left: 91%; animation-delay: 0.6s; transform: scale(0.8);"></div>
+<div class="t-bird" style="top: 75%; left: 90%; animation-delay: 0s;"></div>
+<div class="t-bird" style="top: 17%; left: 90%; animation-delay: 0s;"></div>
+<div class="t-bird" style="top: 30%; left: 91%; animation-delay: 0.6s; transform: scale(0.8);"></div>
+<div class="t-bird" style="top: 15%; left: 82%; animation-delay: 0s;"></div>
+<div class="t-bird" style="top: 24%; left: 91%; animation-delay: 0.6s; transform: scale(0.8);"></div>
+<div class="t-bird" style="top: 48%; left: 89%; animation-delay: 1.2s; transform: scale(1.1);"></div>
+<div class="t-bird" style="top: 72%; left: 90%; animation-delay: 0.3s;"></div>
+<div class="t-bird" style="top: 81%; left: 91%; animation-delay: 1.2s; transform: scale(1.1);"></div>
+<div class="t-bird" style="top: 56%; left: 91%; animation-delay: 0.3s;"></div>
 
 <!-- ΟΙ ΠΙΝΕΖΕΣ ΤΟΥ ΧΑΡΤΗ -->
     <div class="t-banner banner-peristasi visible-group" style="top:41%; left:60%;" onclick="showPlace('peristasi', event)">
       <div class="banner-label">📍ΠΕΡΙΣΤΑΣΗ </div>
     </div>
 
-    <div class="t-banner visible-group" style="top:95%; left:65%;" onclick="showPlace('platamonas', event)">
+    <div class="t-banner visible-group" style="top:95%; left:59%;" onclick="showPlace('platamonas', event)">
       <div class="banner-label">🏰 Κάστρο Πλαταμώνα</div>
     </div>
 
@@ -3446,7 +3455,7 @@
       <div class="banner-label">🏺 Αρχ. Πύδνα</div>
     </div>
 
-    <div class="t-banner visible-group" style="top:13%; left:60%;" onclick="showPlace('methoni', event)">
+    <div class="t-banner visible-group" style="top:13%; left:59%;" onclick="showPlace('methoni', event)">
       <div class="banner-label">📜 Αρχαία Μεθώνη</div>
     </div>
 
@@ -3463,7 +3472,7 @@
     </div>
 
     <div class="t-banner hidden-group" style="top:77%; left:59%;" onclick="showPlace('olympus_center', event)">
-      <div class="banner-label">⚓⛰️ Όλυμπος & Θάλασσα</div>
+      <div class="banner-label">⚓⛰️ Όλυμπος &amp; Θάλασσα</div>
     </div>
 
     <div class="t-banner visible-group" style="top:82%; left:26%;" onclick="showPlace('monastery', event)">
@@ -3471,14 +3480,14 @@
     </div>
 
     <div class="t-banner hidden-group" style="top:57%; left:51%;" onclick="showPlace('kountouriotissa', event)">
-      <div class="banner-label">⛪ Μονή Οσ. Εφραίμ & Παναγίας</div>
+      <div class="banner-label">⛪ Μονή Οσ. Εφραίμ &amp; Παναγίας</div>
     </div>
 
     <div class="t-banner visible-group" style="top:76%; left:18%;" onclick="showPlace('olympus', event)">
       <div class="banner-label">🏔️ Δρυμός Ολύμπου</div>
     </div>
 
-    <div class="t-banner hidden-group" style="top:24%; left:62%;" onclick="showPlace('alyki', event)">
+    <div class="t-banner hidden-group" style="top:25%; left:62%;" onclick="showPlace('alyki', event)">
       <div class="banner-label">🦩 Αλυκή Κίτρους</div>
     </div>
 
@@ -3521,96 +3530,92 @@
     <div class="t-banner visible-group" style="top:47%; left:68%;" onclick="showPlace('olympiaki_akti', event)">
       <div class="banner-label">🏖️ Ολυμπιακή Ακτή</div>
     </div>
-<!-- === ΜΥΘΙΚΑ BANNERS (Εμφανίζονται μόνο στη Μυθική Κατάσταση) === -->
-<div class="t-banner mythic-banner hidden-group" style="top:25%; left:25%;" onclick="showPlace('mythic_pieriades', event)">
-  <div class="banner-label" style="background:#4a2b63; border-color:#d4c29d;">🦅 Πιερίδες</div>
-</div>
-<div class="t-banner mythic-banner hidden-group" style="top:88%; left:28%;" onclick="showPlace('mythic_orpheus', event)">
-  <div class="banner-label" style="background:#4a2b63; border-color:#d4c29d;">🎶 Ορφέας</div>
-</div>
-<div class="t-banner mythic-banner hidden-group" style="top:63%; left:26%;" onclick="showPlace('mythic_helikon', event)">
-  <div class="banner-label" style="background:#4a2b63; border-color:#d4c29d;">💦 Ποταμός Ελικώνας</div>
-</div>
-<div class="t-banner mythic-banner hidden-group" style="top:70%; left:24%;" onclick="showPlace('mythic_enipeas', event)">
-  <div class="banner-label" style="background:#4a2b63; border-color:#d4c29d;">🔱 Ενιπέας</div>
-</div>
-<div class="t-banner mythic-banner hidden-group" style="top:67%; left:56%;" onclick="showPlace('mythic_isis', event)">
-  <div class="banner-label" style="background:#4a2b63; border-color:#d4c29d;">🪷 Ίσιδα</div>
-</div>
-<div class="t-banner mythic-banner hidden-group" style="top:76%; left:18%;" onclick="showPlace('mythic_zeus', event)">
-  <div class="banner-label" style="background:#4a2b63; border-color:#d4c29d;">⚡ Θρόνος Δία</div>
-</div>
-<!-- === ΝΕΑ ΜΥΘΙΚΑ BANNERS (Συντεταγμένες) === -->
-<!-- Μούσες στα Πιέρια -->
-<div class="t-banner mythic-banner hidden-group" style="top:55%; left:17%;" onclick="showPlace('mythic_muses', event)"><div class="banner-label" style="background:#4a2b63;">🎵 Μούσες</div></div>
 
-<!-- Ηρακλής δίπλα στο κάστρο Πλαταμώνα -->
-<div class="t-banner mythic-banner hidden-group" style="top:94%; left:65%;" onclick="showPlace('mythic_heracles', event)"><div class="banner-label" style="background:#4a2b63;">🦁 Ηρακλής</div></div>
+<!-- === ΜΥΘΙΚΑ BANNERS === -->
+    <div class="t-banner mythic-banner hidden-group" style="top:25%; left:25%;" onclick="showPlace('mythic_pieriades', event)">
+      <div class="banner-label" style="background:#4a2b63; border-color:#d4c29d;">🦅 Πιερίδες</div>
+    </div>
+    <div class="t-banner mythic-banner hidden-group" style="top:86%; left:27%;" onclick="showPlace('mythic_orpheus', event)">
+      <div class="banner-label" style="background:#4a2b63; border-color:#d4c29d;">🎶 Ορφέας</div>
+    </div>
+    <div class="t-banner mythic-banner hidden-group" style="top:62%; left:27%;" onclick="showPlace('mythic_helikon', event)">
+      <div class="banner-label" style="background:#4a2b63; border-color:#d4c29d;">💦 Ποταμός Ελικώνας</div>
+    </div>
+    <div class="t-banner mythic-banner hidden-group" style="top:69%; left:25%;" onclick="showPlace('mythic_enipeas', event)">
+      <div class="banner-label" style="background:#4a2b63; border-color:#d4c29d;">🔱 Ενιπέας</div>
+    </div>
+    <div class="t-banner mythic-banner hidden-group" style="top:66%; left:54%;" onclick="showPlace('mythic_isis', event)">
+      <div class="banner-label" style="background:#4a2b63; border-color:#d4c29d;">🪷 Ίσιδα</div>
+    </div>
+    <div class="t-banner mythic-banner hidden-group" style="top:75%; left:20%;" onclick="showPlace('mythic_zeus', event)">
+      <div class="banner-label" style="background:#4a2b63; border-color:#d4c29d;">⚡ Θρόνος Δία</div>
+    </div>
+    <div class="t-banner mythic-banner hidden-group" style="top:55%; left:18%;" onclick="showPlace('mythic_muses', event)">
+      <div class="banner-label" style="background:#4a2b63;">🎵 Μούσες</div>
+    </div>
+    <div class="t-banner mythic-banner hidden-group" style="top:94%; left:60%;" onclick="showPlace('mythic_heracles', event)">
+      <div class="banner-label" style="background:#4a2b63;">🦁 Ηρακλής</div>
+    </div>
+    <div class="t-banner mythic-banner hidden-group" style="top:60%; left:53%;" onclick="showPlace('mythic_asklepios', event)">
+      <div class="banner-label" style="background:#4a2b63;">🐍 Ασκληπιός</div>
+    </div>
+    <div class="t-banner mythic-banner hidden-group" style="top:72%; left:52%;" onclick="showPlace('mythic_demeter', event)">
+      <div class="banner-label" style="background:#4a2b63;">🌾 Δήμητρα</div>
+    </div>
+    <div class="t-banner mythic-banner hidden-group" style="top:28%; left:45%;" onclick="showPlace('mythic_hades', event)">
+      <div class="banner-label" style="background:#4a2b63;">🏛️ Πύλη Άδη</div>
+    </div>
+    <div class="t-banner mythic-banner hidden-group" style="top:17%; left:55%;" onclick="showPlace('mythic_pydna_fate', event)">
+      <div class="banner-label" style="background:#4a2b63;">⚔️ Πεδίο Μοίρας</div>
+    </div>
+    <div class="t-banner mythic-banner hidden-group" style="top:11%; left:61%;" onclick="showPlace('mythic_methoni_alphabet', event)">
+      <div class="banner-label" style="background:#4a2b63;">✍️ Γράμματα</div>
+    </div>
+    <div class="t-banner mythic-banner hidden-group" style="top:30%; left:67%;" onclick="showPlace('mythic_posidon_salt', event)">
+      <div class="banner-label" style="background:#4a2b63;">🧂 Αλάτι</div>
+    </div>
+    <div class="t-banner mythic-banner hidden-group" style="top:8%; left:48%;" onclick="showPlace('mythic_aeolus', event)">
+      <div class="banner-label" style="background:#4a2b63;">🌬️ Άνεμοι</div>
+    </div>
+    <div class="t-banner mythic-banner hidden-group" style="top:47%; left:31%;" onclick="showPlace('mythic_cheiron', event)">
+      <div class="banner-label" style="background:#4a2b63;">🐴 Χείρων</div>
+    </div>
 
-<!-- Ασκληπιός και Δήμητρα κοντά στο Δίον -->
-<div class="t-banner mythic-banner hidden-group" style="top:62%; left:58%;" onclick="showPlace('mythic_asklepios', event)"><div class="banner-label" style="background:#4a2b63;">🐍 Ασκληπιός</div></div>
-<div class="t-banner mythic-banner hidden-group" style="top:72%; left:53%;" onclick="showPlace('mythic_demeter', event)"><div class="banner-label" style="background:#4a2b63;">🌾 Δήμητρα</div></div>
+<!-- === ΟΙΚΟΛΟΓΙΚΑ & ΘΑΛΑΣΣΙΑ BANNERS === -->
+    <div class="t-banner eco-banner hidden-group" style="top:85%; left:31%;" onclick="showPlace('eco_giankea', event)">
+      <div class="banner-label" style="background:#2b5736; border-color:#d4c29d;">🌸 Γιάνκεα</div>
+    </div>
+    <div class="t-banner eco-banner hidden-group" style="top:58%; left:17%;" onclick="showPlace('eco_pefki', event)">
+      <div class="banner-label" style="background:#2b5736; border-color:#d4c29d;">🌲 Μαύρη Πεύκη</div>
+    </div>
+    <div class="t-banner eco-banner hidden-group" style="top:68%; left:12%;" onclick="showPlace('eco_rompolo', event)">
+      <div class="banner-label" style="background:#2b5736; border-color:#d4c29d;">❄️ Ρόμπολο</div>
+    </div>
+    <div class="t-banner eco-banner hidden-group" style="top:40%; left:47%;" onclick="showPlace('eco_platanos', event)">
+      <div class="banner-label" style="background:#2b5736; border-color:#d4c29d;">🌳 Πλάτανος</div>
+    </div>
+    <div class="t-banner eco-banner hidden-group" style="top:43%; left:66%;" onclick="showPlace('eco_armyriki', event)">
+      <div class="banner-label" style="background:#2b5736; border-color:#d4c29d;">🌿 Αρμυρίκι</div>
+    </div>
+    <div class="t-banner eco-banner hidden-group" style="top:74%; left:65%;" onclick="showPlace('eco_krinos', event)">
+      <div class="banner-label" style="background:#2b5736; border-color:#d4c29d;">💮 Κρίνος Θάλασσας</div>
+    </div>
+    <div class="t-banner eco-banner hidden-group" style="top:13%; left:87%;" onclick="showPlace('sea_mydi', event)">
+      <div class="banner-label" style="background:#2b5736; border-color:#d4c29d;">🦪 Μύδι</div>
+    </div>
+    <div class="t-banner eco-banner hidden-group" style="top:27%; left:84%;" onclick="showPlace('sea_poseidonia', event)">
+      <div class="banner-label" style="background:#2b5736; border-color:#d4c29d;">🌿 Ποσειδωνία</div>
+    </div>
 
-<!-- Άδης κοντά στους τάφους Κορινού -->
-<div class="t-banner mythic-banner hidden-group" style="top:34%; left:55%;" onclick="showPlace('mythic_hades', event)"><div class="banner-label" style="background:#4a2b63;">🏛️ Πύλη Άδη</div></div>
-<div class="t-banner mythic-banner hidden-group" style="top:17%; left:59%;" onclick="showPlace('mythic_pydna_fate', event)">
-  <div class="banner-label" style="background:#4a2b63;">⚔️ Πεδίο Μοίρας</div>
-</div>
-<div class="t-banner mythic-banner hidden-group" style="top:12%; left:65%;" onclick="showPlace('mythic_methoni_alphabet', event)"><div class="banner-label" style="background:#4a2b63;">✍️ Γράμματα</div></div>
-<div class="t-banner mythic-banner hidden-group" style="top:29%; left:66%;" onclick="showPlace('mythic_posidon_salt', event)"><div class="banner-label" style="background:#4a2b63;">🧂 Αλάτι</div></div>
-<div class="t-banner mythic-banner hidden-group" style="top:7%; left:48%;" onclick="showPlace('mythic_aeolus', event)"><div class="banner-label" style="background:#4a2b63;">🌬️ Άνεμοι</div></div>
-<div class="t-banner mythic-banner hidden-group" style="top:48%; left:32%;" onclick="showPlace('mythic_cheiron', event)"><div class="banner-label" style="background:#4a2b63;">🐴 Χείρων</div></div>
-
-<!-- === ΟΙΚΟΛΟΓΙΚΑ BANNERS (Χλωρίδα & Πανίδα) === -->
-<!-- Βουνό & Δάσος -->
-
-
-
-<div class="t-banner eco-banner hidden-group" style="top:89%; left:37%;" onclick="showPlace('eco_giankea', event)">
-  <div class="banner-label" style="background:#2b5736; border-color:#d4c29d;">🌸 Γιάνκεα</div>
-</div>
-
-<div class="t-banner eco-banner hidden-group" style="top:60%; left:16%;" onclick="showPlace('eco_pefki', event)">
-  <div class="banner-label" style="background:#2b5736; border-color:#d4c29d;">🌲 Μαύρη Πεύκη</div>
-</div>
-<div class="t-banner eco-banner hidden-group" style="top:71%; left:12%;" onclick="showPlace('eco_rompolo', event)">
-  <div class="banner-label" style="background:#2b5736; border-color:#d4c29d;">❄️ Ρόμπολο</div>
-</div>
-
-<div class="t-banner eco-banner hidden-group" style="top:40%; left:48%;" onclick="showPlace('eco_platanos', event)">
-  <div class="banner-label" style="background:#2b5736; border-color:#d4c29d;">🌳 Πλάτανος</div>
-</div>
-<div class="t-banner eco-banner hidden-group" style="top:45%; left:70%;" onclick="showPlace('eco_armyriki', event)">
-  <div class="banner-label" style="background:#2b5736; border-color:#d4c29d;">🌿 Αρμυρίκι</div>
-</div>
-<div class="t-banner eco-banner hidden-group" style="top:75%; left:67%;" onclick="showPlace('eco_krinos', event)">
-  <div class="banner-label" style="background:#2b5736; border-color:#d4c29d;">💮 Κρίνος Θάλασσας</div>
-</div>
-<!-- === ΘΑΛΑΣΣΙΑ BANNERS === -->
-<div class="t-banner eco-banner hidden-group" style="top:12%; left:91%;" onclick="showPlace('sea_mydi', event)">
-  <div class="banner-label" style="background:#2b5736; border-color:#d4c29d;">🦪 Μύδι</div>
-</div>
-
-<div class="t-banner eco-banner hidden-group" style="top:35%; left:85%;" onclick="showPlace('sea_poseidonia', event)">
-  <div class="banner-label" style="background:#2b5736; border-color:#d4c29d;">🌿 Ποσειδωνία</div>
-</div>
-
-
-  <!-- === ΝΕΟ HTML: ΚΡΥΜΜΕΝΟΙ ΘΗΣΑΥΡΟΙ 2ΟΥ ΧΑΡΤΗ === -->
-    <div class="t-treasure hidden-treasure" id="treasure-2-1" style="top: 85%; left: 13%;" onclick="foundTreasure2(1, event)" title="Τι είναι αυτό;">📜</div>
+<!-- === ΚΡΥΜΜΕΝΟΙ ΘΗΣΑΥΡΟΙ 2ΟΥ ΧΑΡΤΗ === -->
+    <div class="t-treasure hidden-treasure" id="treasure-2-1" style="top: 66%; left: 6%;" onclick="foundTreasure2(1, event)" title="Τι είναι αυτό;">📜</div>
     <div class="t-treasure hidden-treasure" id="treasure-2-2" style="top: 6%; left: 58%;" onclick="foundTreasure2(2, event)" title="Κάτι γυαλίζει...">🪙</div>
-   <div class="t-treasure hidden-treasure" id="treasure-2-3" style="top: calc(95% - 8px); left: calc(65% - 102px);" onclick="foundTreasure2(3, event)" title="Το βρήκες!">💍</div>
+    <div class="t-treasure hidden-treasure" id="treasure-2-3" style="top: calc(95% - 8px); left: calc(59% - 96px);" onclick="foundTreasure2(3, event)" title="Το βρήκες!">💍</div>
 
-</div> <!-- Κλείνει το tolkien-map-frame (id="map-area-2") -->
+  </div> <!-- Κλείνει το tolkien-map-frame (id="map-area-2") -->
 
-<div class="pt-map-hud" id="pt-map-hud">
+  <div class="pt-map-hud" id="pt-map-hud">
     <button type="button" id="pt-zoom-reset" class="pt-hud-btn pt-zoom-btn" data-cmd="resetZoom" hidden title="Επαναφορά μεγέθυνσης χάρτη">⟲ Zoom</button>
-    <button type="button" id="pt-codex-btn" class="pt-hud-btn pt-codex-btn" data-cmd="openCodex" title="Βιβλίο Εξερευνητή &amp; Συλλογή">
-      <span>📖</span><span class="pq-lbl"> Βιβλίο</span> <span id="pt-codex-cnt">0/109</span>
-    </button>
-    <button type="button" id="pt-quest-btn" class="pt-hud-btn pt-quest-btn" data-cmd="openQuest" title="Κυνήγι Θησαυρού Πιερίας">
-      <span id="pt-quest-ic">📜</span><span class="pq-lbl"> Γρίφοι</span> <span id="pt-quest-cnt">0/3</span>
-    </button>
   </div>
 
   <div id="tolkien-tooltip" class="tolkien-tooltip">
@@ -3630,7 +3635,7 @@
     <div class="tt-nav-bar">
       <button type="button" id="tt-prev-btn" class="tt-step-btn" data-cmd="prevPlace" title="Προηγούμενο" aria-label="Προηγούμενο">◀</button>
       <button type="button" class="close-t-btn" data-cmd="hidePlace">ΚΛΕΙΣΙΜΟ</button>
-  <button type="button" id="tt-next-btn" class="tt-step-btn" data-cmd="nextPlace" title="Επόμενο" aria-label="Επόμενο">▶</button>
+      <button type="button" id="tt-next-btn" class="tt-step-btn" data-cmd="nextPlace" title="Επόμενο" aria-label="Επόμενο">▶</button>
     </div>
   </div>
 
@@ -3658,6 +3663,24 @@
     </div>
   </div>
 </div> <!-- Κλείνει το map-zoom-wrapper -->
+
+<!-- 🎯 ΜΠΑΡΑ 3 ΚΟΣΜΩΝ & ΥΠΟ-ΦΙΛΤΡΩΝ ΧΑΡΤΗ -->
+<div class="pt-world-dock" id="pt-world-dock">
+  <div class="pt-world-tabs" role="tablist" aria-label="Επιλογή Χάρτη">
+    <button type="button" class="pt-world-tab is-active" data-cmd="setWorld" data-arg="sights" role="tab" aria-selected="true">
+      <span class="pwt-ic">🏰</span><span class="pwt-lbl">Αξιοθέατα</span>
+    </button>
+    <button type="button" class="pt-world-tab" data-cmd="setWorld" data-arg="myth" role="tab" aria-selected="false">
+      <span class="pwt-ic">⚡</span><span class="pwt-lbl">Μυθολογία</span>
+    </button>
+    <button type="button" class="pt-world-tab" data-cmd="setWorld" data-arg="eco" role="tab" aria-selected="false">
+      <span class="pwt-ic">🌿</span><span class="pwt-lbl">Φύση</span>
+    </button>
+  </div>
+  <div class="pt-subfilters" id="pt-subfilters" role="group" aria-label="Φίλτρα ενεργού χάρτη"></div>
+</div>
+
+</div> <!-- Κλείνει το pieria-tolkien-widget -->
 
 <!-- 🎯 ΜΠΑΡΑ 3 ΚΟΣΜΩΝ & ΥΠΟ-ΦΙΛΤΡΩΝ ΧΑΡΤΗ -->
 <div class="pt-world-dock" id="pt-world-dock">
