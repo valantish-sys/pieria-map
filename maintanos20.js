@@ -1186,8 +1186,9 @@ const SvgObserver = {
       MapEngine.applyVisibility();
     },
 
-    setSubFilter: (subKey) => {
+  setSubFilter: (subKey) => {
       if (!subKey || STATE.subFilter === subKey) return;
+      if (STATE.isCodexOpen) CodexEngine.close();
       TooltipEngine.hide();
       STATE.subFilter = subKey;
       if (DOM.subFiltersBox) {
