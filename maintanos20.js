@@ -120,12 +120,34 @@ const STATE = {
         eco:    { all: 0, animals: 0, flora: 0 }
       };
 
+     // Χωροταξική διόρθωση SVG πλασμάτων ώστε κανένα να μην πέφτει πάνω σε ταμπέλα, βάρκα, δελφίνι ή πυξίδα
+      const POSITION_FIXES = {
+        eco_hare: [79, 52], eco_hawk: [46, 53], eco_hoopoe: [29, 4], eco_frog: [90, 20],
+        eco_bat: [6, 31], eco_hedgehog: [90, 42], eco_firefly: [72, 1], eco_wild_horse: [27, 50],
+        eco_skouros: [1, 49], sea_fokia: [65, 83], sea_tsipoura: [56, 78], sea_gull: [36, 72],
+        eco_nerokotsyfas: [60, 50], sea_dolphins: [1, 71], sea_kavouri: [80, 68], eco_nerofido: [90, 61],
+        eco_pelekanos: [27, 59], eco_salamandra: [43, 9], eco_vidra: [44, 35], eco_agriogido: [73, 18],
+        eco_aetos: [73, 36],
+        mythic_colchian: [13, 31], mythic_sphinx: [25, 4], mythic_pegasus: [54, 34], mythic_storm: [78, 32],
+        mythic_arachne: [46, 3], mythic_bronzebull: [1, 32], mythic_charon: [36, 58], mythic_lycaon: [90, 39],
+        mythic_boar: [17, 43], mythic_medusa: [91, 21], mythic_cyclops: [6, 19], mythic_talos: [68, 65],
+        mythic_typhon: [66, 3], mythic_hydra: [18, 65], mythic_scylla: [79, 69], mythic_cerberus: [35, 46],
+        mythic_charybdis: [26, 79], mythic_echidna: [36, 2], mythic_chimera: [77, 43],
+        mythic_stymphalian: [1, 61], mythic_kraken: [38, 71]
+      };
+
       if (this.mapArea) {
         const rawNodes = Array.from(this.mapArea.querySelectorAll('[data-cmd="showPlace"]'));
         this.items = rawNodes.map(el => {
           const placeId = el.dataset.arg || '';
           const id = el.id || '';
           const isBanner = el.classList.contains('t-banner');
+
+          if (!isBanner && POSITION_FIXES[placeId]) {
+            el.style.top = POSITION_FIXES[placeId][0] + '%';
+            el.style.left = POSITION_FIXES[placeId][1] + '%';
+          }
+
           const isMonsterSvg = monsterSvgSet.has(id) || (!isBanner && CONFIG.monsterPlaceIDs.has(placeId));
           const isEcoSvg = ecoSvgSet.has(id);
 
@@ -154,7 +176,7 @@ const STATE = {
           const topPct = parseFloat(el.style.top) || 50;
           const leftPct = parseFloat(el.style.left) || 50;
           if (isBanner) {
-            if (leftPct <= 14) el.classList.add('t-edge-left');
+            if (leftPct <= 18) el.classList.add('t-edge-left');
             else if (leftPct >= 84) el.classList.add('t-edge-right');
           }
 
