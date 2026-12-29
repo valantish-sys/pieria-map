@@ -4191,9 +4191,9 @@ mainContainer.dataset.justVoted = "true";
                     fbEl.innerHTML = `
                       <div class="date-header"><span>${dateStr}</span></div>
                       <div class="mobile-post-outer parent-post article-processed${hasMobMedia ? ' has-fetched-media' : ''}" data-firebase-id="${fbPost.id}">
-                        <div class="mp-parent-head">
+                     <div class="mp-parent-head">
                           <span class="mp-parent-badge">👨‍👩‍👧‍👦 Η Φωνή σου!</span>
-                          ${fbPost.author ? `<span class="mp-parent-author">Από: ${this.escapeHTML(fbPost.author)}</span>` : ''}
+                          ${String(fbPost.author || '').trim() ? `<span class="mp-parent-author">Από: ${this.escapeHTML(String(fbPost.author).trim())}</span>` : ''}
                         </div>
                         <h3 class="mobile-index-title entry-title">
                           <a href="#${domId}">${this.escapeHTML(fbPost.title || 'Άρθρο Γονέα')}</a>
@@ -4231,9 +4231,9 @@ mainContainer.dataset.justVoted = "true";
                          <h3 class="post-title entry-title" style="margin-bottom: 10px;">
                               <span style="color: #1e6cff !important; font-weight:bold;">👨‍👩‍👧‍👦 ${this.escapeHTML(fbPost.title)}</span>
                             </h3>
-                            <div class="post-header" style="margin-bottom: 10px;">
+                           <div class="post-header" style="margin-bottom: 10px;">
                               <div class="post-header-line-1" style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px;">
-                                  <span class="post-author" style="color: #555; font-weight: bold; font-size: 13px;">Από: ${this.escapeHTML(fbPost.author)}</span>
+                                  ${String(fbPost.author || '').trim() ? `<span class="post-author" style="color: #555; font-weight: bold; font-size: 13px;">Από: ${this.escapeHTML(String(fbPost.author).trim())}</span>` : ''}
                                   <span class="post-labels">
                                     <span style="background: rgba(30,108,255,0.1); color: #1e6cff; padding: 4px 10px; border-radius: 12px; font-size: 12px; font-weight: bold; display: inline-block;">Η Φωνή σου!</span>
                                   </span>
