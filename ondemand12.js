@@ -13,8 +13,9 @@
   const savePendingAlbumPhoto = (...a) => window._albCtx.savePendingAlbumPhoto(...a);
   const getBaseAlbumLimit = () => window._albCtx?.getBaseAlbumLimit?.() ?? (window.innerWidth <= 768 ? 1 : (window.innerWidth <= 992 ? 2 : 3));
   const calcNextAlbumLimit = (c, t) => window._albCtx?.calcNextAlbumLimit?.(c, t) ?? (c + (window.innerWidth <= 768 ? 4 : 9));
-  const syncAlbumPagerButtons = (s, t) => window._albCtx?.syncAlbumPagerButtons?.(s, t);
+const syncAlbumPagerButtons = (s, t) => window._albCtx?.syncAlbumPagerButtons?.(s, t);
   const scrollAlbumIntoPlaceAfterCollapse = () => window._albCtx?.scrollAlbumIntoPlaceAfterCollapse?.();
+  const isAlbumHiddenBySwitch = () => Boolean(window._albCtx?.isAlbumHiddenBySwitch?.());
 let liteActiveThemeId = "", liteCurrentViewId = "", liteDbLimit = getBaseAlbumLimit(), liteUserExpanded = false, liteUserPickedTheme = false;
   const initSchoolAlbumApp = () => {
     // Τρέχει ΑΥΣΤΗΡΑ μόνο όταν χρειαστεί ανέβασμα φωτογραφίας (ή fallback)
@@ -141,6 +142,74 @@ let currentDbLimit = userExpandedFull
 delete window._pendingAlbumMore;
 let activeQuery = null;
 let newPhotoListener = null;
+let authReady = false;
+let fbPausedBySwitch = false;
+let fbSocketOffline = false;
+let fbNeedsRenderOnShow = false;
+let fbWakeSeq = 0;
+let pendingFbWrites = 0;
+
+const ensureFbOnline = () => {
+  if (fbSocketOffline) {
+    fbSocketOffline = false;
+    try { dbPub.goOnline(); } catch (e) {}
+  }
+};
+
+const finishUploadFlag = () => {
+  window.isUploadingPhoto = false;
+  if (fbPausedBySwitch && pendingFbWrites === 0 && !fbSocketOffline) {
+    fbSocketOffline = true;
+    try { dbPub.goOffline(); } catch (e) {}
+  }
+};
+
+const suspendAlbumFirebase = () => {
+  fbPausedBySwitch = true;
+  fbWakeSeq++;
+  window.stopWatchdog?.();
+  try { dbPub.ref("album_settings").off("value"); } catch (e) {}
+  if (activeQuery) { try { activeQuery.off(); } catch (e) {} activeQuery = null; }
+  if (newPhotoListener) { try { newPhotoListener.off(); } catch (e) {} newPhotoListener = null; }
+  if (!window.isUploadingPhoto && pendingFbWrites === 0 && !fbSocketOffline) {
+    fbSocketOffline = true;
+    try { dbPub.goOffline(); } catch (e) {}
+  }
+};
+
+const resumeAlbumFirebase = () => {
+  if (fbNeedsRenderOnShow || !document.getElementById("masonry-grid")?.children.length) {
+    fbNeedsRenderOnShow = false;
+    if (typeof window.renderPhotos === "function") window.renderPhotos(false);
+  }
+  if (!fbPausedBySwitch) return;
+  const seq = ++fbWakeSeq;
+  const albumEl = document.getElementById("school-album");
+  const wakeNow = () => {
+    if (seq !== fbWakeSeq || isAlbumHiddenBySwitch()) return;
+    if (authReady && typeof initAlbumSettings === "function") {
+      ensureFbOnline();
+      initAlbumSettings();
+    }
+  };
+  if (albumEl && typeof observeNearStable === "function") observeNearStable(albumEl, wakeNow, "350px");
+  else wakeNow();
+};
+
+if (window._albCtx) {
+  window._albCtx.onFullSwitchChange = (hidden) => {
+    if (hidden) suspendAlbumFirebase();
+    else resumeAlbumFirebase();
+  };
+}
+
+window._onPageExit?.((isFinal) => {
+  if (isFinal && !window.isUploadingPhoto && pendingFbWrites === 0 && !fbSocketOffline) {
+    window.stopWatchdog?.();
+    fbSocketOffline = true;
+    try { dbPub.goOffline(); } catch (e) {}
+  }
+});
 // --- 🛡️ ΑΝΑΒΑΘΜΙΣΜΕΝΟΣ ΜΗΧΑΝΙΣΜΟΣ ΑΣΦΑΛΕΙΑΣ ΦΟΡΤΩΣΗΣ (WATCHDOG 2.0) ---
 let loadingWatchdog = null;
 let stuckWatchdog = null; // Νέο χρονόμετρο για ολικό κόλλημα
@@ -152,13 +221,23 @@ window.startWatchdog = function() {
   loadingWatchdog = setTimeout(() => {
     console.warn("Η σύνδεση καθυστερεί ή κόπηκε. Ενεργοποίηση Watchdog 2.0...");
     
-   // ⚡ ΑΥΤΟΜΑΤΟ ΗΛΕΚΤΡΟΣΟΚ ΣΤΟ ΠΑΡΑΣΚΗΝΙΟ (Μόνο στη βάση του Άλμπουμ!)
-    if (dbPub) {
-        console.log("Αυτόματο κλείσιμο και άνοιγμα σύνδεσης...");
-        dbPub.goOffline();
-        setTimeout(() => dbPub.goOnline(), 500);
+if (dbPub) {
+        if (fbPausedBySwitch || isAlbumHiddenBySwitch()) return;
+        fbSocketOffline = true;
+        dbPub.goOffline(); // Κόβουμε τη νεκρή γραμμή 🔌
+        
+        // Δίνουμε στο PC μισό δευτερόλεπτο να πάρει "ανάσα"
+        setTimeout(() => {
+            if (fbPausedBySwitch || isAlbumHiddenBySwitch()) return;
+            fbSocketOffline = false;
+            dbPub.goOnline(); // Ανοίγουμε μια ολοκαίνουρια γραμμή! ⚡
+            
+            // Ξανακαλούμε τη βάση από το 0!
+            if (typeof initAlbumSettings === "function") {
+                initAlbumSettings();
+            }
+        }, 500);
     }
-    
     const grid = document.getElementById("masonry-grid");
     const emptyState = document.getElementById("empty-state");
     const btnLoadMore = document.getElementById("btn-load-more");
@@ -273,12 +352,16 @@ window.forceRetryConnection = function() {
     if (activeQuery) activeQuery.off();
     if (dbPub) dbPub.ref("album_settings").off();
     
-    // ⚡ ΜΑΓΙΚΟ ΚΟΛΠΟ ΓΙΑ ΑΡΓΑ PC: Κλείνουμε και ξανανοίγουμε βίαια ΜΟΝΟ τη σύνδεση του Άλμπουμ!
+  // ⚡ ΜΑΓΙΚΟ ΚΟΛΠΟ ΓΙΑ ΑΡΓΑ PC: Κλείνουμε και ξανανοίγουμε βίαια ΜΟΝΟ τη σύνδεση του Άλμπουμ!
     if (dbPub) {
+        if (fbPausedBySwitch || isAlbumHiddenBySwitch()) return;
+        fbSocketOffline = true;
         dbPub.goOffline(); // Κόβουμε τη νεκρή γραμμή 🔌
         
         // Δίνουμε στο PC μισό δευτερόλεπτο να πάρει "ανάσα"
         setTimeout(() => {
+            if (fbPausedBySwitch || isAlbumHiddenBySwitch()) return;
+            fbSocketOffline = false;
             dbPub.goOnline(); // Ανοίγουμε μια ολοκαίνουρια γραμμή! ⚡
             
             // Ξανακαλούμε τη βάση από το 0!
@@ -308,8 +391,14 @@ window.forceRetryConnection = function() {
     }, 5000);
 };
 
-// --- 1. ΔΙΟΡΘΩΣΗ ΓΙΑ ΤΟ ΚΟΛΛΗΜΑ ΤΗΣ ΑΡΧΙΚΗΣ ΦΟΡΤΩΣΗΣ ---
 const initAlbumSettings = () => {
+  if (isAlbumHiddenBySwitch()) {
+    suspendAlbumFirebase();
+    return;
+  }
+  fbPausedBySwitch = false;
+  fbWakeSeq++;
+  ensureFbOnline();
   window.startWatchdog();
   // ΔΙΟΡΘΩΣΗ: Κλείνουμε τυχόν παλιό listener για να αποτρέψουμε memory leak σε περίπτωση επανάκλησης!
   dbPub.ref("album_settings").off("value");
@@ -380,9 +469,13 @@ const initAlbumSettings = () => {
   }); // Εδώ κλείνει το .on της Firebase
 };
 
-// Περιμένουμε το DOM να είναι έτοιμο ΚΑΙ το Auth να ολοκληρωθεί!
 const startAppSafely = async () => {
   await authPromise; // <-- ΠΡΟΣΘΗΚΗ: Το script "φρενάρει" εδώ μέχρι να τελειώσει το Auth!
+  authReady = true;
+  if (isAlbumHiddenBySwitch()) {
+    suspendAlbumFirebase();
+    return;
+  }
   initAlbumSettings();
 };
 
@@ -394,6 +487,7 @@ if (document.readyState === "loading") {
 window.changeTheme = function() {
   const selector = document.getElementById("theme-selector");
   if (!selector) return;
+  ensureFbOnline();
 
 currentViewId = selector.value;
   userPickedTheme = Boolean(activeThemeId && currentViewId !== activeThemeId);
@@ -477,10 +571,13 @@ window._albCtx?.verifyPendingAlbumLite?.(currentViewId)?.then(dropped => {
   });
 }
 
-// 2. ΝΕΑ ΣΥΝΑΡΤΗΣΗ: Αστραπιαία εμφάνιση 
-// 2. ΝΕΑ ΣΥΝΑΡΤΗΣΗ: Αστραπιαία εμφάνιση 
 window.renderPhotos = function(isLoadMore) {
   window.stopWatchdog();
+  if (isAlbumHiddenBySwitch()) {
+    fbNeedsRenderOnShow = true;
+    return;
+  }
+  fbNeedsRenderOnShow = false;
   const grid = document.getElementById("masonry-grid");
   if (!grid) return;
   const emptyState = document.getElementById("empty-state");
@@ -540,9 +637,12 @@ const newIdSet = new Set(photos.map(p => p.id));
         existingBadge.remove();
       }
 
-      const existingImg = existingEl.querySelector("img");
-      if (existingImg && existingImg.getAttribute("src") !== optimizedUrl) {
-        existingImg.src = optimizedUrl;
+   const existingImg = existingEl.querySelector("img");
+      if (existingImg) {
+        delete existingImg.dataset.albParkedSrc;
+        if (existingImg.getAttribute("src") !== optimizedUrl) {
+          existingImg.src = optimizedUrl;
+        }
       }
 
       const existingCaption = existingEl.querySelector(".polaroid-caption");
@@ -640,6 +740,7 @@ observeBodyResize?.(() => {
 });
 
 window.canUserUpload = async function() {
+  ensureFbOnline();
   await window.ensureSwalLoaded?.();
   if (!currentUserUid) {
     let authDone = false;
@@ -773,14 +874,15 @@ window.uploadImage = async function(event) {
   if (window.isUploadingPhoto) return;
   window.isUploadingPhoto = true;
 
-  const file = event.target.files[0];
-  if(!file) { window.isUploadingPhoto = false; return; }
+const file = event.target.files[0];
+  if(!file) { finishUploadFlag(); return; }
+  ensureFbOnline();
   
 // Μεταφορά του ελέγχου εδώ! (Ο έλεγχος γίνεται αφού ανοίξει η συλλογή και διαλέξει αρχείο)
   const isAllowed = await window.canUserUpload();
   if (!isAllowed) {
     document.getElementById('file-upload').value = '';
-    window.isUploadingPhoto = false; // Ξεκλείδωμα
+    finishUploadFlag(); // Ξεκλείδωμα
     return;
   }
 
@@ -799,7 +901,7 @@ window.uploadImage = async function(event) {
   if (!activeThemeId) {
     Swal.fire({ icon: 'warning', title: 'Μισό λεπτό! ⏳', text: 'Το άλμπουμ συγχρονίζεται ακόμα. Δοκιμάστε ξανά σε 2 δευτερόλεπτα!', confirmButtonColor: '#1e6cff' });
     document.getElementById('file-upload').value = '';
-    window.isUploadingPhoto = false;
+    finishUploadFlag();
     return;
   }
   
@@ -807,13 +909,13 @@ window.uploadImage = async function(event) {
   if (!file.type.startsWith('image/')) {
     Swal.fire({ icon: 'warning', title: 'Λάθος Αρχείο', text: 'Παρακαλώ επιλέξτε μόνο εικόνες (jpg, png κλπ).', confirmButtonColor: '#1e6cff' });
     document.getElementById('file-upload').value = '';
-    window.isUploadingPhoto = false;
+    finishUploadFlag();
     return;
   }
   if (file.size > 50 * 1024 * 1024) {
     Swal.fire({ icon: 'warning', title: 'Πολύ Μεγάλο Αρχείο', text: 'Επιλέξτε φωτογραφία έως 50MB.', confirmButtonColor: '#1e6cff' });
     document.getElementById('file-upload').value = '';
-    window.isUploadingPhoto = false;
+    finishUploadFlag();
     return;
   }
 
@@ -879,10 +981,10 @@ window.uploadImage = async function(event) {
   let blob = null;
   try {
     blob = await downscaleAlbumPhoto(file);
-  } catch (err) {
+} catch (err) {
     console.error("Σφάλμα ανάγνωσης εικόνας:", err);
     Swal.fire({ icon: 'error', title: 'Σφάλμα Εικόνας', text: 'Το αρχείο δεν μπορεί να διαβαστεί. Δοκιμάστε άλλη φωτογραφία.', confirmButtonColor: '#e74c3c' });
-    window.isUploadingPhoto = false;
+    finishUploadFlag();
     return;
   } finally {
     const fInp = document.getElementById('file-upload');
@@ -913,9 +1015,9 @@ window.uploadImage = async function(event) {
 
   URL.revokeObjectURL(previewUrl);
 
-  if (!isConfirmed) {
+if (!isConfirmed) {
     blob = null;
-    window.isUploadingPhoto = false;
+    finishUploadFlag();
     return;
   }
 
@@ -951,6 +1053,8 @@ window.uploadImage = async function(event) {
         .then(data => {
           if(data.secure_url) {
     
+     ensureFbOnline();
+         pendingFbWrites++;
          const firebasePushPromise = dbPub.ref("album_photos").push({
               url: data.secure_url,
               caption: userCaption || "",
@@ -1017,11 +1121,11 @@ window.uploadImage = async function(event) {
             // --- ΤΕΛΟΣ WEB3FORMS ---
             
           
-         // Καταγραφή ανεβάσματος στον Server (Firebase) ΚΑΙ Τοπικά (για τον Firefox)
+    // Καταγραφή ανεβάσματος στον Server (Firebase) ΚΑΙ Τοπικά (για τον Firefox)
             const uploadTime = Date.now();
-            if (currentUserUid && !currentUserUid.startsWith("guest_")) {
-                dbPub.ref(`user_uploads/${currentUserUid}`).push(uploadTime).catch(() => {});
-            }
+            const logUploadProm = (currentUserUid && !currentUserUid.startsWith("guest_"))
+                ? dbPub.ref(`user_uploads/${currentUserUid}`).push(uploadTime).catch(() => {})
+                : Promise.resolve();
             
             try {
                 let localUploads = JSON.parse(localStorage.getItem('local_user_uploads') || '[]');
@@ -1045,23 +1149,27 @@ window.uploadImage = async function(event) {
                 text: 'Καρφιτσώθηκε ήδη στον πίνακά σου με ένδειξη «Σε αναμονή έγκρισης» και μόλις εγκριθεί θα τη βλέπουν όλοι!',
                 confirmButtonColor: '#2ecc71'
             });
-              window.isUploadingPhoto = false;
+            logUploadProm.finally(() => {
+              pendingFbWrites = Math.max(0, pendingFbWrites - 1);
+              finishUploadFlag();
+            });
             
             }).catch(err => {
                 clearTimeout(slowUploadTimer);
+                pendingFbWrites = Math.max(0, pendingFbWrites - 1);
                 Swal.fire({ icon: 'error', title: 'Σφάλμα Αποθήκευσης', text: 'Χάθηκε η σύνδεση με τη βάση δεδομένων. Δοκιμάστε ξανά!', confirmButtonColor: '#e74c3c' });
-              window.isUploadingPhoto = false;
+                finishUploadFlag();
             });
           } else {
             Swal.fire({ icon: 'error', title: 'Σφάλμα', text: 'Αποτυχία ανεβάσματος (Cloudflare). Δοκιμάστε ξανά.', confirmButtonColor: '#e74c3c' });
-            window.isUploadingPhoto = false;
+            finishUploadFlag();
           }
         })
        .catch(err => {
           clearTimeout(uploadTimeout);
           let errorMsg = err.name === 'AbortError' ? 'Αργή σύνδεση! Το ανέβασμα ακυρώθηκε.' : 'Υπήρξε πρόβλημα δικτύου. Δοκιμάστε ξανά.';
           Swal.fire({ icon: 'error', title: 'Σφάλμα', text: errorMsg, confirmButtonColor: '#e74c3c' });
-          window.isUploadingPhoto = false;
+          finishUploadFlag();
         });
 };
 
