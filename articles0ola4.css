@@ -19349,7 +19349,8 @@ html.a11y-contrast .rl-exp-mission {
   border: 1px solid #facc15 !important;
 }
 
-/* 0px Layout Shift & Καθαρό Κάδρο Εφαρμογής σε «Τόπος & Ιστορία» & «Γνωρίζω το Σχολείο μου» */
+/* 0px Layout Shift: Καθολική απόκρυψη Κεντρικού Slider σε όλες τις Στατικές Σελίδες & Εφαρμογές */
+body.is-static-page #recent-slider,
 body.is-single-item:has(#rima-container, #Blog1 #pschCampusRoot) #recent-slider {
   display: none !important;
 }
