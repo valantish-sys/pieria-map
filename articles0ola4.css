@@ -17835,7 +17835,7 @@ text-decoration: none !important;
  body.mobile #mob-gadgets-switch-wrap {
     display: block;
   }
-  body.mobile.mob-gadgets-hidden #main > .widget:not(#HTML14):not(#HTML16):not(#HTML45):not(#HTML5):not(#Blog1):not(.mgs-keep-visible),
+ body.mobile.mob-gadgets-hidden #main > .widget:not(#HTML14):not(#HTML16):not(#HTML5):not(#Blog1):not(.mgs-keep-visible),
   body.mobile.mob-gadgets-hidden #history-wrapper-container-mobile {
     display: none !important;
   }
@@ -17845,7 +17845,7 @@ text-decoration: none !important;
       display: block;
     }
 
-    body.mob-gadgets-hidden #main > .widget:not(#HTML14):not(#HTML16):not(#HTML45):not(#HTML5):not(#Blog1):not(.mgs-keep-visible),
+    body.mob-gadgets-hidden #main > .widget:not(#HTML14):not(#HTML16):not(#HTML5):not(#Blog1):not(.mgs-keep-visible),
     body.mob-gadgets-hidden #history-wrapper-container-mobile {
       display: none !important;
     }
