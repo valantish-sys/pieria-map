@@ -3654,23 +3654,16 @@ init: async () => {
       const SM = window.SliderManager;
       if (!SM.container) return;
 
-  // Στη σελίδα «Τόπος & Ιστορία», στην Κάτοψη Αυλής & στην 3D Αίθουσα αφήνουμε 100% τη RAM/CPU στη σελίδα
-      if (document.getElementById('rima-container') || document.querySelector('#Blog1 #pschCampusRoot') || window.location.pathname.includes('/p/blog-page_93.html') || window.location.pathname.includes('/p/body-margin-0-background-color-000.html') || window.location.pathname.includes('/p/pschcampusroot-pschcampusroot-box.html')) {
-        SM.container.style.display = 'none';
-        return;
-      }
+      // Καθολική απενεργοποίηση σε όλες τις στατικές σελίδες (/p/...) — 0 Δίκτυο, 0 RAM, 0 CPU
+      const isStaticPage =
+        document.body?.classList.contains('is-static-page') ||
+        (/^\/p\//i.test(window.location.pathname) && !document.querySelector('.school-404-card')) ||
+        Boolean(document.getElementById('rima-container') || document.querySelector('#Blog1 #pschCampusRoot'));
 
-      // Στη σελίδα της Ψηφιακής Βιβλιοθήκης περιμένει ήσυχα μέχρι (και αν) πατηθεί «Κλασική Προβολή»
-      if (document.getElementById('premium-lib-container') && SM.container.offsetParent === null) {
-        if ('ResizeObserver' in window) {
-          const ro = new ResizeObserver(() => {
-            if (SM.container.offsetParent !== null) {
-              ro.disconnect();
-              SM.init();
-            }
-          });
-          ro.observe(SM.container);
-        }
+      if (isStaticPage) {
+        SM.container.remove();
+        SM.container = null;
+        window._markHeroSettled?.();
         return;
       }
 
