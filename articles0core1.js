@@ -271,7 +271,7 @@ navigateTo: (id, rawDest) => {
     if (!window._isMobSwitchHidden()) return;
     const mainSection = document.getElementById("main");
     if (!mainSection || !document.body) return;
-    mainSection.querySelectorAll(".school-stats-wrapper, .fb-pro-v1, #school-album, .callout-action").forEach(el => {
+   mainSection.querySelectorAll(".school-stats-wrapper, .fb-pro-v1, .callout-action").forEach(el => {
       el.closest(".widget")?.classList.add("mgs-keep-visible");
     });
     document.body.classList.add("mob-gadgets-hidden");
@@ -830,9 +830,8 @@ const _isHiddenByMobSwitch = (el) => Boolean(
   (document.body.classList.contains("mobile") || window.innerWidth <= 768) &&
   el &&
   (el.id === "history-wrapper-container-mobile" ||
-    el.closest("#main > .widget:not(#HTML14):not(#HTML16):not(#HTML45):not(#HTML5):not(#Blog1):not(.mgs-keep-visible)"))
+    el.closest("#main > .widget:not(#HTML14):not(#HTML16):not(#HTML5):not(#Blog1):not(.mgs-keep-visible)"))
 );
-
 const _getNearBucket = (bucketPx) => {
   let b = _sharedNearPools.get(bucketPx);
   if (b) return b;
@@ -5362,11 +5361,29 @@ const scrollToSchoolAlbum = () => {
         window.history.replaceState(null, '', (window._initDocPath || '/') + (window._initDocSearch || '') + '#school-album');
       } catch (e) {}
     }
+const doScroll = () => {
+      const y = Math.max(0, albumBox.getBoundingClientRect().top + window.scrollY - 72);
+      window.scrollTo({ top: y, behavior: 'smooth' });
+    };
     if (albumBox.offsetParent === null && document.body.classList.contains('mob-gadgets-hidden')) {
+      let done = false;
+      const afterOpen = () => {
+        if (done) return;
+        done = true;
+        window.removeEventListener('mobGadgetsVisibility', afterOpen);
+        requestAnimationFrame(() => {
+          doScroll();
+          setTimeout(() => {
+            if (Math.abs(albumBox.getBoundingClientRect().top - 72) > 120) doScroll();
+          }, 450);
+        });
+      };
+      window.addEventListener('mobGadgetsVisibility', afterOpen, { once: true });
       document.getElementById('mob-gadgets-switch-btn')?.click();
+      setTimeout(afterOpen, 120);
+      return true;
     }
-    const y = Math.max(0, albumBox.getBoundingClientRect().top + window.scrollY - 72);
-    window.scrollTo({ top: y, behavior: 'smooth' });
+    doScroll();
     return true;
   };
 
@@ -10089,9 +10106,9 @@ function startWidgets() {
     var existingWrap = document.getElementById("mob-gadgets-switch-wrap");
     if (!mainSection || !statsWidget || !blogWidget || (existingWrap && existingWrap.dataset.bound === "1")) return;
 
-  // Διπλή ασπίδα: μαρκάρουμε τα 4 μόνιμα gadgets μόνο αν δεν μαρκαρίστηκαν ήδη από το inline script
+// Διπλή ασπίδα: μαρκάρουμε τα 3 μόνιμα gadgets μόνο αν δεν μαρκαρίστηκαν ήδη από το inline script
     if (!mainSection.querySelector(".mgs-keep-visible")) {
-      mainSection.querySelectorAll(".school-stats-wrapper, .fb-pro-v1, #school-album, .callout-action").forEach(function(el) {
+      mainSection.querySelectorAll(".school-stats-wrapper, .fb-pro-v1, .callout-action").forEach(function(el) {
         var parentWidget = el.closest(".widget");
         if (parentWidget) parentWidget.classList.add("mgs-keep-visible");
       });
