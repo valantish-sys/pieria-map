@@ -476,8 +476,40 @@ window.closeAlbumLightbox = function(fromPop) {
     }
   });
 
+const ALB_PARK_GIF = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
+  const isAlbumHiddenBySwitch = () => Boolean(
+    document.body?.classList.contains("mob-gadgets-hidden") &&
+    (document.body.classList.contains("mobile") || window.innerWidth <= 768)
+  );
+  const parkAlbumDomImages = () => {
+    clearAlbumLbCache();
+    const grid = document.getElementById("masonry-grid");
+    if (!grid) return;
+    const imgs = grid.querySelectorAll("img");
+    for (let i = 0; i < imgs.length; i++) {
+      const im = imgs[i];
+      const cur = im.getAttribute("src") || "";
+      if (cur && !cur.startsWith("data:")) {
+        im.dataset.albParkedSrc = cur;
+        im.src = ALB_PARK_GIF;
+      }
+    }
+  };
+  const unparkAlbumDomImages = () => {
+    const grid = document.getElementById("masonry-grid");
+    if (!grid) return;
+    const imgs = grid.querySelectorAll("img[data-alb-parked-src]");
+    for (let i = 0; i < imgs.length; i++) {
+      const im = imgs[i];
+      const real = im.dataset.albParkedSrc;
+      delete im.dataset.albParkedSrc;
+      if (real) im.src = real;
+    }
+  };
+
 window._albCtx = {
     ALBUM_SNAP_KEY,
+    isAlbumHiddenBySwitch,
     getLiteState: () => ({ liteActiveThemeId, liteCurrentViewId, liteDbLimit, liteUserExpanded, liteUserPickedTheme }),
     getLbIdx: () => currentLightboxIndex,
     setLbIdx: (i) => { currentLightboxIndex = i; },
@@ -835,10 +867,13 @@ window._albCtx = {
       headEl.addEventListener("touchend", endHeadSwipe, { passive: true });
       headEl.addEventListener("touchcancel", endHeadSwipe, { passive: true });
 
-      document.addEventListener("keydown", (e) => {
+     document.addEventListener("keydown", (e) => {
         if (e.key === "Escape" && isOpen) closePicker();
       });
       window.addEventListener("pagehide", () => closePicker(true));
+      window.addEventListener("mobGadgetsVisibility", (e) => {
+        if (e.detail?.hidden && isOpen) closePicker();
+      });
     };
 
     window._syncAlbumThemeUI = () => {
@@ -1027,8 +1062,14 @@ const restGetJson = async (pathAndQuery) => {
       return Object.keys(raw).sort().reverse().map(k => ({ ...raw[k], id: k }));
     };
 
+  let liteNeedsPaintOnShow = false;
     const paintLitePhotos = (isLoadMore = false) => {
       if (window._schoolAlbumInitialized) return;
+      if (isAlbumHiddenBySwitch()) {
+        liteNeedsPaintOnShow = true;
+        return;
+      }
+      liteNeedsPaintOnShow = false;
       const grid = document.getElementById("masonry-grid");
       if (!grid) return;
       const emptyState = document.getElementById("empty-state");
@@ -1081,8 +1122,11 @@ const restGetJson = async (pathAndQuery) => {
           } else if (!isPend && existingBadge) {
             existingBadge.remove();
           }
-          const im = existingEl.querySelector("img");
-          if (im && im.getAttribute("src") !== optUrl) im.src = optUrl;
+        const im = existingEl.querySelector("img");
+          if (im) {
+            delete im.dataset.albParkedSrc;
+            if (im.getAttribute("src") !== optUrl) im.src = optUrl;
+          }
           const capNode = existingEl.querySelector(".polaroid-caption");
           if (capNode) {
             if (!safeCap) capNode.remove();
@@ -1149,13 +1193,14 @@ let liteFullLoadedForView = "";
       } catch (e) {}
     };
 
-    const syncAlbumLite = (forcePhotos = false) => {
-      if (window._schoolAlbumBooted) return Promise.resolve();
+ const syncAlbumLite = (forcePhotos = false) => {
+      if (window._schoolAlbumBooted || isAlbumHiddenBySwitch()) return Promise.resolve();
       if (forcePhotos) pendingForcePhotos = true;
       if (liteSyncTask) return liteSyncTask;
-      liteSyncTask = (async () => {
+    liteSyncTask = (async () => {
         try {
           const setRes = await restGetJson("/album_settings.json");
+          if (isAlbumHiddenBySwitch()) { liteLastSyncTs = 0; return; }
           if (!setRes.ok) throw new Error("SETTINGS_REST_FAIL");
           const data = setRes.data;
           if (!data || !data.themes) return;
@@ -1212,7 +1257,7 @@ let liteFullLoadedForView = "";
 
           if (canSkipPhotos) return;
 
-          const photos = await fetchThemePhotosLite(liteCurrentViewId);
+        const photos = await fetchThemePhotosLite(liteCurrentViewId);
           if (window._schoolAlbumInitialized) return;
           liteSnapVer = remoteVer;
           liteSnapViewId = liteCurrentViewId;
@@ -1223,6 +1268,7 @@ let liteFullLoadedForView = "";
           saveLiteSnap(photos, liteThemeName);
         } catch (err) {
           if (err?.name === "AbortError" && window._isNavLeaving?.()) return;
+          if (isAlbumHiddenBySwitch()) { liteLastSyncTs = 0; return; }
           startNow();
         } finally {
           liteSyncTask = null;
@@ -1355,33 +1401,79 @@ let liteFullLoadedForView = "";
       });
     }
 
- // Άμεση ζωγραφική 0ms από τοπικό snapshot + Αθόρυβος έλεγχος εγκυρότητας μόλις φανεί το Άλμπουμ
-    try {
-      const rawSnap = localStorage.getItem(ALBUM_SNAP_KEY);
-      if (rawSnap) {
-        const snap = JSON.parse(rawSnap);
-        if (snap && (Date.now() - snap.ts < 86400000) && Array.isArray(snap.photos)) {
-          liteActiveThemeId = snap.activeId || snap.viewId || "";
-          liteCurrentViewId = liteActiveThemeId || snap.viewId || "";
-          liteSnapVer = Number(snap.ver) || 0;
-          liteSnapViewId = liteCurrentViewId;
-          const dispEl = document.getElementById("display-theme");
-          const selEl = document.getElementById("theme-selector");
-          if (dispEl && snap.themeName) {
-            dispEl.innerText = snap.themeName;
-            window._syncAlbumSeason(snap.themeName);
+ // Άμεση ζωγραφική 0ms από τοπικό snapshot (μόνο όταν ο διακόπτης είναι ανοιχτός) + Αθόρυβος έλεγχος εγκυρότητας
+    let snapHydrated = false;
+    let liteNearArmed = false;
+    let wasSwitchHidden = isAlbumHiddenBySwitch();
+
+    const hydrateLiteSnapOnce = () => {
+      if (snapHydrated || window._schoolAlbumInitialized) return;
+      snapHydrated = true;
+      try {
+        const rawSnap = localStorage.getItem(ALBUM_SNAP_KEY);
+        if (rawSnap) {
+          const snap = JSON.parse(rawSnap);
+          if (snap && (Date.now() - snap.ts < 86400000) && Array.isArray(snap.photos)) {
+            liteActiveThemeId = snap.activeId || snap.viewId || "";
+            liteCurrentViewId = liteActiveThemeId || snap.viewId || "";
+            liteSnapVer = Number(snap.ver) || 0;
+            liteSnapViewId = liteCurrentViewId;
+            const dispEl = document.getElementById("display-theme");
+            const selEl = document.getElementById("theme-selector");
+            if (dispEl && snap.themeName) {
+              dispEl.innerText = snap.themeName;
+              window._syncAlbumSeason(snap.themeName);
+            }
+            if (selEl && snap.selectorHtml && !selEl.children.length) {
+              selEl.innerHTML = snap.selectorHtml;
+              if (liteCurrentViewId) selEl.value = liteCurrentViewId;
+            }
+            window.allFetchedAlbumPhotos = snap.photos;
+            liteSnapTotal = Math.max(Number(snap.total) || 0, snap.photos.length);
+            if (snap.total <= snap.photos.length) liteFullLoadedForView = liteCurrentViewId;
+            paintLitePhotos(false);
           }
-          if (selEl && snap.selectorHtml && !selEl.children.length) {
-            selEl.innerHTML = snap.selectorHtml;
-            if (liteCurrentViewId) selEl.value = liteCurrentViewId;
-          }
-          window.allFetchedAlbumPhotos = snap.photos;
-          liteSnapTotal = Math.max(Number(snap.total) || 0, snap.photos.length);
-          if (snap.total <= snap.photos.length) liteFullLoadedForView = liteCurrentViewId;
-          paintLitePhotos(false);
         }
+      } catch (e) {}
+    };
+
+    const armLiteNearSync = () => {
+      if (liteNearArmed || window._schoolAlbumBooted) return;
+      liteNearArmed = true;
+      observeNearStable(albumEl, () => {
+        liteNearArmed = false;
+        if (!isAlbumHiddenBySwitch() && !window._schoolAlbumBooted) {
+          syncAlbumLite(false);
+        }
+      }, "200px");
+    };
+
+    const handleAlbumSwitchChange = () => {
+      const hiddenNow = isAlbumHiddenBySwitch();
+      if (hiddenNow === wasSwitchHidden) return;
+      wasSwitchHidden = hiddenNow;
+      if (hiddenNow) {
+        parkAlbumDomImages();
+        window._albCtx?.onFullSwitchChange?.(true);
+        return;
       }
-    } catch (e) {}
+      unparkAlbumDomImages();
+      if (window._schoolAlbumInitialized) {
+        window._albCtx?.onFullSwitchChange?.(false);
+        return;
+      }
+      if (!snapHydrated) hydrateLiteSnapOnce();
+      else if (liteNeedsPaintOnShow) paintLitePhotos(false);
+      window._syncAlbumThemeUI?.();
+      if (!window._schoolAlbumBooted && (liteLastSyncTs === 0 || Date.now() - liteLastSyncTs > 60000)) {
+        armLiteNearSync();
+      }
+    };
+
+    if (!wasSwitchHidden) {
+      hydrateLiteSnapOnce();
+      window._syncAlbumThemeUI?.();
+    }
 
     window._wakeAlbumLite = () => syncAlbumLite(false);
     window._ensureFullAlbumLite = () => {
@@ -1389,10 +1481,12 @@ let liteFullLoadedForView = "";
         syncAlbumLite(true);
       }
     };
-    window._syncAlbumThemeUI?.();
+
+    window.addEventListener("mobGadgetsVisibility", handleAlbumSwitchChange);
+    observeBodyResize?.(handleAlbumSwitchChange);
 
     document.addEventListener("visibilitychange", () => {
-      if (document.hidden || window._schoolAlbumBooted || Date.now() - liteLastSyncTs < 6000) return;
+      if (document.hidden || window._schoolAlbumBooted || isAlbumHiddenBySwitch() || Date.now() - liteLastSyncTs < 6000) return;
       const r = albumEl.getBoundingClientRect();
       const vh = window.innerHeight || document.documentElement.clientHeight;
       if ((r.width > 0 || r.height > 0) && r.bottom >= -250 && r.top <= vh + 250) {
@@ -1400,9 +1494,7 @@ let liteFullLoadedForView = "";
       }
     });
 
-    setTimeout(() => {
-      observeNearStable(albumEl, () => syncAlbumLite(false), "200px");
-    }, 0);
+   setTimeout(armLiteNearSync, 0);
   };
 
 const queueAlbumBoot = () => {
