@@ -1,0 +1,93 @@
+{
+  "station": {
+    "title": "📻 Ράδιο Περίστασης",
+    "freq": "98.5 FM",
+    "tag": "ΖΩΝΤΑΝΑ",
+    "needle": 0.525
+  },
+  "stream": [
+    {
+      "title": "🎻 Πρωινές Μελωδίες (Vivaldi & Mozart)",
+      "url": "https://valantish-sys.github.io/school-radio/GRACE%20Elegant%20Pieces%20in%20Vivaldi%20Mozart%20Style%20Morning%20Strings%20for%20a%20Fresh%20Start.mp3",
+      "zone": "morning",
+      "season": "any",
+      "active": true
+    },
+    {
+      "title": "🦁 Το Καρναβάλι των Ζώων (Saint-Saëns)",
+      "url": "https://valantish-sys.github.io/school-radio/Saint-Saens%20Carnival%20of%20the%20Animals.mp3",
+      "zone": "day",
+      "season": "any",
+      "active": true
+    },
+    {
+      "title": "🍂 Οι Τέσσερις Εποχές (Antonio Vivaldi)",
+      "url": "https://valantish-sys.github.io/school-radio/The%20Best%20of%20Vivaldi%20The%20Four%20Seasons.mp3",
+      "zone": "day",
+      "season": "any",
+      "active": true
+    },
+    {
+      "title": "🌸 Κλασικές Ανοιξιάτικες Νότες",
+      "url": "https://valantish-sys.github.io/school-radio/Beautiful%20Timeless%20Classical%20Music%20for%20Spring.mp3",
+      "zone": "day",
+      "season": "any",
+      "active": true
+    },
+    {
+      "title": "🌊 Μεσογειακή Αύρα (Ακουστική Κιθάρα)",
+      "url": "https://valantish-sys.github.io/school-radio/Summer%20Breeze%20Relaxing%20Mediterranean%20Acoustic%20Music.mp3",
+      "zone": "afternoon",
+      "season": "any",
+      "active": true
+    },
+    {
+      "title": "🎄 Ο Καρυοθραύστης (P.I. Tchaikovsky)",
+      "url": "https://valantish-sys.github.io/school-radio/The%20Nutcracker%20Suite%20Full%20Album%20Tchaikovsky.mp3",
+      "zone": "any",
+      "season": "xmas",
+      "active": true
+    },
+    {
+      "title": "🌙 Ναννούρισμα του Brahms (Βραδινή Ζώνη)",
+      "url": "https://valantish-sys.github.io/school-radio/Brahms%20Lullaby%20%20Soothing%20Music%20For%20Babies%20To%20Go%20To%20Sleep.mp3",
+      "zone": "night",
+      "season": "any",
+      "active": true
+    },
+    {
+      "title": "✨ Βραδινές Μελωδίες σε Τσέλο & Πιάνο",
+      "url": "https://valantish-sys.github.io/school-radio/Violoncello%20and%20Piano%20Lullabies%20Bach,%20Schubert,%20Gounod,%20Saint.mp3",
+      "zone": "night",
+      "season": "any",
+      "active": true
+    }
+  ],
+  "tracks": [
+    {
+      "title": "🏖️ Πριν το μεγάλο κύμα",
+      "url": "https://grafis.sch.gr/index.php/s/SGmmD3fwYgAcXf5/download",
+      "active": true
+    },
+    {
+      "title": "👋 Αποχαιρετιστήριο",
+      "url": "https://grafis.sch.gr/index.php/s/9YzX9yFFgxTNgNN/download",
+      "active": true
+    },
+    {
+      "title": "☀️ Το καλοκαίρι στην καρδιά",
+      "url": "https://grafis.sch.gr/index.php/s/AwQTfM6XbCrgWmT/download",
+      "active": true
+    },
+    {
+      "title": "🔔 Το τελευταίο κουδούνι",
+      "url": "https://grafis.sch.gr/index.php/s/QRJgQJDbq96D7fw/download",
+      "active": true
+    },
+    {
+      "title": "🎄 Παράδειγμα ανενεργού (άλλαξε σε true για εμφάνιση)",
+      "url": "https://grafis.sch.gr/index.php/s/XXXXXXX",
+      "active": false
+    }
+  ]
+}
